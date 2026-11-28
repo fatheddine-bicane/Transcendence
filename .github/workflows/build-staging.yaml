@@ -64,6 +64,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-frontend
+      - uses: rharkor/caching-for-turbo@v2.5.2
+        with:
+          use-relative-cache-path: true
       - run: npm run lint
 
   build-frontend:
@@ -78,12 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-frontend
-      - uses: actions/cache@v4
+      - uses: rharkor/caching-for-turbo@v2.5.2
         with:
-          path: |
-            frontend/apps/web/.next/cache
-            frontend/apps/internal/.next/cache
-          key: ${{ runner.os }}-next-${{ hashFiles('frontend/package-lock.json') }}-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-next-${{ hashFiles('frontend/package-lock.json') }}-
+          use-relative-cache-path: true
       - run: npm run build
