@@ -64,6 +64,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-frontend
+      - uses: rharkor/caching-for-turbo@v2.5.2
+        with:
+          use-relative-cache-path: true
       - run: npm run lint
 
   build-frontend:
@@ -78,4 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-frontend
+      - uses: rharkor/caching-for-turbo@v2.5.2
+        with:
+          use-relative-cache-path: true
       - run: npm run build
