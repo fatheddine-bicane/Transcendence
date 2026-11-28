@@ -78,4 +78,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-frontend
+      - uses: actions/cache@v4
+        with:
+          path: |
+            frontend/apps/web/.next/cache
+            frontend/apps/internal/.next/cache
+          key: ${{ runner.os }}-next-${{ hashFiles('frontend/package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-next-${{ hashFiles('frontend/package-lock.json') }}-
       - run: npm run build
