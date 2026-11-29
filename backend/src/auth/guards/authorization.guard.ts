@@ -21,7 +21,7 @@ export class AuthorizationGuard implements CanActivate {
                 context.getClass(),
             ]);
 
-		// no decorator used
+        // no decorator used
         if (!allowedUserTypes) {
             throw new ForbiddenException();
         }
