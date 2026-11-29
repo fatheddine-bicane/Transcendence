@@ -1,7 +1,1 @@
-export enum UserType {
-    INTERNAL = 'internal',
-
-    COUNSELOR = 'counselor',
-
-    PATIENT = 'patient',
-}
+export { UserType } from '../../users/enums/user-type.enum.js';
