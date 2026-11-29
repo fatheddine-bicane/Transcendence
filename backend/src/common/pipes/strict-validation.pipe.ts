@@ -1,6 +1,6 @@
-import { ValidationPipe } from "@nestjs/common";
+import { ValidationPipe } from '@nestjs/common';
 
 export const StrictValidationPipe = new ValidationPipe({
-	whitelist: true,
-	forbidNonWhitelisted: true
-})
+    whitelist: true,
+    forbidNonWhitelisted: true,
+});
