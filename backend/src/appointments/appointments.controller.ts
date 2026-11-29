@@ -17,6 +17,7 @@ import { DeleteAppointmentDto } from './dto/delete-appointment.dto.js';
 import { EmptyBodyDto } from '../common/dto/empty.dto.js';
 import { AppointmentAccessUserType } from './enum/user-types.enum.js';
 
+@RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT)
 @Controller('appointments')
 export class AppointmentsController {
     constructor(private readonly appointmentsService: AppointmentsService) {}
@@ -35,7 +36,6 @@ export class AppointmentsController {
         return { appointement };
     }
 
-    @RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT)
     @Delete(':appointmentId')
     async deleteAppointment(
         @Param('appointmentId', ParseIntPipe) appointmentId: number,
