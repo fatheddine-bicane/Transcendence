@@ -1,0 +1,102 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { MATCH_WEIGHTS } from './matching.constants.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+@Injectable()
+export class MatchingService {
+	constructor(private readonly prisma: PrismaService) { }
+
+	async getSuggestedCounselors(userId: number, limit = 5) {
+		const patient = await this.prisma.patients.findUnique({
+			where: { user_id: userId },
+			include: {
+				languages: true,
+				preferences: {
+					orderBy: { created_at: 'desc' },
+					take: 1
+				}
+			}
+		});
+
+		if (!patient || patient.preferences.length === 0) {
+			throw new NotFoundException('Patient preferences not found');
+		}
+
+		const patientPref = patient.preferences[0];
+		const patientLanguageIds = patient.languages.map((l) => l.language_id);
+
+		const eligibleCounselors = await this.prisma.counselors.findMany({
+			where: {
+				price: {
+					not: null,
+					...(patientPref.max_budget ? { lte: patientPref.max_budget } : {}),
+				},
+				...(patientLanguageIds.length > 0 && {
+					languages: {
+						some: {
+							language_id: { in: patientLanguageIds },
+						}
+					}
+				}),
+			},
+			include: {
+				users: {
+					select: { first_name: true, last_name: true }
+				},
+				specialties: {
+					include: { specialty: true }
+				},
+				languages: {
+					include: { language: true }
+				}
+			}
+		});
+		const scoredCounselors = eligibleCounselors.map((counselor) => {
+			let score = 0;
+			const matchReasons: string[] = [];
+
+			const hasPrimaryConcern = counselor.specialties.some(
+				(cs) => cs.specialty_id === patientPref.primary_concern_id
+			);
+			if (hasPrimaryConcern) {
+				score += MATCH_WEIGHTS.PRIMARY_CONCERN;
+				matchReasons.push('Specializes in your priamry concern');
+			}
+			if (patientPref.preferred_gender && counselor.gender === patientPref.preferred_gender) {
+				score += MATCH_WEIGHTS.GENDER_MATCH;
+				matchReasons.push('Matches your gender preference');
+			}
+			if (counselor.exp_years && counselor.exp_years >= 10) {
+				score += MATCH_WEIGHTS.EXPERIENCE_BONUS;
+				matchReasons.push('10+ yeards of experience');
+			}
+			if (patientPref.max_budget && Number(patientPref.max_budget) > 0 && counselor.price) {
+				const budgetRatio = Number(counselor.price) / Number(patientPref.max_budget);
+				if (budgetRatio <= 0.8) {
+					score += MATCH_WEIGHTS.BUDGET;
+					matchReasons.push('Well within your budget');
+				}
+			}
+			return {
+				counselorId: counselor.id,
+				firstName: counselor.users.first_name,
+				lastName: counselor.users.last_name,
+				bio: counselor.bio,
+				gender: counselor.gender,
+				expYears: counselor.exp_years,
+				price: Number(counselor.price),
+				specialties: counselor.specialties.map((s) => s.specialty.name),
+				languages: counselor.languages.map((l) => l.language.name),
+				matchScore: score,
+				matchReasons
+			}
+		});
+		return scoredCounselors.sort((a, b) => {
+			if (b.matchScore !== a.matchScore) {
+				return b.matchScore - a.matchScore;
+			}
+			return (b.expYears ?? 0) - (a.expYears ?? 0);
+		})
+			.slice(0, limit);
+	}
+}

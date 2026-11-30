@@ -10,6 +10,7 @@ import { AuthorizationGuard } from './auth/guards/authorization.guard.js';
 import { ScheduleModule } from '@nestjs/schedule';
 import { RefreshTokenSchedule } from './auth/tasks/refresh-tokens.schedule.js';
 import { CounselorsModule } from './counselors/counselors.module.js';
+import { MatchingModule } from './matching/matching.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -37,6 +38,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         AuthModule,
         UsersModule,
         CounselorsModule,
+        MatchingModule,
     ],
     providers: [
         { provide: APP_GUARD, useClass: AuthenticationGuard },
