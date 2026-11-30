@@ -50,6 +50,7 @@ export class AuthenticationGuard implements CanActivate {
         } catch (error) {
             // ERROR_LOG
             console.error('[AuthenticationGuard]: ', error);
+				id: token.sub,
 
             throw new UnauthorizedException();
         }
