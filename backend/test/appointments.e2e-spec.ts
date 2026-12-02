@@ -84,25 +84,25 @@ describe('Appointments (e2e)', () => {
         };
     }
 
-    // Helper: Create an open LIVE slot for a counselor
+    // Helper: Provision an open LIVE slot directly in DB for a counselor
     async function createLiveSlot(
-        counselorToken: string,
+        _counselorToken: string,
         counselorId: number,
         offsetHours = 24,
     ): Promise<{ slotId: number; startTime: string; endTime: string }> {
         const timeRange = createTimeRange(offsetHours, 60);
 
-        const res = await request(app.getHttpServer())
-            .post('/slots')
-            .set('Authorization', `Bearer ${counselorToken}`)
-            .send({
-                ...timeRange,
-                counselorId,
-            })
-            .expect(HttpStatus.CREATED);
+        const slot = await prisma.slots.create({
+            data: {
+                start_time: timeRange.startTime,
+                end_time: timeRange.endTime,
+                slot_state: slot_state.LIVE,
+                counselor_id: counselorId,
+            },
+        });
 
         return {
-            slotId: res.body.slot.slotId,
+            slotId: slot.id,
             startTime: timeRange.startTime,
             endTime: timeRange.endTime,
         };
@@ -169,17 +169,11 @@ describe('Appointments (e2e)', () => {
                 24,
             );
 
-            // Step 3: Patient books an appointment for this slot
-            const bookPayload = {
-                slotId: slot.slotId,
-                counselorId,
-                patientId,
-            };
-
+            // Step 3: Patient books an appointment for this slot (patient resolved from token)
             const bookRes = await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send(bookPayload)
+                .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CREATED);
 
             expect(bookRes.body).toHaveProperty('appointement');
@@ -189,7 +183,7 @@ describe('Appointments (e2e)', () => {
             const appointmentId: number =
                 bookRes.body.appointement.appointmentId;
 
-            // Step 4: Verify in DB that slot transitioned to BOOKED
+            // Step 4: Verify in DB that slot transitioned to BOOKED and appointment links to token's patient
             const bookedSlot = await prisma.slots.findUnique({
                 where: { id: slot.slotId },
             });
@@ -203,18 +197,16 @@ describe('Appointments (e2e)', () => {
             await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${secondPatient.accessToken}`)
-                .send({
-                    slotId: slot.slotId,
-                    counselorId,
-                    patientId: secondPatient.patientId!,
-                })
+                .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CONFLICT);
 
-            // Step 6: Patient views their pending appointments
+            // Step 6: Patient views their pending appointments via query string
             const patientAppointmentsRes = await request(app.getHttpServer())
-                .get(
-                    `/appointments/${AppointmentAccessUserType.PATIENT}/${patientId}`,
-                )
+                .get('/appointments')
+                .query({
+                    userType: AppointmentAccessUserType.PATIENT,
+                    userId: patientId,
+                })
                 .set('Authorization', `Bearer ${patient.accessToken}`)
                 .expect(HttpStatus.OK);
 
@@ -229,11 +221,13 @@ describe('Appointments (e2e)', () => {
                 patientId,
             });
 
-            // Step 7: Counselor views their schedule and sees the appointment
+            // Step 7: Counselor views their schedule via query string and sees the appointment
             const counselorAppointmentsRes = await request(app.getHttpServer())
-                .get(
-                    `/appointments/${AppointmentAccessUserType.COUNSELOR}/${counselorId}`,
-                )
+                .get('/appointments')
+                .query({
+                    userType: AppointmentAccessUserType.COUNSELOR,
+                    userId: counselorId,
+                })
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
                 .expect(HttpStatus.OK);
 
@@ -255,37 +249,55 @@ describe('Appointments (e2e)', () => {
                 appointement: { appointmentId },
             });
 
-            // Step 9: Verify state in DB is CANCELED with recorded reason
+            // Step 9: Verify appointment state in DB is CANCELED and slot returned to LIVE
             const dbAppointment = await prisma.appointments.findUnique({
                 where: { id: appointmentId },
             });
             expect(dbAppointment?.state).toBe(appointment_state.CANCELED);
             expect(dbAppointment?.canceling_reason).toBe('Schedule conflict');
 
+            const restoredSlot = await prisma.slots.findUnique({
+                where: { id: slot.slotId },
+            });
+            expect(restoredSlot?.slot_state).toBe(slot_state.LIVE);
+
             // Step 10: Verify canceled appointments are excluded from active list
             const finalPatientRes = await request(app.getHttpServer())
-                .get(
-                    `/appointments/${AppointmentAccessUserType.PATIENT}/${patientId}`,
-                )
+                .get('/appointments')
+                .query({
+                    userType: AppointmentAccessUserType.PATIENT,
+                    userId: patientId,
+                })
                 .set('Authorization', `Bearer ${patient.accessToken}`)
                 .expect(HttpStatus.OK);
 
             expect(finalPatientRes.body.userAppointments).toEqual([]);
+
+            // Step 11: Verify the restored LIVE slot can be booked again by another patient
+            const rebookRes = await request(app.getHttpServer())
+                .post('/appointments')
+                .set('Authorization', `Bearer ${secondPatient.accessToken}`)
+                .send({ slotId: slot.slotId })
+                .expect(HttpStatus.CREATED);
+
+            expect(rebookRes.body.appointement.appointmentId).not.toBe(
+                appointmentId,
+            );
+            const rebookedSlot = await prisma.slots.findUnique({
+                where: { id: slot.slotId },
+            });
+            expect(rebookedSlot?.slot_state).toBe(slot_state.BOOKED);
         });
     });
 
     // =========================================================================
-    // 2. AUTHENTICATION & ROLE-BASED ACCESS CONTROL (RBAC)
+    // 2. AUTHENTICATION, RBAC GUARDS & OWNERSHIP SECURITY
     // =========================================================================
-    describe('Authentication and RBAC Guards', () => {
+    describe('Authentication, RBAC Guards and Ownership Security', () => {
         it('should return 401 Unauthorized when Authorization header is missing', async () => {
             await request(app.getHttpServer())
                 .post('/appointments')
-                .send({
-                    slotId: 1,
-                    counselorId: 1,
-                    patientId: 1,
-                })
+                .send({ slotId: 1 })
                 .expect(HttpStatus.UNAUTHORIZED);
         });
 
@@ -293,11 +305,7 @@ describe('Appointments (e2e)', () => {
             await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', 'Bearer invalid.token.payload')
-                .send({
-                    slotId: 1,
-                    counselorId: 1,
-                    patientId: 1,
-                })
+                .send({ slotId: 1 })
                 .expect(HttpStatus.UNAUTHORIZED);
         });
 
@@ -310,11 +318,7 @@ describe('Appointments (e2e)', () => {
             await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .send({
-                    slotId: 1,
-                    counselorId: counselor.counselorId!,
-                    patientId: 1,
-                })
+                .send({ slotId: 1 })
                 .expect(HttpStatus.FORBIDDEN);
         });
 
@@ -330,7 +334,7 @@ describe('Appointments (e2e)', () => {
                 .expect(HttpStatus.FORBIDDEN);
         });
 
-        it('should allow both Counselor and Patient to access DELETE /appointments/:id', async () => {
+        it('should allow the participating Counselor to delete the appointment', async () => {
             const counselor = await createTestUser(
                 UserType.COUNSELOR,
                 'counselor-delauth@service.com',
@@ -345,24 +349,99 @@ describe('Appointments (e2e)', () => {
                 24,
             );
 
-            // Create appointment
+            // Patient creates appointment
             const bookRes = await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: slot.slotId,
-                    counselorId: counselor.counselorId!,
-                    patientId: patient.patientId!,
-                })
+                .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CREATED);
 
             const appointmentId = bookRes.body.appointement.appointmentId;
 
-            // Counselor deletes it
+            // Participating counselor deletes it
             await request(app.getHttpServer())
                 .delete(`/appointments/${appointmentId}`)
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
                 .expect(HttpStatus.OK);
+        });
+
+        it('should return 403 Forbidden when another Patient tries to delete an appointment they do not belong to', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-idor-p@service.com',
+            );
+            const ownerPatient = await createTestUser(
+                UserType.PATIENT,
+                'owner-patient@service.com',
+            );
+            const otherPatient = await createTestUser(
+                UserType.PATIENT,
+                'other-patient@service.com',
+            );
+            const slot = await createLiveSlot(
+                counselor.accessToken,
+                counselor.counselorId!,
+                24,
+            );
+
+            const bookRes = await request(app.getHttpServer())
+                .post('/appointments')
+                .set('Authorization', `Bearer ${ownerPatient.accessToken}`)
+                .send({ slotId: slot.slotId })
+                .expect(HttpStatus.CREATED);
+
+            const appointmentId = bookRes.body.appointement.appointmentId;
+
+            await request(app.getHttpServer())
+                .delete(`/appointments/${appointmentId}`)
+                .set('Authorization', `Bearer ${otherPatient.accessToken}`)
+                .send({ cancelingReason: 'Malicious cancel' })
+                .expect(HttpStatus.FORBIDDEN);
+
+            // Ensure appointment state was NOT modified
+            const dbAppointment = await prisma.appointments.findUnique({
+                where: { id: appointmentId },
+            });
+            expect(dbAppointment?.state).toBe(appointment_state.PENDING);
+        });
+
+        it('should return 403 Forbidden when another Counselor tries to delete an appointment they do not belong to', async () => {
+            const ownerCounselor = await createTestUser(
+                UserType.COUNSELOR,
+                'owner-counselor@service.com',
+            );
+            const otherCounselor = await createTestUser(
+                UserType.COUNSELOR,
+                'other-counselor@service.com',
+            );
+            const patient = await createTestUser(
+                UserType.PATIENT,
+                'patient-idor-c@service.com',
+            );
+            const slot = await createLiveSlot(
+                ownerCounselor.accessToken,
+                ownerCounselor.counselorId!,
+                24,
+            );
+
+            const bookRes = await request(app.getHttpServer())
+                .post('/appointments')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .send({ slotId: slot.slotId })
+                .expect(HttpStatus.CREATED);
+
+            const appointmentId = bookRes.body.appointement.appointmentId;
+
+            await request(app.getHttpServer())
+                .delete(`/appointments/${appointmentId}`)
+                .set('Authorization', `Bearer ${otherCounselor.accessToken}`)
+                .expect(HttpStatus.FORBIDDEN);
+
+            // Ensure appointment state was NOT modified
+            const dbAppointment = await prisma.appointments.findUnique({
+                where: { id: appointmentId },
+            });
+            expect(dbAppointment?.state).toBe(appointment_state.PENDING);
         });
     });
 
@@ -370,7 +449,7 @@ describe('Appointments (e2e)', () => {
     // 3. POST /appointments (BOOKING)
     // =========================================================================
     describe('POST /appointments', () => {
-        it('should successfully book a live slot', async () => {
+        it('should successfully book a live slot using the authenticated patient from JWT', async () => {
             const counselor = await createTestUser(
                 UserType.COUNSELOR,
                 'counselor-book@service.com',
@@ -388,23 +467,22 @@ describe('Appointments (e2e)', () => {
             const res = await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: slot.slotId,
-                    counselorId: counselor.counselorId!,
-                    patientId: patient.patientId!,
-                })
+                .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CREATED);
 
             expect(res.body.appointement).toMatchObject({
                 appointmentId: expect.any(Number),
             });
+
+            // Verify patient_id & counselor_id were securely connected on the server
+            const dbAppointment = await prisma.appointments.findUnique({
+                where: { id: res.body.appointement.appointmentId },
+            });
+            expect(dbAppointment?.patient_id).toBe(patient.patientId);
+            expect(dbAppointment?.counselor_id).toBe(counselor.counselorId);
         });
 
         it('should return 404 Not Found when slotId does not exist', async () => {
-            const counselor = await createTestUser(
-                UserType.COUNSELOR,
-                'counselor-noslot@service.com',
-            );
             const patient = await createTestUser(
                 UserType.PATIENT,
                 'patient-noslot@service.com',
@@ -413,11 +491,7 @@ describe('Appointments (e2e)', () => {
             const res = await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: 999999,
-                    counselorId: counselor.counselorId!,
-                    patientId: patient.patientId!,
-                })
+                .send({ slotId: 999999 })
                 .expect(HttpStatus.NOT_FOUND);
 
             expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.NOT_FOUND);
@@ -446,25 +520,98 @@ describe('Appointments (e2e)', () => {
             await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient1.accessToken}`)
-                .send({
-                    slotId: slot.slotId,
-                    counselorId: counselor.counselorId!,
-                    patientId: patient1.patientId!,
-                })
+                .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CREATED);
 
             // Second booking on the same slot
             const res = await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient2.accessToken}`)
-                .send({
-                    slotId: slot.slotId,
-                    counselorId: counselor.counselorId!,
-                    patientId: patient2.patientId!,
-                })
+                .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CONFLICT);
 
             expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.NOT_AVAILABLE);
+        });
+
+        it('should allow only one booking when two patients concurrently attempt to book the same LIVE slot', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-race@service.com',
+            );
+            const patient1 = await createTestUser(
+                UserType.PATIENT,
+                'patient1-race@service.com',
+            );
+            const patient2 = await createTestUser(
+                UserType.PATIENT,
+                'patient2-race@service.com',
+            );
+            const slot = await createLiveSlot(
+                counselor.accessToken,
+                counselor.counselorId!,
+                24,
+            );
+
+            const [res1, res2] = await Promise.all([
+                request(app.getHttpServer())
+                    .post('/appointments')
+                    .set('Authorization', `Bearer ${patient1.accessToken}`)
+                    .send({ slotId: slot.slotId }),
+                request(app.getHttpServer())
+                    .post('/appointments')
+                    .set('Authorization', `Bearer ${patient2.accessToken}`)
+                    .send({ slotId: slot.slotId }),
+            ]);
+
+            const statuses = [res1.status, res2.status].sort();
+            expect(statuses).toEqual([HttpStatus.CREATED, HttpStatus.CONFLICT]);
+
+            const createdCount = await prisma.appointments.count({
+                where: { slot_id: slot.slotId },
+            });
+            expect(createdCount).toBe(1);
+        });
+
+        it('should allow only one booking when two patients concurrently attempt to book the same LIVE slot', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-race@service.com',
+            );
+            const patient1 = await createTestUser(
+                UserType.PATIENT,
+                'patient1-race@service.com',
+            );
+            const patient2 = await createTestUser(
+                UserType.PATIENT,
+                'patient2-race@service.com',
+            );
+            const slot = await createLiveSlot(
+                counselor.accessToken,
+                counselor.counselorId!,
+                24,
+            );
+
+            const [res1, res2] = await Promise.all([
+                request(app.getHttpServer())
+                    .post('/appointments')
+                    .set('Authorization', `Bearer ${patient1.accessToken}`)
+                    .send({ slotId: slot.slotId }),
+                request(app.getHttpServer())
+                    .post('/appointments')
+                    .set('Authorization', `Bearer ${patient2.accessToken}`)
+                    .send({ slotId: slot.slotId }),
+            ]);
+
+            const statuses = [res1.status, res2.status].sort();
+            expect(statuses).toEqual([
+                HttpStatus.CREATED,
+                HttpStatus.CONFLICT,
+            ]);
+
+            const createdCount = await prisma.appointments.count({
+                where: { slot_id: slot.slotId },
+            });
+            expect(createdCount).toBe(1);
         });
 
         it('should return 409 Conflict when attempting to book a CANCELED slot', async () => {
@@ -483,82 +630,22 @@ describe('Appointments (e2e)', () => {
             );
 
             // Cancel the slot
-            await request(app.getHttpServer())
-                .delete(`/slots/${slot.slotId}`)
-                .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .expect(HttpStatus.OK);
+            await prisma.slots.update({
+                where: { id: slot.slotId },
+                data: { slot_state: slot_state.CANCELED },
+            });
 
             // Attempt to book canceled slot
             const res = await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: slot.slotId,
-                    counselorId: counselor.counselorId!,
-                    patientId: patient.patientId!,
-                })
+                .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CONFLICT);
 
             expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.NOT_AVAILABLE);
         });
 
-        it('should return 400 Bad Request when counselorId does not exist (FK constraint)', async () => {
-            const counselor = await createTestUser(
-                UserType.COUNSELOR,
-                'counselor-fkc@service.com',
-            );
-            const patient = await createTestUser(
-                UserType.PATIENT,
-                'patient-fkc@service.com',
-            );
-            const slot = await createLiveSlot(
-                counselor.accessToken,
-                counselor.counselorId!,
-                24,
-            );
-
-            const res = await request(app.getHttpServer())
-                .post('/appointments')
-                .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: slot.slotId,
-                    counselorId: 999999,
-                    patientId: patient.patientId!,
-                })
-                .expect(HttpStatus.BAD_REQUEST);
-
-            expect(res.body.message).toBe(ERROR_MESSAGES.DB.FOREIGN_KEY_FAILED);
-        });
-
-        it('should return 400 Bad Request when patientId does not exist (FK constraint)', async () => {
-            const counselor = await createTestUser(
-                UserType.COUNSELOR,
-                'counselor-fkp@service.com',
-            );
-            const patient = await createTestUser(
-                UserType.PATIENT,
-                'patient-fkp@service.com',
-            );
-            const slot = await createLiveSlot(
-                counselor.accessToken,
-                counselor.counselorId!,
-                24,
-            );
-
-            const res = await request(app.getHttpServer())
-                .post('/appointments')
-                .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: slot.slotId,
-                    counselorId: counselor.counselorId!,
-                    patientId: 999999,
-                })
-                .expect(HttpStatus.BAD_REQUEST);
-
-            expect(res.body.message).toBe(ERROR_MESSAGES.DB.FOREIGN_KEY_FAILED);
-        });
-
-        it('should return 400 Bad Request when payload is missing required fields', async () => {
+        it('should return 400 Bad Request when payload is missing slotId', async () => {
             const patient = await createTestUser(
                 UserType.PATIENT,
                 'patient-missing@service.com',
@@ -567,14 +654,11 @@ describe('Appointments (e2e)', () => {
             await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: 1,
-                    // missing counselorId and patientId
-                })
+                .send({})
                 .expect(HttpStatus.BAD_REQUEST);
         });
 
-        it('should return 400 Bad Request when body has unexpected properties (StrictValidationPipe)', async () => {
+        it('should return 400 Bad Request when client attempts to pass unexpected fields such as patientId (StrictValidationPipe)', async () => {
             const patient = await createTestUser(
                 UserType.PATIENT,
                 'patient-strict@service.com',
@@ -585,9 +669,7 @@ describe('Appointments (e2e)', () => {
                 .set('Authorization', `Bearer ${patient.accessToken}`)
                 .send({
                     slotId: 1,
-                    counselorId: 1,
-                    patientId: patient.patientId!,
-                    extraProp: 'forbidden',
+                    patientId: 999,
                 })
                 .expect(HttpStatus.BAD_REQUEST);
         });
@@ -615,11 +697,7 @@ describe('Appointments (e2e)', () => {
             const bookRes = await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: slot.slotId,
-                    counselorId: counselor.counselorId!,
-                    patientId: patient.patientId!,
-                })
+                .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CREATED);
 
             const appointmentId = bookRes.body.appointement.appointmentId;
@@ -659,11 +737,7 @@ describe('Appointments (e2e)', () => {
             const bookRes = await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: slot.slotId,
-                    counselorId: counselor.counselorId!,
-                    patientId: patient.patientId!,
-                })
+                .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CREATED);
 
             const appointmentId = bookRes.body.appointement.appointmentId;
@@ -683,6 +757,11 @@ describe('Appointments (e2e)', () => {
             });
             expect(updated?.state).toBe(appointment_state.CANCELED);
             expect(updated?.canceling_reason).toBeNull();
+
+            const restoredSlot = await prisma.slots.findUnique({
+                where: { id: slot.slotId },
+            });
+            expect(restoredSlot?.slot_state).toBe(slot_state.LIVE);
         });
 
         it('should cancel an appointment when no request body is sent at all', async () => {
@@ -703,11 +782,7 @@ describe('Appointments (e2e)', () => {
             const bookRes = await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: slot.slotId,
-                    counselorId: counselor.counselorId!,
-                    patientId: patient.patientId!,
-                })
+                .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CREATED);
 
             const appointmentId = bookRes.body.appointement.appointmentId;
@@ -726,6 +801,99 @@ describe('Appointments (e2e)', () => {
             });
             expect(updated?.state).toBe(appointment_state.CANCELED);
             expect(updated?.canceling_reason).toBeNull();
+
+            const restoredSlot = await prisma.slots.findUnique({
+                where: { id: slot.slotId },
+            });
+            expect(restoredSlot?.slot_state).toBe(slot_state.LIVE);
+        });
+
+        it('should restore the slot to LIVE and allow another patient to book it after cancellation', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-rebook@service.com',
+            );
+            const patient1 = await createTestUser(
+                UserType.PATIENT,
+                'patient1-rebook@service.com',
+            );
+            const patient2 = await createTestUser(
+                UserType.PATIENT,
+                'patient2-rebook@service.com',
+            );
+            const slot = await createLiveSlot(
+                counselor.accessToken,
+                counselor.counselorId!,
+                24,
+            );
+
+            // Patient 1 books then cancels
+            const firstBookRes = await request(app.getHttpServer())
+                .post('/appointments')
+                .set('Authorization', `Bearer ${patient1.accessToken}`)
+                .send({ slotId: slot.slotId })
+                .expect(HttpStatus.CREATED);
+
+            await request(app.getHttpServer())
+                .delete(
+                    `/appointments/${firstBookRes.body.appointement.appointmentId}`,
+                )
+                .set('Authorization', `Bearer ${patient1.accessToken}`)
+                .expect(HttpStatus.OK);
+
+            // Patient 2 can now book the restored LIVE slot
+            const secondBookRes = await request(app.getHttpServer())
+                .post('/appointments')
+                .set('Authorization', `Bearer ${patient2.accessToken}`)
+                .send({ slotId: slot.slotId })
+                .expect(HttpStatus.CREATED);
+
+            expect(secondBookRes.body.appointement.appointmentId).not.toBe(
+                firstBookRes.body.appointement.appointmentId,
+            );
+
+            const dbSlot = await prisma.slots.findUnique({
+                where: { id: slot.slotId },
+            });
+            expect(dbSlot?.slot_state).toBe(slot_state.BOOKED);
+        });
+
+        it('should return 409 Conflict when attempting to re-cancel an already CANCELED appointment', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-recancel@service.com',
+            );
+            const patient = await createTestUser(
+                UserType.PATIENT,
+                'patient-recancel@service.com',
+            );
+            const slot = await createLiveSlot(
+                counselor.accessToken,
+                counselor.counselorId!,
+                24,
+            );
+
+            const bookRes = await request(app.getHttpServer())
+                .post('/appointments')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .send({ slotId: slot.slotId })
+                .expect(HttpStatus.CREATED);
+
+            const appointmentId = bookRes.body.appointement.appointmentId;
+
+            await request(app.getHttpServer())
+                .delete(`/appointments/${appointmentId}`)
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.OK);
+
+            const res = await request(app.getHttpServer())
+                .delete(`/appointments/${appointmentId}`)
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.CONFLICT);
+
+            expect(res.body.message).toBe(
+                ERROR_MESSAGES.APPOINTMENT.ALREADY_CANCELED,
+            );
         });
 
         it('should return 404 Not Found when canceling a non-existent appointment', async () => {
@@ -740,7 +908,7 @@ describe('Appointments (e2e)', () => {
                 .send({})
                 .expect(HttpStatus.NOT_FOUND);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.DB.NOT_FOUND());
+            expect(res.body.message).toBe(ERROR_MESSAGES.APPOINTMENT.NOT_FOUND);
         });
 
         it('should return 400 Bad Request when appointmentId is not numeric', async () => {
@@ -783,9 +951,9 @@ describe('Appointments (e2e)', () => {
     });
 
     // =========================================================================
-    // 5. GET /appointments/:userType/:userId (LIST USER APPOINTMENTS)
+    // 5. GET /appointments (LIST USER APPOINTMENTS VIA QUERY STRING)
     // =========================================================================
-    describe('GET /appointments/:userType/:userId', () => {
+    describe('GET /appointments', () => {
         it('should return only PENDING appointments for a Patient', async () => {
             const counselor = await createTestUser(
                 UserType.COUNSELOR,
@@ -811,22 +979,14 @@ describe('Appointments (e2e)', () => {
             const appt1Res = await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: slot1.slotId,
-                    counselorId: counselor.counselorId!,
-                    patientId: patient.patientId!,
-                })
+                .send({ slotId: slot1.slotId })
                 .expect(HttpStatus.CREATED);
 
             // Book Appointment 2 (will be CANCELED)
             const appt2Res = await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: slot2.slotId,
-                    counselorId: counselor.counselorId!,
-                    patientId: patient.patientId!,
-                })
+                .send({ slotId: slot2.slotId })
                 .expect(HttpStatus.CREATED);
 
             // Cancel Appointment 2
@@ -837,11 +997,13 @@ describe('Appointments (e2e)', () => {
                 .set('Authorization', `Bearer ${patient.accessToken}`)
                 .expect(HttpStatus.OK);
 
-            // Query Patient appointments
+            // Query Patient appointments via query string
             const res = await request(app.getHttpServer())
-                .get(
-                    `/appointments/${AppointmentAccessUserType.PATIENT}/${patient.patientId!}`,
-                )
+                .get('/appointments')
+                .query({
+                    userType: AppointmentAccessUserType.PATIENT,
+                    userId: patient.patientId!,
+                })
                 .set('Authorization', `Bearer ${patient.accessToken}`)
                 .expect(HttpStatus.OK);
 
@@ -874,17 +1036,15 @@ describe('Appointments (e2e)', () => {
             const bookRes = await request(app.getHttpServer())
                 .post('/appointments')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    slotId: slot.slotId,
-                    counselorId: counselor.counselorId!,
-                    patientId: patient.patientId!,
-                })
+                .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CREATED);
 
             const res = await request(app.getHttpServer())
-                .get(
-                    `/appointments/${AppointmentAccessUserType.COUNSELOR}/${counselor.counselorId!}`,
-                )
+                .get('/appointments')
+                .query({
+                    userType: AppointmentAccessUserType.COUNSELOR,
+                    userId: counselor.counselorId!,
+                })
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
                 .expect(HttpStatus.OK);
 
@@ -901,37 +1061,71 @@ describe('Appointments (e2e)', () => {
             );
 
             const res = await request(app.getHttpServer())
-                .get(
-                    `/appointments/${AppointmentAccessUserType.PATIENT}/${patient.patientId!}`,
-                )
+                .get('/appointments')
+                .query({
+                    userType: AppointmentAccessUserType.PATIENT,
+                    userId: patient.patientId!,
+                })
                 .set('Authorization', `Bearer ${patient.accessToken}`)
                 .expect(HttpStatus.OK);
 
             expect(res.body.userAppointments).toEqual([]);
         });
 
-        it('should return 400 Bad Request when userType parameter is not a valid enum value', async () => {
+        it('should return 400 Bad Request when userType query parameter is missing', async () => {
+            const patient = await createTestUser(
+                UserType.PATIENT,
+                'patient-missingtype@service.com',
+            );
+
+            await request(app.getHttpServer())
+                .get('/appointments')
+                .query({ userId: patient.patientId! })
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.BAD_REQUEST);
+        });
+
+        it('should return 400 Bad Request when userType query parameter is not a valid enum value', async () => {
             const patient = await createTestUser(
                 UserType.PATIENT,
                 'patient-invalidtype@service.com',
             );
 
             await request(app.getHttpServer())
-                .get(`/appointments/INVALID_ROLE/${patient.patientId!}`)
+                .get('/appointments')
+                .query({
+                    userType: 'INVALID_ROLE',
+                    userId: patient.patientId!,
+                })
                 .set('Authorization', `Bearer ${patient.accessToken}`)
                 .expect(HttpStatus.BAD_REQUEST);
         });
 
-        it('should return 400 Bad Request when userId parameter is not numeric', async () => {
+        it('should return 400 Bad Request when userId query parameter is missing', async () => {
+            const patient = await createTestUser(
+                UserType.PATIENT,
+                'patient-missingid@service.com',
+            );
+
+            await request(app.getHttpServer())
+                .get('/appointments')
+                .query({ userType: AppointmentAccessUserType.PATIENT })
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.BAD_REQUEST);
+        });
+
+        it('should return 400 Bad Request when userId query parameter is not numeric', async () => {
             const patient = await createTestUser(
                 UserType.PATIENT,
                 'patient-badparamid@service.com',
             );
 
             await request(app.getHttpServer())
-                .get(
-                    `/appointments/${AppointmentAccessUserType.PATIENT}/not-a-number`,
-                )
+                .get('/appointments')
+                .query({
+                    userType: AppointmentAccessUserType.PATIENT,
+                    userId: 'not-a-number',
+                })
                 .set('Authorization', `Bearer ${patient.accessToken}`)
                 .expect(HttpStatus.BAD_REQUEST);
         });
