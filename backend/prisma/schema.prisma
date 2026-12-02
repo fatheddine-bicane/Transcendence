@@ -90,7 +90,7 @@ model appointments {
     state            appointment_state @default(PENDING)
     canceling_reason String?
 
-    slot_id Int   @unique
+    slot_id Int
     slots   slots @relation(fields: [slot_id], references: [id])
 
     counselor_id Int
@@ -117,5 +117,5 @@ model slots {
     counselor_id Int
     counselors   counselors @relation(fields: [counselor_id], references: [id])
 
-    appointement appointments?
+    appointments appointments[]
 }
