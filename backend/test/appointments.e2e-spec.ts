@@ -603,10 +603,7 @@ describe('Appointments (e2e)', () => {
             ]);
 
             const statuses = [res1.status, res2.status].sort();
-            expect(statuses).toEqual([
-                HttpStatus.CREATED,
-                HttpStatus.CONFLICT,
-            ]);
+            expect(statuses).toEqual([HttpStatus.CREATED, HttpStatus.CONFLICT]);
 
             const createdCount = await prisma.appointments.count({
                 where: { slot_id: slot.slotId },
