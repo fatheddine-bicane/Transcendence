@@ -15,6 +15,9 @@ export const ERROR_MESSAGES = {
         NOT_AVAILABLE:
             'This scheduling slot is no longer available for booking.',
 
+        INVALID_START_TIME:
+            'Invalid start time: the scheduling slot must start at least 30 minutes in the future.',
+
         INVALID_DURATION:
             'Invalid slot duration: the scheduling slot must be at least 1 hour long.',
 
