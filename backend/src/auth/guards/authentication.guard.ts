@@ -43,7 +43,7 @@ export class AuthenticationGuard implements CanActivate {
             //insert minimal user object into the request
             const token = this.jwtService.decode(accessToken);
             request['user'] = {
-                id: token.subject,
+                id: token.sub,
                 userType: token.user_type,
             };
             return true;

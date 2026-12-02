@@ -18,6 +18,11 @@ enum refresh_token_status {
     REVOKED
 }
 
+enum gender {
+    FEMALE
+    MALE
+}
+
 model refresh_tokens {
     jti        String               @id @db.Uuid
     family     String               @db.Uuid
@@ -60,6 +65,14 @@ model counselors {
     user_id Int   @unique
     users   users @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
+    // profile fields
+    gender    gender?
+    bio       String?  @db.Text
+    exp_years Int?
+    price     Decimal? @db.Decimal(10, 2)
+
+    specialties  counselor_specialties[]
+    languages    counselor_languages[]
     appointments appointments[]
     slots        slots[]
 }
@@ -71,7 +84,67 @@ model patients {
     user_id Int   @unique
     users   users @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
+    preferences  patient_preferences[]
+    languages    patient_languages[]
     appointments appointments[]
+}
+
+model specialties {
+    id   Int    @id @default(autoincrement())
+    name String @unique @db.VarChar(100)
+
+    counselors          counselor_specialties[]
+    patient_preferences patient_preferences[]
+}
+
+model languages {
+    id   Int    @id @default(autoincrement())
+    name String @unique @db.VarChar(100)
+
+    counselors counselor_languages[]
+    patients   patient_languages[]
+}
+
+model counselor_specialties {
+    counselor_id Int
+    specialty_id Int
+
+    counselor counselors  @relation(fields: [counselor_id], references: [id], onDelete: Cascade)
+    specialty specialties @relation(fields: [specialty_id], references: [id], onDelete: Cascade)
+
+    @@id([counselor_id, specialty_id])
+}
+
+model counselor_languages {
+    counselor_id Int
+    language_id  Int
+
+    counselor counselors @relation(fields: [counselor_id], references: [id], onDelete: Cascade)
+    language  languages  @relation(fields: [language_id], references: [id], onDelete: Cascade)
+
+    @@id([counselor_id, language_id])
+}
+
+model patient_languages {
+    patient_id  Int
+    language_id Int
+
+    patient  patients  @relation(fields: [patient_id], references: [id], onDelete: Cascade)
+    language languages @relation(fields: [language_id], references: [id], onDelete: Cascade)
+
+    @@id([patient_id, language_id])
+}
+
+model patient_preferences {
+    id                 Int      @id @default(autoincrement())
+    patient_id         Int
+    primary_concern_id Int
+    preferred_gender   gender? // Nullable in case patient has no gender preference
+    max_budget         Decimal? @db.Decimal(10, 2)
+    created_at         DateTime @default(now())
+
+    patient         patients    @relation(fields: [patient_id], references: [id], onDelete: Cascade)
+    primary_concern specialties @relation(fields: [primary_concern_id], references: [id], onDelete: Restrict)
 }
 
 enum appointment_state {
