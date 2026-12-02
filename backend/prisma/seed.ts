@@ -1,19 +1,95 @@
-import { PrismaClient } from '../src/generated/prisma/client.js';
-import { PrismaPg } from '@prisma/adapter-pg';
 import 'dotenv/config';
+import { hash } from 'argon2';
 import { Pool } from 'pg';
-import { gender } from '../src/generated/prisma/client.js';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient, gender } from '../src/generated/prisma/client.js';
 
+const SEED_PASSWORD = 'Password123!';
+
+const seedUsers = [
+	{
+		email: 'internal1@example.com',
+		first_name: 'Alice',
+		last_name: 'Admin',
+		relation: 'internals' as const,
+	},
+	{
+		email: 'internal2@example.com',
+		first_name: 'Bob',
+		last_name: 'Ops',
+		relation: 'internals' as const,
+	},
+	{
+		email: 'internal3@example.com',
+		first_name: 'Carol',
+		last_name: 'Support',
+		relation: 'internals' as const,
+	},
+	{
+		email: 'counselor1@example.com',
+		first_name: 'Diana',
+		last_name: 'Guide',
+		relation: 'counselors' as const,
+	},
+	{
+		email: 'counselor2@example.com',
+		first_name: 'Ethan',
+		last_name: 'Mentor',
+		relation: 'counselors' as const,
+	},
+	{
+		email: 'counselor3@example.com',
+		first_name: 'Fiona',
+		last_name: 'Coach',
+		relation: 'counselors' as const,
+	},
+	{
+		email: 'patient1@example.com',
+		first_name: 'Grace',
+		last_name: 'Client',
+		relation: 'patients' as const,
+	},
+	{
+		email: 'patient2@example.com',
+		first_name: 'Henry',
+		last_name: 'Member',
+		relation: 'patients' as const,
+	},
+	{
+		email: 'patient3@example.com',
+		first_name: 'Ivy',
+		last_name: 'Visitor',
+		relation: 'patients' as const,
+	},
+];
 
 const pool = new Pool({
 	connectionString: process.env.DATABASE_URL,
 	max: Number(process.env.MAX_POOL_CONNECTIONS) || 10,
 	min: Number(process.env.MIN_POOL_CONNECTIONS) || 2,
 });
-const adapter = new PrismaPg(pool);
-const prisma = new PrismaClient({ adapter });
+const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
+
 async function main() {
-	// 1. Create Lookup Data
+	const hashedPassword = await hash(SEED_PASSWORD);
+
+	// 1. Seed Base Users from develop (with login credentials)
+	for (const user of seedUsers) {
+		await prisma.users.upsert({
+			where: { email: user.email },
+			update: {},
+			create: {
+				email: user.email,
+				first_name: user.first_name,
+				last_name: user.last_name,
+				hashed_password: hashedPassword,
+				email_verified_at: new Date(),
+				[user.relation]: { create: {} },
+			},
+		});
+	}
+
+	// 2. Create Lookup Data (Specialties & Languages)
 	const [anxiety, ptsd, depression] = await Promise.all([
 		prisma.specialties.upsert({
 			where: { name: 'Anxiety' },
@@ -50,7 +126,7 @@ async function main() {
 		}),
 	]);
 
-	// 2. Create Test Patient
+	// 3. Create Test Patient for Matching
 	const patientUser = await prisma.users.upsert({
 		where: { email: 'patient.test@example.com' },
 		update: {},
@@ -58,6 +134,8 @@ async function main() {
 			first_name: 'Taha',
 			last_name: 'Test',
 			email: 'patient.test@example.com',
+			hashed_password: hashedPassword,
+			email_verified_at: new Date(),
 			patients: {
 				create: {
 					languages: {
@@ -79,7 +157,7 @@ async function main() {
 		include: { patients: true },
 	});
 
-	// 3. Create 5 Test Counselors
+	// 4. Create 5 Test Counselors for Matching
 	const mockCounselors = [
 		{
 			email: 'sara@example.com',
@@ -120,7 +198,7 @@ async function main() {
 			last_name: 'Overbudget',
 			gender: gender.FEMALE,
 			exp_years: 10,
-			price: 200, // Should be excluded (budget is 120)
+			price: 200, // Excluded (budget is 120)
 			bio: 'Executive therapist.',
 			specialtyIds: [anxiety.id],
 			languageIds: [english.id],
@@ -134,7 +212,7 @@ async function main() {
 			price: 70,
 			bio: 'Counselor in Tokyo.',
 			specialtyIds: [anxiety.id],
-			languageIds: [japanese.id], // Should be excluded (language mismatch)
+			languageIds: [japanese.id], // Excluded (language mismatch)
 		},
 	];
 
@@ -146,6 +224,8 @@ async function main() {
 				first_name: c.first_name,
 				last_name: c.last_name,
 				email: c.email,
+				hashed_password: hashedPassword,
+				email_verified_at: new Date(),
 				counselors: {
 					create: {
 						gender: c.gender,
@@ -164,14 +244,17 @@ async function main() {
 		});
 	}
 
-	console.log(`Seed complete! Test Patient ID: ${patientUser.patients?.id}`);
+	console.log(
+		`Seed complete! Seeded ${seedUsers.length} base users (password: ${SEED_PASSWORD}) + matching test profiles (Test Patient ID: ${patientUser.patients?.id}).`,
+	);
 }
 
 main()
-	.catch((e) => {
-		console.error(e);
+	.catch((error) => {
+		console.error(error);
 		process.exit(1);
 	})
 	.finally(async () => {
 		await prisma.$disconnect();
+		await pool.end();
 	});
