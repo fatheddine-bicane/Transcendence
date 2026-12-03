@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
+import { headers } from 'next/headers';
 import { cn } from '@repo/ui/lib/utils';
 import '@repo/ui/styles.css';
+import { REQUEST_ID_HEADER, resolveRequestId } from '@repo/logger/schema';
+import { RequestIdProvider } from '@/lib/client-logger';
 import { TRPCReactProvider } from '@/trpc/client';
 
 const inter = Inter({
@@ -19,7 +22,9 @@ export const metadata: Metadata = {
     description: 'Internal staff portal',
 };
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
+    const requestId = resolveRequestId((await headers()).get(REQUEST_ID_HEADER) ?? undefined);
+
     return (
         <html
             lang="en"
@@ -30,7 +35,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             )}
         >
             <body className="size-full">
-                <TRPCReactProvider>{children}</TRPCReactProvider>
+                <TRPCReactProvider>
+                    <RequestIdProvider requestId={requestId}>{children}</RequestIdProvider>
+                </TRPCReactProvider>
             </body>
         </html>
     );

@@ -1,0 +1,31 @@
+'use client';
+
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createClientLogger, type ClientLogger } from '@repo/logger/client';
+
+const RequestIdContext = createContext<string | undefined>(undefined);
+
+/**
+ * Provides the page's correlation id (set by proxy.ts) to client code so
+ * client log events carry the same `request_id` as the server logs for
+ * the page view.
+ */
+export function RequestIdProvider({
+    requestId,
+    children,
+}: {
+    requestId: string;
+    children: ReactNode;
+}) {
+    return <RequestIdContext.Provider value={requestId}>{children}</RequestIdContext.Provider>;
+}
+
+export function useClientLogger(): ClientLogger {
+    const requestId = useContext(RequestIdContext);
+
+    if (requestId === undefined) {
+        throw new Error('useClientLogger must be used within a RequestIdProvider');
+    }
+
+    return useMemo(() => createClientLogger({ requestId: () => requestId }), [requestId]);
+}
