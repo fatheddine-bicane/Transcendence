@@ -29,7 +29,6 @@ describe('AuthenticationGuard', () => {
         } as unknown as Reflector;
         jwtService = {
             verify: vi.fn(),
-            decode: vi.fn(),
         } as unknown as JwtService;
         guard = new AuthenticationGuard(reflector, jwtService);
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -82,9 +81,8 @@ describe('AuthenticationGuard', () => {
 
     it('attaches the user and allows valid access tokens', () => {
         vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
-        vi.mocked(jwtService.verify).mockReturnValue(undefined as never);
-        vi.mocked(jwtService.decode).mockReturnValue({
-            subject: 42,
+        vi.mocked(jwtService.verify).mockReturnValue({
+            sub: '42',
             user_type: UserType.PATIENT,
         } as never);
 
@@ -98,6 +96,22 @@ describe('AuthenticationGuard', () => {
             id: 42,
             userType: UserType.PATIENT,
         });
+    });
+
+    it('rejects tokens whose sub claim is not a valid integer user ID', () => {
+        vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
+        vi.mocked(jwtService.verify).mockReturnValue({
+            sub: 'invalid-id',
+            user_type: UserType.PATIENT,
+        } as never);
+
+        expect(() =>
+            guard.canActivate(
+                createExecutionContext({
+                    headers: { authorization: 'Bearer valid-token-bad-sub' },
+                }),
+            ),
+        ).toThrow(UnauthorizedException);
     });
 
     it('rejects invalid or expired tokens', () => {

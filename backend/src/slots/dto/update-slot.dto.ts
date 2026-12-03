@@ -13,7 +13,4 @@ export class UpdateSlotDto extends PartialType(CreateSlotDto) {
     @IsNotEmpty()
     @IsISO8601({ strict: true })
     endTime: string;
-
-    @IsNumber()
-    counselorId: number;
 }
