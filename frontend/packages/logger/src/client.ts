@@ -1,4 +1,4 @@
-import type { LogLevel } from './schema.js';
+import type { LogLevel } from './schema';
 
 export type { LogLevel };
 

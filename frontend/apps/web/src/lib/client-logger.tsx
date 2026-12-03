@@ -20,12 +20,18 @@ export function RequestIdProvider({
     return <RequestIdContext.Provider value={requestId}>{children}</RequestIdContext.Provider>;
 }
 
-export function useClientLogger(): ClientLogger {
+export function useRequestId(): string {
     const requestId = useContext(RequestIdContext);
 
     if (requestId === undefined) {
-        throw new Error('useClientLogger must be used within a RequestIdProvider');
+        throw new Error('useRequestId must be used within a RequestIdProvider');
     }
+
+    return requestId;
+}
+
+export function useClientLogger(): ClientLogger {
+    const requestId = useRequestId();
 
     return useMemo(() => createClientLogger({ requestId: () => requestId }), [requestId]);
 }

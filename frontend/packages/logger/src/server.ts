@@ -1,6 +1,6 @@
 import 'server-only';
 import pino, { type Logger, type LoggerOptions } from 'pino';
-import { REDACTED_PATHS } from './schema.js';
+import { REDACTED_PATHS } from './schema';
 
 export type { Logger };
 

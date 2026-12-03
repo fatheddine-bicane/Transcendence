@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { headers } from 'next/headers';
+import { Suspense, type ReactNode } from 'react';
 import { cn } from '@repo/ui/lib/utils';
 import '@repo/ui/styles.css';
 import { REQUEST_ID_HEADER, resolveRequestId } from '@repo/logger/schema';
@@ -22,9 +23,15 @@ export const metadata: Metadata = {
     description: 'Internal staff portal',
 };
 
-export default async function RootLayout({ children }: LayoutProps<'/'>) {
+// `headers()` blocks prerendering under Cache Components, so it lives
+// in this async component inside a Suspense boundary in the layout.
+async function RequestIdProviderWithHeaders({ children }: { children: ReactNode }) {
     const requestId = resolveRequestId((await headers()).get(REQUEST_ID_HEADER) ?? undefined);
 
+    return <RequestIdProvider requestId={requestId}>{children}</RequestIdProvider>;
+}
+
+export default function RootLayout({ children }: LayoutProps<'/'>) {
     return (
         <html
             lang="en"
@@ -35,9 +42,11 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
             )}
         >
             <body className="size-full">
-                <TRPCReactProvider>
-                    <RequestIdProvider requestId={requestId}>{children}</RequestIdProvider>
-                </TRPCReactProvider>
+                <Suspense fallback={null}>
+                    <RequestIdProviderWithHeaders>
+                        <TRPCReactProvider>{children}</TRPCReactProvider>
+                    </RequestIdProviderWithHeaders>
+                </Suspense>
             </body>
         </html>
     );

@@ -3,8 +3,6 @@ import { z } from 'zod';
 import { createLogger } from '@repo/logger/server';
 import { clientLogEventSchema, REQUEST_ID_HEADER, resolveRequestId } from '@repo/logger/schema';
 
-export const runtime = 'nodejs';
-
 // TODO(PR2): add rate limiting before public exposure — this route is
 // unauthenticated (errors happen before login), so it must only run
 // where it is not publicly reachable until then.

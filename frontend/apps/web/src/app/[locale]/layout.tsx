@@ -5,6 +5,7 @@ import '@repo/ui/styles.css';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { headers } from 'next/headers';
+import { Suspense, type ReactNode } from 'react';
 import { REQUEST_ID_HEADER } from '@repo/logger/schema';
 import { getLocaleTxtDir, routing } from '@/i18n/routing';
 import { RequestIdProvider } from '@/lib/client-logger';
@@ -33,9 +34,16 @@ export async function generateMetadata(): Promise<Metadata> {
     };
 }
 
+// `headers()` blocks prerendering under Cache Components, so it lives
+// in this async component inside a Suspense boundary in the layout.
+async function RequestIdProviderWithHeaders({ children }: { children: ReactNode }) {
+    const requestId = (await headers()).get(REQUEST_ID_HEADER) ?? '';
+
+    return <RequestIdProvider requestId={requestId}>{children}</RequestIdProvider>;
+}
+
 async function RootLayout({ children }: LayoutProps<'/[locale]'>) {
     const locale = await getLocale();
-    const requestId = (await headers()).get(REQUEST_ID_HEADER) ?? '';
 
     return (
         <html
@@ -48,11 +56,13 @@ async function RootLayout({ children }: LayoutProps<'/[locale]'>) {
             )}
         >
             <body className="size-full">
-                <TRPCReactProvider locale={locale}>
-                    <NextIntlClientProvider>
-                        <RequestIdProvider requestId={requestId}>{children}</RequestIdProvider>
-                    </NextIntlClientProvider>
-                </TRPCReactProvider>
+                <Suspense fallback={null}>
+                    <RequestIdProviderWithHeaders>
+                        <TRPCReactProvider locale={locale}>
+                            <NextIntlClientProvider>{children}</NextIntlClientProvider>
+                        </TRPCReactProvider>
+                    </RequestIdProviderWithHeaders>
+                </Suspense>
             </body>
         </html>
     );
