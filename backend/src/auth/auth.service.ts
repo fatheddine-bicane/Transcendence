@@ -1,6 +1,7 @@
 import {
     Injectable,
     InternalServerErrorException,
+    Logger,
     UnauthorizedException,
 } from '@nestjs/common';
 import { hash, verify } from 'argon2';
@@ -13,11 +14,14 @@ import { CreateInternalDto } from '../users/dto/internal-user.dto.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import { refresh_token_status } from '../generated/prisma/enums.js';
 import { JWTPair } from './dto/auth.dto.js';
+import { markLogged } from '../logging/logger.config.js';
 import { UUID } from 'node:crypto';
 import { Response } from 'express';
 
 @Injectable()
 export class AuthService {
+    private readonly logger = new Logger(AuthService.name);
+
     constructor(
         private readonly prisma: PrismaService,
         private readonly jwtService: JwtService,
@@ -40,17 +44,20 @@ export class AuthService {
         });
 
         if (!user) {
-            throw new UnauthorizedException();
+            this.logger.warn({ reason: 'user_not_found' }, 'Sign-in failed');
+            throw markLogged(new UnauthorizedException());
         }
 
         // OAuth account dont have a password
         if (!user.hashed_password) {
-            throw new UnauthorizedException();
+            this.logger.warn({ reason: 'no_password_set' }, 'Sign-in failed');
+            throw markLogged(new UnauthorizedException());
         }
 
         const match = await verify(user.hashed_password, password);
         if (!match) {
-            throw new UnauthorizedException();
+            this.logger.warn({ reason: 'invalid_password' }, 'Sign-in failed');
+            throw markLogged(new UnauthorizedException());
         }
 
         if (user.internals) {
@@ -80,16 +87,20 @@ export class AuthService {
 
             return user.id;
         } catch (error) {
-            // ERROR_LOG
-            console.error('[AuthService -> signUp]: ', error);
+            this.logger.error(
+                { err: error, user_type: userType },
+                'Failed to sign up user',
+            );
 
             if (
                 error instanceof PrismaClientKnownRequestError &&
                 error.code === 'P2002'
             ) {
-                throw new UnauthorizedException('Email already in use');
+                throw markLogged(
+                    new UnauthorizedException('Email already in use'),
+                );
             } else {
-                throw new InternalServerErrorException();
+                throw markLogged(new InternalServerErrorException());
             }
         }
     }
@@ -98,7 +109,11 @@ export class AuthService {
         try {
             this.jwtService.verify(refreshTokenEncoded);
         } catch {
-            throw new UnauthorizedException();
+            this.logger.warn(
+                { reason: 'invalid_refresh_token' },
+                'Refresh failed',
+            );
+            throw markLogged(new UnauthorizedException());
         }
 
         const refreshToken = this.jwtService.decode(refreshTokenEncoded);
@@ -117,14 +132,24 @@ export class AuthService {
             !refreshTokenRecord ||
             refreshTokenRecord.status == refresh_token_status.REVOKED
         ) {
-            throw new UnauthorizedException();
+            this.logger.warn(
+                { reason: 'refresh_token_revoked_or_missing' },
+                'Refresh failed',
+            );
+            throw markLogged(new UnauthorizedException());
         } else if (refreshTokenRecord.status == refresh_token_status.USED) {
+            // A token that was already rotated was presented again —
+            // possible token theft, so the whole family is revoked above.
+            this.logger.warn(
+                { reason: 'refresh_token_reuse' },
+                'Refresh failed',
+            );
             await this.prisma.refresh_tokens.updateMany({
                 where: { family: refreshTokenRecord.family },
                 data: { status: refresh_token_status.REVOKED },
             });
 
-            throw new UnauthorizedException();
+            throw markLogged(new UnauthorizedException());
         }
 
         const family = refreshTokenRecord.family as UUID;
