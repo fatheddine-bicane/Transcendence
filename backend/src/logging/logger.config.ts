@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { Params } from 'nestjs-pino';
+import type { Options } from 'pino-http';
 import pino from 'pino';
 
 /**
@@ -14,6 +15,10 @@ import pino from 'pino';
  *   request_id  correlation id, bound to request-scoped logs by pino-http
  *   err         { type, message, stack } when logging an exception
  *   + business fields flat at the top level (slot_id, counselor_id, ...)
+ *
+ *   In development (NODE_ENV=development) output is pino-pretty colored
+ *   text with numeric levels instead of the machine-readable form above;
+ *   the underlying fields are identical.
  *
  * Logging call convention (pino merges only the FIRST object argument):
  *
@@ -98,30 +103,41 @@ export function resolveRequestId(
 export function createLoggerParams(
     env: NodeJS.ProcessEnv = process.env,
 ): Params {
-    return {
-        pinoHttp: {
-            // HTTP access logs are owned by the API gateway (planned
-            // follow-up). The app emits business/application events only,
-            // so pino-http keeps the request context but logs nothing itself.
-            autoLogging: false,
-            // Bind only the request id to request-scoped logs — never the
-            // serialized req object (its headers can carry cookies/tokens).
-            quietReqLogger: true,
-            customAttributeKeys: { reqId: 'request_id' },
-            // Fallback when RequestIdMiddleware did not set req.id (e.g. a
-            // route it does not cover).
-            genReqId: (req: IncomingMessage) =>
-                resolveRequestId(
-                    req.headers[REQUEST_ID_HEADER] as
-                        string | string[] | undefined,
-                ),
-            level: env.LOG_LEVEL ?? 'info',
-            timestamp: pino.stdTimeFunctions.isoTime,
-            formatters: {
-                level: (label: string) => ({ level: label }),
-            },
-            base: { service: env.SERVICE_NAME ?? 'backend' },
-            redact: REDACTED_PATHS,
+    const pinoHttp: Options = {
+        // HTTP access logs are owned by the API gateway (planned
+        // follow-up). The app emits business/application events only,
+        // so pino-http keeps the request context but logs nothing itself.
+        autoLogging: false,
+        // Bind only the request id to request-scoped logs — never the
+        // serialized req object (its headers can carry cookies/tokens).
+        quietReqLogger: true,
+        customAttributeKeys: { reqId: 'request_id' },
+        // Fallback when RequestIdMiddleware did not set req.id (e.g. a
+        // route it does not cover).
+        genReqId: (req: IncomingMessage) =>
+            resolveRequestId(
+                req.headers[REQUEST_ID_HEADER] as string | string[] | undefined,
+            ),
+        level: env.LOG_LEVEL ?? 'info',
+        timestamp: pino.stdTimeFunctions.isoTime,
+        formatters: {
+            level: (label: string) => ({ level: label }),
         },
+        base: { service: env.SERVICE_NAME ?? 'backend' },
+        redact: REDACTED_PATHS,
     };
+
+    if (env.NODE_ENV === 'development') {
+        pinoHttp.transport = {
+            target: 'pino-pretty',
+            options: {
+                colorize: true,
+                translateTime: 'SYS:standard',
+            },
+        };
+        delete pinoHttp.timestamp;
+        delete pinoHttp.formatters;
+    }
+
+    return { pinoHttp };
 }
