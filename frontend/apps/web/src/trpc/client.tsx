@@ -6,6 +6,8 @@ import { createTRPCClient, httpBatchLink } from '@trpc/client';
 import { createTRPCContext } from '@trpc/tanstack-react-query';
 import type { Locale } from 'next-intl';
 import { useMemo } from 'react';
+import { REQUEST_ID_HEADER } from '@repo/logger/schema';
+import { useRequestId } from '@/lib/client-logger';
 import { LOCALE_HEADER, TRPC_ENDPOINT } from '@/lib/constants';
 import { makeQueryClient } from './query-client';
 import type { AppRouter } from './routers/_app';
@@ -28,6 +30,7 @@ type Props = Readonly<{
 }>;
 
 export function TRPCReactProvider(props: Props) {
+    const requestId = useRequestId();
     const queryClient = getQueryClient();
 
     const trpcClient = useMemo(
@@ -38,11 +41,12 @@ export function TRPCReactProvider(props: Props) {
                         url: TRPC_ENDPOINT,
                         headers: {
                             [LOCALE_HEADER]: props.locale,
+                            [REQUEST_ID_HEADER]: requestId,
                         },
                     }),
                 ],
             }),
-        [props.locale],
+        [props.locale, requestId],
     );
 
     return (

@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
     cacheComponents: true,
     partialPrefetching: true,
     reactCompiler: true,
-    transpilePackages: ['@repo/api', '@repo/constants', '@repo/ui'],
+    transpilePackages: ['@repo/api', '@repo/constants', '@repo/logger', '@repo/ui'],
     turbopack: {
         rules: {
             '*.css': {
