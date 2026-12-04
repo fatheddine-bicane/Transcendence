@@ -4,6 +4,7 @@ import {
     DefaultValuePipe,
     Get,
     Param,
+    ParseBoolPipe,
     ParseIntPipe,
     Query,
     Req,
@@ -25,11 +26,17 @@ export class MatchingController {
     async getSuggestions(
         @Req() req: Request & RequestUserObject,
         @Query('limit', new DefaultValuePipe(5), ParseIntPipe) limit: number,
+        @Query('strictConcern', new ParseBoolPipe({ optional: true }))
+        strictConcern = false,
     ) {
         if (limit < 1 || limit > 20) {
             throw new BadRequestException('Limit must be between 1 and 20');
         }
         const userId = Number(req.user.id);
-        return this.matchingService.getSuggestedCounselors(userId, limit);
+        return this.matchingService.getSuggestedCounselors(
+            userId,
+            limit,
+            strictConcern,
+        );
     }
 }

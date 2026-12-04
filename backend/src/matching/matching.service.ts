@@ -6,7 +6,11 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export class MatchingService {
     constructor(private readonly prisma: PrismaService) {}
 
-    async getSuggestedCounselors(userId: number, limit = 5) {
+    async getSuggestedCounselors(
+        userId: number,
+        limit = 5,
+        strictConcern = false,
+    ) {
         const patient = await this.prisma.patients.findUnique({
             where: { user_id: userId },
             include: {
@@ -60,9 +64,12 @@ export class MatchingService {
             const hasPrimaryConcern = counselor.specialties.some(
                 (cs) => cs.specialty_id === patientPref.primary_concern_id,
             );
+            if (strictConcern && !hasPrimaryConcern) {
+                return null;
+            }
             if (hasPrimaryConcern) {
                 score += MATCH_WEIGHTS.PRIMARY_CONCERN;
-                matchReasons.push('Specializes in your priamry concern');
+                matchReasons.push('Specializes in your primary concern');
             }
             if (
                 patientPref.preferred_gender &&
@@ -73,7 +80,7 @@ export class MatchingService {
             }
             if (counselor.exp_years && counselor.exp_years >= 10) {
                 score += MATCH_WEIGHTS.EXPERIENCE_BONUS;
-                matchReasons.push('10+ yeards of experience');
+                matchReasons.push('10+ years of experience');
             }
             if (
                 patientPref.max_budget &&
@@ -101,13 +108,17 @@ export class MatchingService {
                 matchReasons,
             };
         });
-        return scoredCounselors
+        const validCounselors = scoredCounselors
+            .filter((c) => c !== null)
             .sort((a, b) => {
                 if (b.matchScore !== a.matchScore) {
                     return b.matchScore - a.matchScore;
                 }
                 return (b.expYears ?? 0) - (a.expYears ?? 0);
-            })
-            .slice(0, limit);
+            });
+        return {
+            data: validCounselors.slice(0, limit),
+            total: validCounselors.length,
+        };
     }
 }
