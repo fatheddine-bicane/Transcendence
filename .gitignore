@@ -1,0 +1,10 @@
+# Local Kubernetes artifacts (do not commit)
+.k3d/
+infra/k8s/certs/*.pem
+infra/k8s/certs/*.crt
+infra/k8s/certs/*.key
+*.crt
+*.key
+
+# Local K8s build outputs
+/.tmp/
