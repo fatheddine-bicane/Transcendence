@@ -41,4 +41,18 @@ export class DocuemntsController {
             req.user.id,
         );
     }
+
+    @RequiredUserTypes(UserType.COUNSELOR, UserType.INTERNAL)
+    @Get(':fileId/download')
+    async getDownloadUrl(
+        @Param('fileId', ParseIntPipe) fileId: number,
+        @Body(StrictValidationPipe) _body: EmptyBodyDto,
+        @Req() req: Request & RequestUserObject,
+    ) {
+        return await this.docuemntsService.getDownloadUrl(
+            fileId,
+            req.user.id,
+            req.user.userType,
+        );
+    }
 }

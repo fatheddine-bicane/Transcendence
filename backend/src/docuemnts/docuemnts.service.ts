@@ -22,6 +22,7 @@ import {
 import { RequestUploadUrlDto } from './dto/request-upload-url.dto.js';
 import type {
     ConfirmUploadResponse,
+    DownloadUrlResponse,
     PendingDocument,
     RequestUploadUrlResponse,
 } from './interfaces/documents.interface.js';
@@ -118,6 +119,35 @@ export class DocuemntsService {
         return {
             documentId: updatedDocument.id,
             status: updatedDocument.status,
+        };
+    }
+
+    /**
+     * Generates a short-lived presigned S3 download URL for an uploaded document.
+     * Counselors may only download their own documents; internal users may download any.
+     */
+    public async getDownloadUrl(
+        fileId: number,
+        userId: number,
+        userType: UserType,
+    ): Promise<DownloadUrlResponse> {
+        const document = await this.findAuthorizedDocument(
+            fileId,
+            userId,
+            userType === UserType.INTERNAL,
+        );
+
+        if (document.status !== document_status.UPLOADED) {
+            throw new ConflictException(ERROR_MESSAGES.DOCUMENT.NOT_UPLOADED);
+        }
+
+        const downloadUrl = await this.s3Service.getDownloadUrl(
+            document.object_key,
+        );
+
+        return {
+            documentId: document.id,
+            downloadUrl,
         };
     }
 

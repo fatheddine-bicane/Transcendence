@@ -1,4 +1,5 @@
 import {
+    GetObjectCommand,
     HeadObjectCommand,
     NotFound,
     PutObjectCommand,
@@ -10,8 +11,10 @@ import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 import {
+    DEFAULT_DOWNLOAD_URL_EXPIRES_IN_SECONDS,
     DEFAULT_UPLOAD_URL_EXPIRES_IN_SECONDS,
 } from './constants/s3.constants.js';
+
 @Injectable()
 export class S3Service {
     private readonly s3Client: S3Client;
@@ -46,6 +49,21 @@ export class S3Service {
             Key: objectKey,
             ContentType: contentType,
             ContentLength: fileSize,
+        });
+
+        return await getSignedUrl(this.s3Client, command, { expiresIn });
+    }
+
+    /**
+     * Generates a short-lived presigned S3 GET URL for downloading the given objectKey.
+     */
+    async getDownloadUrl(
+        objectKey: string,
+        expiresIn = DEFAULT_DOWNLOAD_URL_EXPIRES_IN_SECONDS,
+    ): Promise<string> {
+        const command = new GetObjectCommand({
+            Bucket: this.bucketName,
+            Key: objectKey,
         });
 
         return await getSignedUrl(this.s3Client, command, { expiresIn });

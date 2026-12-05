@@ -1,1 +1,2 @@
 export const DEFAULT_UPLOAD_URL_EXPIRES_IN_SECONDS = 300; // 5 minutes
+export const DEFAULT_DOWNLOAD_URL_EXPIRES_IN_SECONDS = 300; // 5 minutes
