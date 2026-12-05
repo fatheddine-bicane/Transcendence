@@ -36,6 +36,8 @@ export const ERROR_MESSAGES = {
     },
 
     DOCUMENT: {
+        NOT_UPLOADED: 'The document has not been uploaded to storage yet.',
+
         NAME_REQUIRED:
             'Document name is required for therapy workspace documents.',
 
@@ -47,5 +49,9 @@ export const ERROR_MESSAGES = {
 
         INVALID_FILE_TYPE:
             'Invalid file type: only PDF, JPEG, and PNG documents are allowed.',
+    },
+
+    S3: {
+        UNEXPECTED: 'An unexpected storage error occurred.',
     },
 } as const;

@@ -1,5 +1,7 @@
 import {
     BadRequestException,
+    ConflictException,
+    ForbiddenException,
     Injectable,
     InternalServerErrorException,
     NotFoundException,
@@ -19,6 +21,7 @@ import {
 } from './constants/documents.constants.js';
 import { RequestUploadUrlDto } from './dto/request-upload-url.dto.js';
 import type {
+    ConfirmUploadResponse,
     PendingDocument,
     RequestUploadUrlResponse,
 } from './interfaces/documents.interface.js';
@@ -75,6 +78,46 @@ export class DocuemntsService {
         return {
             documentId: pendingDocument.documentId,
             uploadUrl,
+        };
+    }
+
+    /**
+     * Verifies via S3 HeadObjectCommand that the document has been uploaded,
+     * then transitions its database status from PENDING to UPLOADED.
+     */
+    public async confirmFileUploaded(
+        fileId: number,
+        userId: number,
+    ): Promise<ConfirmUploadResponse> {
+        const document = await this.findAuthorizedDocument(fileId, userId);
+
+        if (document.status === document_status.UPLOADED) {
+            return {
+                documentId: document.id,
+                status: document.status,
+            };
+        }
+
+        const existsInS3 = await this.s3Service.checkObjectExists(
+            document.object_key,
+        );
+
+        if (!existsInS3) {
+            throw new ConflictException(ERROR_MESSAGES.DOCUMENT.NOT_UPLOADED);
+        }
+
+        const updatedDocument = await this.prisma.documents.update({
+            where: { id: fileId },
+            data: { status: document_status.UPLOADED },
+            select: {
+                id: true,
+                status: true,
+            },
+        });
+
+        return {
+            documentId: updatedDocument.id,
+            status: updatedDocument.status,
         };
     }
 
@@ -244,6 +287,34 @@ export class DocuemntsService {
                 ERROR_MESSAGES.DOCUMENT.APPOINTMENT_NOT_ALLOWED,
             );
         }
+    }
+
+    private async findAuthorizedDocument(
+        fileId: number,
+        userId: number,
+        bypassOwnership = false,
+        client: Prisma.TransactionClient | PrismaService = this.prisma,
+    ) {
+        const document = await client.documents.findUnique({
+            where: { id: fileId },
+            select: {
+                id: true,
+                document_type: true,
+                object_key: true,
+                status: true,
+                counselors: { select: { user_id: true } },
+            },
+        });
+
+        if (!document) {
+            throw new NotFoundException(ERROR_MESSAGES.DOCUMENT.NOT_FOUND);
+        }
+
+        if (!bypassOwnership && document.counselors.user_id !== userId) {
+            throw new ForbiddenException();
+        }
+
+        return document;
     }
 
     private validateDocumentName(
