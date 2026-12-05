@@ -1,10 +1,14 @@
 import {
+    HeadObjectCommand,
+    NotFound,
     PutObjectCommand,
     S3Client,
+    S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 import {
     DEFAULT_UPLOAD_URL_EXPIRES_IN_SECONDS,
 } from './constants/s3.constants.js';
@@ -46,4 +50,34 @@ export class S3Service {
 
         return await getSignedUrl(this.s3Client, command, { expiresIn });
     }
+
+    /**
+     * Verifies via HeadObjectCommand whether the object exists in S3.
+     * Returns false when S3 responds with 404 / NotFound, and throws on unexpected errors.
+     */
+    async checkObjectExists(objectKey: string): Promise<boolean> {
+        const command = new HeadObjectCommand({
+            Bucket: this.bucketName,
+            Key: objectKey,
+        });
+
+        try {
+            await this.s3Client.send(command);
+            return true;
+        } catch (error) {
+            if (
+                error instanceof NotFound ||
+                (error instanceof S3ServiceException &&
+                    error.$metadata.httpStatusCode === 404)
+            ) {
+                return false;
+            }
+
+            console.error('[S3Service -> checkObjectExists]: ', error);
+            throw new InternalServerErrorException(
+                ERROR_MESSAGES.S3.UNEXPECTED,
+            );
+        }
+    }
+
 }
