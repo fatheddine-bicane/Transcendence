@@ -1,6 +1,7 @@
 import {
     Body,
     Controller,
+    Delete,
     HttpCode,
     HttpStatus,
     Param,
@@ -15,6 +16,7 @@ import { EmptyBodyDto } from '../common/dto/empty.dto.js';
 import { StrictValidationPipe } from '../common/pipes/strict-validation.pipe.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import { DocuemntsService } from './docuemnts.service.js';
+import { RequestUploadUrlDto } from './dto/request-upload-url.dto.js';
 
 @RequiredUserTypes(UserType.COUNSELOR)
 @Controller('documents')
@@ -54,5 +56,14 @@ export class DocuemntsController {
             req.user.id,
             req.user.userType,
         );
+    }
+
+    @Delete(':fileId')
+    async deleteDocument(
+        @Param('fileId', ParseIntPipe) fileId: number,
+        @Body(StrictValidationPipe) _body: EmptyBodyDto,
+        @Req() req: Request & RequestUserObject,
+    ) {
+        return await this.docuemntsService.deleteDocument(fileId, req.user.id);
     }
 }

@@ -150,6 +150,36 @@ export class DocuemntsService {
             downloadUrl,
         };
     }
+    /**
+     * Deletes a THERAPY_WORKSPACE document owned by the counselor from both DB and S3.
+     */
+    public async deleteDocument(
+        fileId: number,
+        userId: number,
+    ): Promise<DeleteDocumentResponse> {
+        return await this.prisma.$transaction(async (tx) => {
+            const document = await this.findAuthorizedDocument(
+                fileId,
+                userId,
+                false,
+                tx,
+            );
+
+            if (document.document_type !== document_type.THERAPY_WORKSPACE) {
+                throw new BadRequestException(
+                    ERROR_MESSAGES.DOCUMENT.DELETE_NOT_ALLOWED,
+                );
+            }
+
+            await tx.documents.delete({
+                where: { id: fileId },
+            });
+
+            await this.s3Service.deleteObject(document.object_key);
+
+            return { documentId: document.id };
+        });
+    }
 
     /**
      * Persists a new document record in PENDING state linked to the counselor,

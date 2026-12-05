@@ -1,4 +1,5 @@
 import {
+    DeleteObjectCommand,
     GetObjectCommand,
     HeadObjectCommand,
     NotFound,
@@ -98,4 +99,23 @@ export class S3Service {
         }
     }
 
+    /**
+     * Deletes an object from the configured S3 bucket.
+     * S3 DeleteObject is idempotent when the key does not exist.
+     */
+    async deleteObject(objectKey: string): Promise<void> {
+        const command = new DeleteObjectCommand({
+            Bucket: this.bucketName,
+            Key: objectKey,
+        });
+
+        try {
+            await this.s3Client.send(command);
+        } catch (error) {
+            console.error('[S3Service -> deleteObject]: ', error);
+            throw new InternalServerErrorException(
+                ERROR_MESSAGES.S3.UNEXPECTED,
+            );
+        }
+    }
 }
