@@ -1,0 +1,275 @@
+import {
+    BadRequestException,
+    Injectable,
+    InternalServerErrorException,
+    NotFoundException,
+} from '@nestjs/common';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
+import { randomUUID } from 'node:crypto';
+import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
+import { Prisma } from '../generated/prisma/client.js';
+import { document_status, document_type } from '../generated/prisma/enums.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { S3Service } from '../s3/s3.service.js';
+import { UserType } from '../users/enums/user-type.enum.js';
+import {
+    ALLOWED_DOCUMENT_MIME_TYPES,
+    type AllowedDocumentMimeType,
+    MAX_DOCUMENT_SIZE_BYTES,
+} from './constants/documents.constants.js';
+import { RequestUploadUrlDto } from './dto/request-upload-url.dto.js';
+import type {
+    PendingDocument,
+    RequestUploadUrlResponse,
+} from './interfaces/documents.interface.js';
+
+@Injectable()
+export class DocuemntsService {
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly s3Service: S3Service,
+    ) {}
+
+    /**
+     * Validates document metadata, records a PENDING document in the database,
+     * and returns a presigned S3 upload URL.
+     */
+    public async requestUploadUrl(
+        body: RequestUploadUrlDto,
+        userId: number,
+    ): Promise<RequestUploadUrlResponse> {
+        const documentName = this.validateDocumentName(
+            body.documentType,
+            body.name,
+        );
+
+        this.validateAppointmentTypeRule(
+            body.documentType === document_type.THERAPY_WORKSPACE,
+            body.appointmentId,
+        );
+
+        const normalizedMimeType = this.validateDocumentFile(
+            body.fileType,
+            body.fileSize,
+        );
+
+        const objectKey = this.generateDocumentObjectKey(
+            body.documentType,
+            normalizedMimeType,
+        );
+
+        const pendingDocument = await this.createPendingDocument(
+            body.documentType,
+            objectKey,
+            userId,
+            documentName,
+            body.appointmentId,
+        );
+
+        const uploadUrl = await this.s3Service.getUploadUrl(
+            normalizedMimeType,
+            pendingDocument.objectKey,
+            body.fileSize,
+        );
+
+        return {
+            documentId: pendingDocument.documentId,
+            uploadUrl,
+        };
+    }
+
+    /**
+     * Persists a new document record in PENDING state linked to the counselor,
+     * and optionally to an appointment owned by that counselor (for THERAPY_WORKSPACE).
+     */
+    public async createPendingDocument(
+        documentType: document_type,
+        objectKey: string,
+        userId: number,
+        name?: string,
+        appointmentId?: number,
+    ): Promise<PendingDocument> {
+        this.validateAppointmentTypeRule(
+            documentType === document_type.THERAPY_WORKSPACE,
+            appointmentId,
+        );
+
+        return await this.prisma.$transaction(async (tx) => {
+            if (appointmentId !== undefined) {
+                await this.assertAppointmentParticipant(
+                    tx,
+                    appointmentId,
+                    userId,
+                    UserType.COUNSELOR,
+                );
+            }
+
+            try {
+                const document = await tx.documents.create({
+                    data: {
+                        document_type: documentType,
+                        object_key: objectKey,
+                        ...(name !== undefined && { name }),
+                        counselors: {
+                            connect: { user_id: userId },
+                        },
+                        ...(appointmentId !== undefined && {
+                            appointments: {
+                                connect: { id: appointmentId },
+                            },
+                        }),
+                    },
+                    select: {
+                        id: true,
+                        document_type: true,
+                        object_key: true,
+                        name: true,
+                        appointment_id: true,
+                    },
+                });
+
+                return {
+                    documentId: document.id,
+                    documentType: document.document_type,
+                    objectKey: document.object_key,
+                    name: document.name,
+                    appointmentId: document.appointment_id,
+                };
+            } catch (error) {
+                console.error(
+                    '[DocuemntsService -> createPendingDocument]: ',
+                    error,
+                );
+
+                if (
+                    error instanceof PrismaClientKnownRequestError &&
+                    (error.code === 'P2003' || error.code === 'P2025')
+                ) {
+                    throw new BadRequestException(
+                        ERROR_MESSAGES.DB.FOREIGN_KEY_FAILED,
+                    );
+                }
+                throw new InternalServerErrorException(
+                    ERROR_MESSAGES.DB.UNEXPECTED,
+                );
+            }
+        });
+    }
+
+    /**
+     * Validates that the uploaded document metadata is strictly below 50 MB
+     * and matches an allowed MIME type (PDF, JPEG, PNG).
+     */
+    public validateDocumentFile(
+        fileType: string,
+        fileSize: number,
+    ): AllowedDocumentMimeType {
+        if (
+            !Number.isFinite(fileSize) ||
+            fileSize <= 0 ||
+            fileSize >= MAX_DOCUMENT_SIZE_BYTES
+        ) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.DOCUMENT.INVALID_FILE_SIZE,
+            );
+        }
+
+        return this.normalizeAllowedMimeType(fileType);
+    }
+
+    /**
+     * Generates a unique S3 object key scoped under the Prisma document_type enum:
+     * counselors/documents/<DOCUMENT_TYPE>/<uuid>.<ext>
+     */
+    public generateDocumentObjectKey(
+        documentType: document_type,
+        fileType: string,
+    ): string {
+        const normalizedType = this.normalizeAllowedMimeType(fileType);
+        const extension = ALLOWED_DOCUMENT_MIME_TYPES[normalizedType];
+
+        return `counselors/documents/${documentType}/${randomUUID()}.${extension}`;
+    }
+
+    private async assertAppointmentParticipant(
+        client: Prisma.TransactionClient | PrismaService,
+        appointmentId: number,
+        userId: number,
+        userType: UserType,
+    ): Promise<void> {
+        const roleConfig: Partial<
+            Record<
+                UserType,
+                {
+                    field: 'counselors' | 'patients';
+                    select: Prisma.appointmentsSelect;
+                }
+            >
+        > = {
+            [UserType.COUNSELOR]: {
+                field: 'counselors',
+                select: { id: true, counselors: { select: { user_id: true } } },
+            },
+            [UserType.PATIENT]: {
+                field: 'patients',
+                select: { id: true, patients: { select: { user_id: true } } },
+            },
+        };
+        const config = roleConfig[userType];
+
+        if (!config) {
+            throw new ForbiddenException();
+        }
+
+        const appointment = await client.appointments.findUnique({
+            where: { id: appointmentId },
+            select: config.select,
+        });
+
+        if (!appointment) {
+            throw new NotFoundException(ERROR_MESSAGES.APPOINTMENT.NOT_FOUND);
+        }
+
+        if (appointment[config.field].user_id !== userId) {
+            throw new ForbiddenException();
+        }
+    }
+
+    private validateAppointmentTypeRule(
+        isWorkspaceType: boolean,
+        appointmentId?: number,
+    ): void {
+        if (appointmentId !== undefined && !isWorkspaceType) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.DOCUMENT.APPOINTMENT_NOT_ALLOWED,
+            );
+        }
+    }
+
+    private validateDocumentName(
+        documentType: document_type,
+        name?: string,
+    ): string | undefined {
+        const trimmedName = name?.trim();
+        if (documentType === document_type.THERAPY_WORKSPACE && !trimmedName) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.DOCUMENT.NAME_REQUIRED,
+            );
+        }
+
+        return trimmedName || undefined;
+    }
+
+    private normalizeAllowedMimeType(
+        fileType: string,
+    ): AllowedDocumentMimeType {
+        const normalizedType = fileType.trim().toLowerCase();
+        if (!Object.hasOwn(ALLOWED_DOCUMENT_MIME_TYPES, normalizedType)) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.DOCUMENT.INVALID_FILE_TYPE,
+            );
+        }
+
+        return normalizedType as AllowedDocumentMimeType;
+    }
+}

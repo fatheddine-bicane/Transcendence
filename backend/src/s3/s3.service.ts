@@ -1,8 +1,13 @@
 import {
+    PutObjectCommand,
     S3Client,
 } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import {
+    DEFAULT_UPLOAD_URL_EXPIRES_IN_SECONDS,
+} from './constants/s3.constants.js';
 @Injectable()
 export class S3Service {
     private readonly s3Client: S3Client;
@@ -20,5 +25,25 @@ export class S3Service {
                 ),
             },
         });
+    }
+
+    /**
+     * Generates a short-lived presigned S3 PUT URL bound to the given
+     * contentType, objectKey, and exact ContentLength (fileSize).
+     */
+    async getUploadUrl(
+        contentType: string,
+        objectKey: string,
+        fileSize: number,
+        expiresIn = DEFAULT_UPLOAD_URL_EXPIRES_IN_SECONDS,
+    ): Promise<string> {
+        const command = new PutObjectCommand({
+            Bucket: this.bucketName,
+            Key: objectKey,
+            ContentType: contentType,
+            ContentLength: fileSize,
+        });
+
+        return await getSignedUrl(this.s3Client, command, { expiresIn });
     }
 }

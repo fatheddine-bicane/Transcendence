@@ -34,4 +34,18 @@ export const ERROR_MESSAGES = {
 
         ALREADY_CANCELED: 'This appointment has already been canceled.',
     },
+
+    DOCUMENT: {
+        NAME_REQUIRED:
+            'Document name is required for therapy workspace documents.',
+
+        APPOINTMENT_NOT_ALLOWED:
+            'Only therapy workspace documents can be linked to an appointment.',
+
+        INVALID_FILE_SIZE:
+            'Invalid file size: the document must be greater than 0 bytes and below 50 MB.',
+
+        INVALID_FILE_TYPE:
+            'Invalid file type: only PDF, JPEG, and PNG documents are allowed.',
+    },
 } as const;
