@@ -29,3 +29,15 @@ export interface DownloadUrlResponse {
 export interface DeleteDocumentResponse {
     documentId: number;
 }
+
+export interface DocumentListItem {
+    documentId: number;
+    name: string | null;
+    documentType: document_type;
+    appointmentId: number | null;
+}
+
+export interface GetDocumentsResponse {
+    documents: DocumentListItem[];
+    nextSkip: number | null;
+}

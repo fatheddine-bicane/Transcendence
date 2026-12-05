@@ -36,6 +36,8 @@ export const ERROR_MESSAGES = {
     },
 
     DOCUMENT: {
+        NOT_FOUND: 'The requested document does not exist.',
+
         NOT_UPLOADED: 'The document has not been uploaded to storage yet.',
 
         NAME_REQUIRED:
@@ -44,7 +46,11 @@ export const ERROR_MESSAGES = {
         APPOINTMENT_NOT_ALLOWED:
             'Only therapy workspace documents can be linked to an appointment.',
 
+        APPOINTMENT_REQUIRED:
+            'Appointment ID is required for therapy workspace documents.',
+
         DELETE_NOT_ALLOWED: 'Only therapy workspace documents can be deleted.',
+
         INVALID_FILE_SIZE:
             'Invalid file size: the document must be greater than 0 bytes and below 50 MB.',
 

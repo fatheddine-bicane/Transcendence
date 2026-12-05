@@ -16,13 +16,19 @@ import { S3Service } from '../s3/s3.service.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import {
     ALLOWED_DOCUMENT_MIME_TYPES,
+    APPROVAL_DOCUMENT_TYPES,
     type AllowedDocumentMimeType,
+    DocumentFilterType,
     MAX_DOCUMENT_SIZE_BYTES,
+    MAX_DOCUMENTS_PAGE_SIZE,
 } from './constants/documents.constants.js';
+import { GetDocumentsQueryDto } from './dto/get-documents-query.dto.js';
 import { RequestUploadUrlDto } from './dto/request-upload-url.dto.js';
 import type {
     ConfirmUploadResponse,
+    DeleteDocumentResponse,
     DownloadUrlResponse,
+    GetDocumentsResponse,
     PendingDocument,
     RequestUploadUrlResponse,
 } from './interfaces/documents.interface.js';
@@ -150,6 +156,47 @@ export class DocuemntsService {
             downloadUrl,
         };
     }
+
+    /**
+     * Returns up to 20 uploaded documents matching the filter with offset pagination.
+     */
+    public async getDocuments(
+        query: GetDocumentsQueryDto,
+        userId: number,
+        userType: UserType,
+    ): Promise<GetDocumentsResponse> {
+        const currentSkip = query.skip ?? 0;
+        const where = await this.buildDocumentsWhere(query, userId, userType);
+
+        const rows = await this.prisma.documents.findMany({
+            where,
+            orderBy: { id: 'asc' },
+            skip: currentSkip,
+            take: MAX_DOCUMENTS_PAGE_SIZE + 1,
+            select: {
+                id: true,
+                name: true,
+                document_type: true,
+                appointment_id: true,
+            },
+        });
+
+        const hasMore = rows.length > MAX_DOCUMENTS_PAGE_SIZE;
+        const pageRows = hasMore
+            ? rows.slice(0, MAX_DOCUMENTS_PAGE_SIZE)
+            : rows;
+
+        return {
+            documents: pageRows.map((doc) => ({
+                documentId: doc.id,
+                name: doc.name,
+                documentType: doc.document_type,
+                appointmentId: doc.appointment_id,
+            })),
+            nextSkip: hasMore ? currentSkip + MAX_DOCUMENTS_PAGE_SIZE : null,
+        };
+    }
+
     /**
      * Deletes a THERAPY_WORKSPACE document owned by the counselor from both DB and S3.
      */
@@ -292,6 +339,48 @@ export class DocuemntsService {
         const extension = ALLOWED_DOCUMENT_MIME_TYPES[normalizedType];
 
         return `counselors/documents/${documentType}/${randomUUID()}.${extension}`;
+    }
+
+    private async buildDocumentsWhere(
+        query: GetDocumentsQueryDto,
+        userId: number,
+        userType: UserType,
+    ): Promise<Prisma.documentsWhereInput> {
+        this.validateAppointmentTypeRule(
+            query.docType === DocumentFilterType.THERAPY_WORKSPACE,
+            query.appointmentId,
+        );
+
+        if (query.docType === DocumentFilterType.APPROVAL) {
+            if (userType !== UserType.COUNSELOR) {
+                throw new ForbiddenException();
+            }
+
+            return {
+                status: document_status.UPLOADED,
+                document_type: { in: APPROVAL_DOCUMENT_TYPES },
+                counselors: { user_id: userId },
+            };
+        }
+
+        if (query.appointmentId === undefined) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.DOCUMENT.APPOINTMENT_REQUIRED,
+            );
+        }
+
+        await this.assertAppointmentParticipant(
+            this.prisma,
+            query.appointmentId,
+            userId,
+            userType,
+        );
+
+        return {
+            status: document_status.UPLOADED,
+            document_type: document_type.THERAPY_WORKSPACE,
+            appointment_id: query.appointmentId,
+        };
     }
 
     private async assertAppointmentParticipant(
