@@ -22,4 +22,3 @@ export class GetDocumentsQueryDto {
     @Min(0)
     skip?: number;
 }
-
