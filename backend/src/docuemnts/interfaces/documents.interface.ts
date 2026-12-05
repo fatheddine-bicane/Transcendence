@@ -25,3 +25,7 @@ export interface DownloadUrlResponse {
     documentId: number;
     downloadUrl: string;
 }
+
+export interface DeleteDocumentResponse {
+    documentId: number;
+}

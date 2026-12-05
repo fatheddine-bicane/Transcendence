@@ -44,6 +44,7 @@ export const ERROR_MESSAGES = {
         APPOINTMENT_NOT_ALLOWED:
             'Only therapy workspace documents can be linked to an appointment.',
 
+        DELETE_NOT_ALLOWED: 'Only therapy workspace documents can be deleted.',
         INVALID_FILE_SIZE:
             'Invalid file size: the document must be greater than 0 bytes and below 50 MB.',
 
