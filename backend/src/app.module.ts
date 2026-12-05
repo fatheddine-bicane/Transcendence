@@ -12,6 +12,9 @@ import { RefreshTokenSchedule } from './auth/tasks/refresh-tokens.schedule.js';
 import { AppointmentsModule } from './appointments/appointments.module.js';
 import { SlotsModule } from './slots/slots.module.js';
 import { CleanCanceledSchedule } from './common/tasks/clean-canceled.schedule.js';
+import { DocuemntsModule } from './docuemnts/docuemnts.module.js';
+import { S3Module } from './s3/s3.module.js';
+import { ConfigModule } from '@nestjs/config';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -24,6 +27,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         //     appSecret: 'YOUR_APP_SECRET',
         //     serviceId: 'backend',
         // }),
+
+        // INFO: module to access envirement variables safely
+        ConfigModule.forRoot({ isGlobal: true }),
 
         // INFO: imported as global for the guard usage to avoid imports in every module that uses the guard
         JwtModule.register({
@@ -40,6 +46,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         UsersModule,
         AppointmentsModule,
         SlotsModule,
+        DocuemntsModule,
+        S3Module,
     ],
     providers: [
         { provide: APP_GUARD, useClass: AuthenticationGuard },
