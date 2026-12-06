@@ -1,7 +1,8 @@
 # Local Kubernetes artifacts (do not commit)
 .k3d/
-infra/k8s/certs/*.pem
+# Exported CA from cert-manager (optional browser trust)
 infra/k8s/certs/*.crt
+infra/k8s/certs/*.pem
 infra/k8s/certs/*.key
 *.crt
 *.key

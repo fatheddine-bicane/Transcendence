@@ -1,0 +1,21 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: nafs-local-ca
+  namespace: cert-manager
+  labels:
+    app.kubernetes.io/part-of: nafs
+    app.kubernetes.io/component: cert-manager
+spec:
+  isCA: true
+  commonName: nafs-local-ca
+  secretName: nafs-local-ca
+  duration: 87600h # 10 years
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: nafs-selfsigned
+    kind: ClusterIssuer
+    group: cert-manager.io

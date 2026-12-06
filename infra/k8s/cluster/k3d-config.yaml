@@ -1,0 +1,25 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: nafs
+servers: 1
+agents: 0
+image: docker.io/rancher/k3s:v1.35.5-k3s1
+kubeAPI:
+  host: "127.0.0.1"
+  hostIP: "127.0.0.1"
+  hostPort: "6550"
+ports:
+  - port: 8443:443
+    nodeFilters:
+      - loadbalancer
+  - port: 8080:80
+    nodeFilters:
+      - loadbalancer
+options:
+  k3d:
+    wait: true
+  k3s: {}
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: true

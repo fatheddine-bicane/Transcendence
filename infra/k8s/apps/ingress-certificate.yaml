@@ -1,0 +1,26 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: nafs-ingress-tls
+  namespace: nafs-apps
+  labels:
+    app.kubernetes.io/part-of: nafs
+    app.kubernetes.io/component: apps
+spec:
+  secretName: nafs-ingress-tls
+  duration: 2160h # 90 days
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  dnsNames:
+    - localhost
+    - "*.localhost"
+    - app.localhost
+    - api.localhost
+    - internal.localhost
+    - kibana.localhost
+  issuerRef:
+    name: nafs-ca
+    kind: ClusterIssuer
+    group: cert-manager.io

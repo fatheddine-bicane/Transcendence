@@ -32,7 +32,7 @@ JWT_SECRET_KEY=dev-only-change-me
 NODE_ENV=development
 ```
 
-Compose starts Postgres on `localhost:5432` and Adminer on http://localhost:8080.
+Compose starts Postgres on `localhost:5432` and Adminer on http://localhost:8081.
 
 ## Environment Configuration
 
