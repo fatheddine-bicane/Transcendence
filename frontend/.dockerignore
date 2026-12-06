@@ -1,0 +1,13 @@
+node_modules
+.next
+.turbo
+.git
+.gitignore
+*.log
+.env
+.env.*
+!.env.example
+dist
+build
+out
+coverage
