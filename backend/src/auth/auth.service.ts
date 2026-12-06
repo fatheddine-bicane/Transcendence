@@ -13,7 +13,7 @@ import { CreatePatientDto } from '../users/dto/patient-user.dto.js';
 import { CreateInternalDto } from '../users/dto/internal-user.dto.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import { refresh_token_status } from '../generated/prisma/enums.js';
-import { JWTPair } from './dto/auth.dto.js';
+import { JWTPair, RefreshTokenPayload } from './dto/auth.dto.js';
 import { markLogged } from '../logging/logger.config.js';
 import { UUID } from 'node:crypto';
 import { Response } from 'express';
@@ -106,8 +106,18 @@ export class AuthService {
     }
 
     async refreshAccessToken(refreshTokenEncoded: string): Promise<JWTPair> {
+        let refreshToken: RefreshTokenPayload;
+
         try {
-            this.jwtService.verify(refreshTokenEncoded);
+            refreshToken =
+                this.jwtService.verify<RefreshTokenPayload>(
+                    refreshTokenEncoded,
+                );
+            // Access tokens are signed with the same secret but omit `jti`;
+            // rejecting missing `jti` prevents Prisma from throwing on `where: { jti: undefined }`.
+            if (!refreshToken.jti) {
+                throw new UnauthorizedException();
+            }
         } catch {
             this.logger.warn(
                 { reason: 'invalid_refresh_token' },
@@ -115,8 +125,6 @@ export class AuthService {
             );
             throw markLogged(new UnauthorizedException());
         }
-
-        const refreshToken = this.jwtService.decode(refreshTokenEncoded);
 
         const refreshTokenRecord = await this.prisma.refresh_tokens.findUnique({
             where: {
@@ -130,14 +138,14 @@ export class AuthService {
 
         if (
             !refreshTokenRecord ||
-            refreshTokenRecord.status == refresh_token_status.REVOKED
+            refreshTokenRecord.status === refresh_token_status.REVOKED
         ) {
             this.logger.warn(
                 { reason: 'refresh_token_revoked_or_missing' },
                 'Refresh failed',
             );
             throw markLogged(new UnauthorizedException());
-        } else if (refreshTokenRecord.status == refresh_token_status.USED) {
+        } else if (refreshTokenRecord.status === refresh_token_status.USED) {
             // A token that was already rotated was presented again —
             // possible token theft, so the whole family is revoked above.
             this.logger.warn(
@@ -153,8 +161,11 @@ export class AuthService {
         }
 
         const family = refreshTokenRecord.family as UUID;
-        const { sub, userType } = refreshToken;
-        const jwtPair = await this.issueJwtTokenPair(sub, userType, family);
+        const jwtPair = await this.issueJwtTokenPair(
+            Number(refreshToken.sub),
+            refreshToken.user_type,
+            family,
+        );
 
         await this.prisma.refresh_tokens.update({
             where: { jti: refreshToken.jti },
