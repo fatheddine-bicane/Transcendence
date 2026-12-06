@@ -153,8 +153,8 @@ export class AuthService {
         }
 
         const family = refreshTokenRecord.family as UUID;
-        const { subject, userType } = refreshToken;
-        const jwtPair = await this.issueJwtTokenPair(subject, userType, family);
+        const { sub, userType } = refreshToken;
+        const jwtPair = await this.issueJwtTokenPair(sub, userType, family);
 
         await this.prisma.refresh_tokens.update({
             where: { jti: refreshToken.jti },
