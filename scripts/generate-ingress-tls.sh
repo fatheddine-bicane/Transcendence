@@ -2,12 +2,12 @@
 set -euo pipefail
 
 # Install cert-manager (if needed) and issue Secret/nafs-ingress-tls via Certificate.
-echo ${BASH_SOURCE[0]}
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NS="${K8S_NAMESPACE:-nafs-apps}"
 SECRET_NAME="${INGRESS_TLS_SECRET:-nafs-ingress-tls}"
 CERT_MANAGER_VERSION="${CERT_MANAGER_VERSION:-v1.21.3}"
 CERT_DIR="${CERT_DIR:-${ROOT_DIR}/infra/k8s/certs}"
+APPS_OVERLAY="${APPS_OVERLAY:-${ROOT_DIR}/infra/k8s/apps/overlays/local}"
 
 echo "==> Ensuring cert-manager ${CERT_MANAGER_VERSION} is installed..."
 if ! kubectl get crd certificates.cert-manager.io >/dev/null 2>&1; then
@@ -22,7 +22,7 @@ kubectl -n cert-manager wait --for=condition=Ready certificate/nafs-local-ca --t
 kubectl apply -f "${ROOT_DIR}/infra/k8s/cert-manager/ca-clusterissuer.yaml"
 
 echo "==> Ensuring namespace ${NS} exists..."
-kubectl apply -f "${ROOT_DIR}/infra/k8s/apps/namespace.yaml"
+kubectl apply -f "${ROOT_DIR}/infra/k8s/apps/base/namespace.yaml"
 
 # Replace unmanaged TLS secret (e.g. previous openssl script) so cert-manager can own it.
 if kubectl -n "${NS}" get secret "${SECRET_NAME}" >/dev/null 2>&1; then
@@ -33,8 +33,15 @@ if kubectl -n "${NS}" get secret "${SECRET_NAME}" >/dev/null 2>&1; then
   fi
 fi
 
-echo "==> Requesting Ingress certificate..."
-kubectl apply -f "${ROOT_DIR}/infra/k8s/apps/ingress-certificate.yaml"
+echo "==> Requesting Ingress certificate from ${APPS_OVERLAY}..."
+# Apply only the Certificate from the overlay (not Postgres / migrate Job).
+kubectl kustomize "${APPS_OVERLAY}" | python3 -c '
+import sys, yaml
+for doc in yaml.safe_load_all(sys.stdin):
+    if doc and doc.get("kind") == "Certificate":
+        yaml.safe_dump(doc, sys.stdout, sort_keys=False)
+        break
+' | kubectl apply -f -
 kubectl -n "${NS}" wait --for=condition=Ready "certificate/${SECRET_NAME}" --timeout=120s
 
 echo "==> Exporting CA to ${CERT_DIR}/ca.crt (optional browser trust)..."

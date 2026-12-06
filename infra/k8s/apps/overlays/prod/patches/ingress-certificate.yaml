@@ -1,0 +1,15 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: nafs-ingress-tls
+spec:
+  dnsNames:
+    - app.nafs.com
+    - api.nafs.com
+    - internal.nafs.com
+    - kibana.nafs.com
+  issuerRef:
+    # Requires a ClusterIssuer named letsencrypt-prod in the target cluster.
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+    group: cert-manager.io

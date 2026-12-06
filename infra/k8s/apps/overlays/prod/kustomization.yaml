@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: nafs-backend-migrate
+    newName: ghcr.io/fatheddine-bicane/nafs-backend-migrate
+    newTag: prod
+patches:
+  - path: patches/postgres-storage.yaml
+  - path: patches/ingress-certificate.yaml
+  - path: patches/migrate-pull-policy.yaml
+  - path: patches/postgres-resources.yaml
