@@ -15,11 +15,17 @@ import { CleanCanceledSchedule } from './common/tasks/clean-canceled.schedule.js
 import { DocuemntsModule } from './docuemnts/docuemnts.module.js';
 import { S3Module } from './s3/s3.module.js';
 import { ConfigModule } from '@nestjs/config';
+import { LoggingModule } from './logging/logging.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
     imports: [
+        // Structured JSON logging (ELK-ready): global request-id
+        // middleware, exception filter, and the pino logger. The pino
+        // logger becomes Nest's logger in main.ts.
+        LoggingModule,
+
         // Distributed tracing, auto-correlated logs, request/job metrics, error
         // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com
         // ObserveModule.forRoot({
