@@ -3,11 +3,21 @@ kind: Kustomization
 resources:
   - ../../base
 images:
+  - name: nafs-backend
+    newName: ghcr.io/fatheddine-bicane/nafs-backend
+    newTag: prod
   - name: nafs-backend-migrate
     newName: ghcr.io/fatheddine-bicane/nafs-backend-migrate
+    newTag: prod
+  - name: nafs-web
+    newName: ghcr.io/fatheddine-bicane/nafs-web
+    newTag: prod
+  - name: nafs-internal
+    newName: ghcr.io/fatheddine-bicane/nafs-internal
     newTag: prod
 patches:
   - path: patches/postgres-storage.yaml
   - path: patches/ingress-certificate.yaml
+  - path: patches/ingress-hosts.yaml
   - path: patches/migrate-pull-policy.yaml
   - path: patches/postgres-resources.yaml

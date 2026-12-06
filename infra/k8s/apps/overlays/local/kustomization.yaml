@@ -3,9 +3,16 @@ kind: Kustomization
 resources:
   - ../../base
 images:
+  - name: nafs-backend
+    newTag: local
   - name: nafs-backend-migrate
+    newTag: local
+  - name: nafs-web
+    newTag: local
+  - name: nafs-internal
     newTag: local
 patches:
   - path: patches/migrate-pull-policy.yaml
+  - path: patches/app-pull-policy.yaml
   - path: patches/postgres-storage.yaml
   - path: patches/ingress-certificate.yaml

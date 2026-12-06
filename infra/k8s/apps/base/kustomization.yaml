@@ -5,4 +5,8 @@ resources:
   - namespace.yaml
   - postgres.yaml
   - backend-migrate-job.yaml
+  - backend.yaml
+  - web.yaml
+  - internal.yaml
   - ingress-certificate.yaml
+  - ingress.yaml
