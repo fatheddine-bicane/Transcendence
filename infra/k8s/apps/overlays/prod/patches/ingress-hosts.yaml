@@ -4,7 +4,7 @@ metadata:
   name: nafs-apps-http
 spec:
   rules:
-    - host: app.nafs.com
+    - host: app.nafscare.casa
       http:
         paths:
           - path: /
@@ -14,7 +14,7 @@ spec:
                 name: web
                 port:
                   number: 3001
-    - host: internal.nafs.com
+    - host: internal.nafscare.casa
       http:
         paths:
           - path: /
@@ -24,7 +24,7 @@ spec:
                 name: internal
                 port:
                   number: 3002
-    - host: api.nafs.com
+    - host: api.nafscare.casa
       http:
         paths:
           - path: /
@@ -42,12 +42,12 @@ metadata:
 spec:
   tls:
     - hosts:
-        - app.nafs.com
-        - internal.nafs.com
-        - api.nafs.com
+        - app.nafscare.casa
+        - internal.nafscare.casa
+        - api.nafscare.casa
       secretName: nafs-ingress-tls
   rules:
-    - host: app.nafs.com
+    - host: app.nafscare.casa
       http:
         paths:
           - path: /
@@ -57,7 +57,7 @@ spec:
                 name: web
                 port:
                   number: 3001
-    - host: internal.nafs.com
+    - host: internal.nafscare.casa
       http:
         paths:
           - path: /
@@ -67,7 +67,7 @@ spec:
                 name: internal
                 port:
                   number: 3002
-    - host: api.nafs.com
+    - host: api.nafscare.casa
       http:
         paths:
           - path: /

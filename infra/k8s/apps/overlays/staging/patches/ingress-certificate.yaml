@@ -4,10 +4,10 @@ metadata:
   name: nafs-ingress-tls
 spec:
   dnsNames:
-    - app.staging.nafs.com
-    - api.staging.nafs.com
-    - internal.staging.nafs.com
-    - kibana.staging.nafs.com
+    - app.staging.nafscare.casa
+    - api.staging.nafscare.casa
+    - internal.staging.nafscare.casa
+    - kibana.staging.nafscare.casa
   issuerRef:
     # Requires a ClusterIssuer named letsencrypt-staging in the target cluster.
     name: letsencrypt-staging

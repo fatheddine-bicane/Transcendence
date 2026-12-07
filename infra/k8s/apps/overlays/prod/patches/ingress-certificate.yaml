@@ -4,10 +4,10 @@ metadata:
   name: nafs-ingress-tls
 spec:
   dnsNames:
-    - app.nafs.com
-    - api.nafs.com
-    - internal.nafs.com
-    - kibana.nafs.com
+    - app.nafscare.casa
+    - api.nafscare.casa
+    - internal.nafscare.casa
+    - kibana.nafscare.casa
   issuerRef:
     # Requires a ClusterIssuer named letsencrypt-prod in the target cluster.
     name: letsencrypt-prod
