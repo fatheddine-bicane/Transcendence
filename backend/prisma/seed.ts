@@ -73,7 +73,7 @@ const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 async function main() {
 	const hashedPassword = await hash(SEED_PASSWORD);
 
-	// 1. Seed Base Users from develop (with login credentials)
+	// 1. Seed Base Users (with login credentials & empty profile)
 	for (const user of seedUsers) {
 		await prisma.users.upsert({
 			where: { email: user.email },
@@ -84,6 +84,7 @@ async function main() {
 				last_name: user.last_name,
 				hashed_password: hashedPassword,
 				email_verified_at: new Date(),
+				profile: { create: {} },
 				[user.relation]: { create: {} },
 			},
 		});
@@ -126,7 +127,7 @@ async function main() {
 		}),
 	]);
 
-	// 3. Create Test Patient for Matching
+	// 3. Create Test Patient for Matching (languages live on user.profile)
 	const patientUser = await prisma.users.upsert({
 		where: { email: 'patient.test@example.com' },
 		update: {},
@@ -136,14 +137,19 @@ async function main() {
 			email: 'patient.test@example.com',
 			hashed_password: hashedPassword,
 			email_verified_at: new Date(),
-			patients: {
+			profile: {
 				create: {
+					gender: gender.MALE,
 					languages: {
 						create: [
 							{ language_id: english.id },
 							{ language_id: arabic.id },
 						],
 					},
+				},
+			},
+			patients: {
+				create: {
 					preferences: {
 						create: {
 							primary_concern_id: anxiety.id,
@@ -226,17 +232,21 @@ async function main() {
 				email: c.email,
 				hashed_password: hashedPassword,
 				email_verified_at: new Date(),
-				counselors: {
+				profile: {
 					create: {
 						gender: c.gender,
-						exp_years: c.exp_years,
-						price: c.price,
 						bio: c.bio,
-						specialties: {
-							create: c.specialtyIds.map((id) => ({ specialty_id: id })),
-						},
 						languages: {
 							create: c.languageIds.map((id) => ({ language_id: id })),
+						},
+					},
+				},
+				counselors: {
+					create: {
+						exp_years: c.exp_years,
+						price: c.price,
+						specialties: {
+							create: c.specialtyIds.map((id) => ({ specialty_id: id })),
 						},
 					},
 				},

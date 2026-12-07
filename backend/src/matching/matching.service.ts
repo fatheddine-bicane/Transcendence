@@ -14,7 +14,13 @@ export class MatchingService {
         const patient = await this.prisma.patients.findUnique({
             where: { user_id: userId },
             include: {
-                languages: true,
+                users: {
+                    include: {
+                        profile: {
+                            include: { languages: true },
+                        },
+                    },
+                },
                 preferences: {
                     orderBy: { created_at: 'desc' },
                     take: 1,
@@ -27,7 +33,8 @@ export class MatchingService {
         }
 
         const patientPref = patient.preferences[0];
-        const patientLanguageIds = patient.languages.map((l) => l.language_id);
+        const patientLanguageIds =
+            patient.users.profile?.languages.map((l) => l.language_id) ?? [];
 
         const eligibleCounselors = await this.prisma.counselors.findMany({
             where: {
@@ -38,28 +45,42 @@ export class MatchingService {
                         : {}),
                 },
                 ...(patientLanguageIds.length > 0 && {
-                    languages: {
-                        some: {
-                            language_id: { in: patientLanguageIds },
+                    users: {
+                        profile: {
+                            languages: {
+                                some: {
+                                    language_id: { in: patientLanguageIds },
+                                },
+                            },
                         },
                     },
                 }),
             },
             include: {
                 users: {
-                    select: { first_name: true, last_name: true },
+                    select: {
+                        first_name: true,
+                        last_name: true,
+                        profile: {
+                            select: {
+                                bio: true,
+                                gender: true,
+                                languages: {
+                                    include: { language: true },
+                                },
+                            },
+                        },
+                    },
                 },
                 specialties: {
                     include: { specialty: true },
-                },
-                languages: {
-                    include: { language: true },
                 },
             },
         });
         const scoredCounselors = eligibleCounselors.map((counselor) => {
             let score = 0;
             const matchReasons: string[] = [];
+            const profile = counselor.users.profile;
 
             const hasPrimaryConcern = counselor.specialties.some(
                 (cs) => cs.specialty_id === patientPref.primary_concern_id,
@@ -73,7 +94,7 @@ export class MatchingService {
             }
             if (
                 patientPref.preferred_gender &&
-                counselor.gender === patientPref.preferred_gender
+                profile?.gender === patientPref.preferred_gender
             ) {
                 score += MATCH_WEIGHTS.GENDER_MATCH;
                 matchReasons.push('Matches your gender preference');
@@ -98,12 +119,12 @@ export class MatchingService {
                 counselorId: counselor.id,
                 firstName: counselor.users.first_name,
                 lastName: counselor.users.last_name,
-                bio: counselor.bio,
-                gender: counselor.gender,
+                bio: profile?.bio ?? null,
+                gender: profile?.gender ?? null,
                 expYears: counselor.exp_years,
                 price: Number(counselor.price),
                 specialties: counselor.specialties.map((s) => s.specialty.name),
-                languages: counselor.languages.map((l) => l.language.name),
+                languages: profile?.languages.map((l) => l.language.name) ?? [],
                 matchScore: score,
                 matchReasons,
             };
