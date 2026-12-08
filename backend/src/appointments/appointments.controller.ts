@@ -7,6 +7,8 @@ import {
     ParseEnumPipe,
     ParseIntPipe,
     Post,
+    Query,
+    Req,
 } from '@nestjs/common';
 import { AppointmentsService } from './appointments.service.js';
 import { RequiredUserTypes } from '../auth/decorators/auth.decorator.js';
@@ -16,6 +18,8 @@ import { CreateAppointmentDto } from './dto/create-appointments.dto.js';
 import { DeleteAppointmentDto } from './dto/delete-appointment.dto.js';
 import { EmptyBodyDto } from '../common/dto/empty.dto.js';
 import { AppointmentAccessUserType } from './enum/user-types.enum.js';
+import { Request } from 'express';
+import { RequestUserObject } from '../auth/dto/auth.dto.js';
 
 @RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT)
 @Controller('appointments')
@@ -26,11 +30,11 @@ export class AppointmentsController {
     @Post()
     async createAppointment(
         @Body(StrictValidationPipe) body: CreateAppointmentDto,
+        @Req() req: Request & RequestUserObject,
     ) {
         const appointement = await this.appointmentsService.createAppointment(
             body.slotId,
-            body.counselorId,
-            body.patientId,
+            req.user.id,
         );
 
         return { appointement };
@@ -39,21 +43,23 @@ export class AppointmentsController {
     @Delete(':appointmentId')
     async deleteAppointment(
         @Param('appointmentId', ParseIntPipe) appointmentId: number,
+        @Req() req: Request & RequestUserObject,
         @Body(StrictValidationPipe) body?: DeleteAppointmentDto,
     ) {
         const appointement = await this.appointmentsService.deleteAppointment(
             appointmentId,
+            req.user.id,
             body?.cancelingReason,
         );
 
         return { appointement };
     }
 
-    @Get(':userType/:userId')
+    @Get()
     async getUserAppointments(
-        @Param('userType', new ParseEnumPipe(AppointmentAccessUserType))
+        @Query('userType', new ParseEnumPipe(AppointmentAccessUserType))
         userType: AppointmentAccessUserType,
-        @Param('userId', ParseIntPipe) userId: number,
+        @Query('userId', ParseIntPipe) userId: number,
         @Body(StrictValidationPipe) _body: EmptyBodyDto,
     ) {
         const userAppointments =

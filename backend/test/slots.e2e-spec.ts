@@ -20,8 +20,6 @@ describe('Slots (e2e)', () => {
     // =========================================================================
     // DYNAMIC DATE UTILITIES
     // =========================================================================
-    // Dynamic generation decouples tests from calendar time drift and ensures
-    // mathematical determinism through epoch arithmetic.
     function getFutureDate(offsetHours: number): Date {
         const date = new Date(Date.now() + offsetHours * 60 * 60 * 1000);
         date.setMinutes(0, 0, 0);
@@ -136,17 +134,13 @@ describe('Slots (e2e)', () => {
             const counselorId = counselor.counselorId!;
             const token = counselor.accessToken;
 
-            // Step 2: Counselor creates a new available slot using dynamic date
+            // Step 2: Counselor creates a new available slot (counselor resolved from token)
             const initialSlot = createTimeRange(24, 60);
-            const createPayload = {
-                ...initialSlot,
-                counselorId,
-            };
 
             const createRes = await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${token}`)
-                .send(createPayload)
+                .send(initialSlot)
                 .expect(HttpStatus.CREATED);
 
             expect(createRes.body).toHaveProperty('slot');
@@ -175,16 +169,14 @@ describe('Slots (e2e)', () => {
 
             // Step 4: Counselor updates slot to a new non-conflicting timeframe
             const updatedSlot = createTimeRange(28, 60);
-            const updatePayload = {
-                slotId,
-                ...updatedSlot,
-                counselorId,
-            };
 
             const updateRes = await request(app.getHttpServer())
                 .put('/slots')
                 .set('Authorization', `Bearer ${token}`)
-                .send(updatePayload)
+                .send({
+                    slotId,
+                    ...updatedSlot,
+                })
                 .expect(HttpStatus.OK);
 
             expect(updateRes.body.slot).toMatchObject({
@@ -221,17 +213,14 @@ describe('Slots (e2e)', () => {
     });
 
     // =========================================================================
-    // 2. AUTHENTICATION & ROLE-BASED ACCESS CONTROL (RBAC)
+    // 2. AUTHENTICATION, RBAC GUARDS & OWNERSHIP SECURITY
     // =========================================================================
-    describe('Authentication and RBAC Guards', () => {
+    describe('Authentication, RBAC Guards and Ownership Security', () => {
         it('should return 401 Unauthorized when Authorization header is missing', async () => {
             const timeRange = createTimeRange(24, 60);
             await request(app.getHttpServer())
                 .post('/slots')
-                .send({
-                    ...timeRange,
-                    counselorId: 1,
-                })
+                .send(timeRange)
                 .expect(HttpStatus.UNAUTHORIZED);
         });
 
@@ -240,10 +229,7 @@ describe('Slots (e2e)', () => {
             await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', 'Bearer invalid.token.string')
-                .send({
-                    ...timeRange,
-                    counselorId: 1,
-                })
+                .send(timeRange)
                 .expect(HttpStatus.UNAUTHORIZED);
         });
 
@@ -257,10 +243,7 @@ describe('Slots (e2e)', () => {
             await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${patient.accessToken}`)
-                .send({
-                    ...timeRange,
-                    counselorId: 1,
-                })
+                .send(timeRange)
                 .expect(HttpStatus.FORBIDDEN);
         });
 
@@ -277,7 +260,6 @@ describe('Slots (e2e)', () => {
                 .send({
                     slotId: 1,
                     ...timeRange,
-                    counselorId: 1,
                 })
                 .expect(HttpStatus.FORBIDDEN);
         });
@@ -308,28 +290,97 @@ describe('Slots (e2e)', () => {
 
             expect(res.body).toEqual({ couselorSlots: [] });
         });
+
+        it('should return 403 Forbidden when another Counselor attempts to PUT /slots they do not own', async () => {
+            const ownerCounselor = await createTestUser(
+                UserType.COUNSELOR,
+                'owner-put@service.com',
+            );
+            const otherCounselor = await createTestUser(
+                UserType.COUNSELOR,
+                'other-put@service.com',
+            );
+
+            const initialSlot = createTimeRange(24, 60);
+            const createRes = await request(app.getHttpServer())
+                .post('/slots')
+                .set('Authorization', `Bearer ${ownerCounselor.accessToken}`)
+                .send(initialSlot)
+                .expect(HttpStatus.CREATED);
+
+            const slotId = createRes.body.slot.slotId;
+            const newRange = createTimeRange(30, 60);
+
+            await request(app.getHttpServer())
+                .put('/slots')
+                .set('Authorization', `Bearer ${otherCounselor.accessToken}`)
+                .send({
+                    slotId,
+                    ...newRange,
+                })
+                .expect(HttpStatus.FORBIDDEN);
+
+            // Verify slot was NOT modified in DB
+            const dbSlot = await prisma.slots.findUnique({
+                where: { id: slotId },
+            });
+            expect(dbSlot?.start_time.toISOString()).toBe(
+                initialSlot.startTime,
+            );
+        });
+
+        it('should return 403 Forbidden when another Counselor attempts to DELETE /slots/:id they do not own', async () => {
+            const ownerCounselor = await createTestUser(
+                UserType.COUNSELOR,
+                'owner-del@service.com',
+            );
+            const otherCounselor = await createTestUser(
+                UserType.COUNSELOR,
+                'other-del@service.com',
+            );
+
+            const initialSlot = createTimeRange(24, 60);
+            const createRes = await request(app.getHttpServer())
+                .post('/slots')
+                .set('Authorization', `Bearer ${ownerCounselor.accessToken}`)
+                .send(initialSlot)
+                .expect(HttpStatus.CREATED);
+
+            const slotId = createRes.body.slot.slotId;
+
+            await request(app.getHttpServer())
+                .delete(`/slots/${slotId}`)
+                .set('Authorization', `Bearer ${otherCounselor.accessToken}`)
+                .expect(HttpStatus.FORBIDDEN);
+
+            // Verify slot state remained LIVE in DB
+            const dbSlot = await prisma.slots.findUnique({
+                where: { id: slotId },
+            });
+            expect(dbSlot?.slot_state).toBe(slot_state.LIVE);
+        });
     });
 
     // =========================================================================
     // 3. POST /slots (CREATE)
     // =========================================================================
     describe('POST /slots', () => {
-        it('should create a slot successfully with valid 1-hour duration', async () => {
+        it('should create a slot connected to the authenticated counselor even when users.id !== counselors.id', async () => {
+            // Create a patient first so the counselor's user.id differs from counselor.id
+            await createTestUser(
+                UserType.PATIENT,
+                'offset-patient@service.com',
+            );
             const counselor = await createTestUser(
                 UserType.COUNSELOR,
                 'counselor-create@service.com',
             );
             const timeRange = createTimeRange(24, 60);
 
-            const payload = {
-                ...timeRange,
-                counselorId: counselor.counselorId!,
-            };
-
             const res = await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .send(payload)
+                .send(timeRange)
                 .expect(HttpStatus.CREATED);
 
             expect(res.body.slot).toMatchObject({
@@ -337,6 +388,12 @@ describe('Slots (e2e)', () => {
                 startTime: timeRange.startTime,
                 endTime: timeRange.endTime,
             });
+
+            // Verify relational link points to the authenticated counselor
+            const dbSlot = await prisma.slots.findUnique({
+                where: { id: res.body.slot.slotId },
+            });
+            expect(dbSlot?.counselor_id).toBe(counselor.counselorId);
         });
 
         it('should return 409 Conflict when slot duration is less than 1 hour', async () => {
@@ -346,15 +403,10 @@ describe('Slots (e2e)', () => {
             );
             const shortRange = createTimeRange(24, 30); // 30 minutes duration
 
-            const payload = {
-                ...shortRange,
-                counselorId: counselor.counselorId!,
-            };
-
             const res = await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .send(payload)
+                .send(shortRange)
                 .expect(HttpStatus.CONFLICT);
 
             expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.INVALID_DURATION);
@@ -371,10 +423,7 @@ describe('Slots (e2e)', () => {
             await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .send({
-                    ...baseSlot,
-                    counselorId: counselor.counselorId!,
-                })
+                .send(baseSlot)
                 .expect(HttpStatus.CREATED);
 
             // Create overlapping slot shifted by 30 minutes
@@ -383,32 +432,54 @@ describe('Slots (e2e)', () => {
             const res = await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .send({
-                    ...overlappingSlot,
-                    counselorId: counselor.counselorId!,
-                })
+                .send(overlappingSlot)
                 .expect(HttpStatus.CONFLICT);
 
             expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.TIME_CONFLICT);
         });
 
-        it('should return 400 Bad Request when counselor does not exist (FK constraint)', async () => {
+        it('should return 409 Conflict when startTime is in the past', async () => {
             const counselor = await createTestUser(
                 UserType.COUNSELOR,
-                'counselor-nofk@service.com',
+                'counselor-paststart@service.com',
             );
-            const timeRange = createTimeRange(24, 60);
+            const pastStart = new Date(Date.now() - 60 * 60 * 1000);
+            const pastEnd = new Date(pastStart.getTime() + 60 * 60 * 1000);
 
             const res = await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
                 .send({
-                    ...timeRange,
-                    counselorId: 999999,
+                    startTime: pastStart.toISOString(),
+                    endTime: pastEnd.toISOString(),
                 })
-                .expect(HttpStatus.BAD_REQUEST);
+                .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.DB.FOREIGN_KEY_FAILED);
+            expect(res.body.message).toBe(
+                ERROR_MESSAGES.SLOT.INVALID_START_TIME,
+            );
+        });
+
+        it('should return 409 Conflict when startTime is less than 30 minutes in the future', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-toosoon@service.com',
+            );
+            const nearStart = new Date(Date.now() + 15 * 60 * 1000);
+            const nearEnd = new Date(nearStart.getTime() + 60 * 60 * 1000);
+
+            const res = await request(app.getHttpServer())
+                .post('/slots')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .send({
+                    startTime: nearStart.toISOString(),
+                    endTime: nearEnd.toISOString(),
+                })
+                .expect(HttpStatus.CONFLICT);
+
+            expect(res.body.message).toBe(
+                ERROR_MESSAGES.SLOT.INVALID_START_TIME,
+            );
         });
 
         it('should return 400 Bad Request when body has missing or invalid date fields', async () => {
@@ -424,12 +495,11 @@ describe('Slots (e2e)', () => {
                 .send({
                     startTime: 'not-a-valid-date',
                     endTime: timeRange.endTime,
-                    counselorId: counselor.counselorId!,
                 })
                 .expect(HttpStatus.BAD_REQUEST);
         });
 
-        it('should return 400 Bad Request on unknown properties (StrictValidationPipe)', async () => {
+        it('should return 400 Bad Request when client attempts to pass unexpected fields such as counselorId (StrictValidationPipe)', async () => {
             const counselor = await createTestUser(
                 UserType.COUNSELOR,
                 'counselor-extra@service.com',
@@ -441,8 +511,7 @@ describe('Slots (e2e)', () => {
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
                 .send({
                     ...timeRange,
-                    counselorId: counselor.counselorId!,
-                    unexpectedField: 'illegal',
+                    counselorId: 999,
                 })
                 .expect(HttpStatus.BAD_REQUEST);
         });
@@ -463,10 +532,7 @@ describe('Slots (e2e)', () => {
             const createRes = await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .send({
-                    ...initialSlot,
-                    counselorId: counselor.counselorId!,
-                })
+                .send(initialSlot)
                 .expect(HttpStatus.CREATED);
 
             const slotId = createRes.body.slot.slotId;
@@ -479,7 +545,6 @@ describe('Slots (e2e)', () => {
                 .send({
                     slotId,
                     ...updatedSlot,
-                    counselorId: counselor.counselorId!,
                 })
                 .expect(HttpStatus.OK);
 
@@ -487,6 +552,38 @@ describe('Slots (e2e)', () => {
                 slotId,
                 startTime: updatedSlot.startTime,
                 endTime: updatedSlot.endTime,
+            });
+        });
+
+        it('should allow updating a slot to a timeframe overlapping its own previous timeframe', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-selfshift@service.com',
+            );
+            const initialSlot = createTimeRange(24, 60);
+
+            const createRes = await request(app.getHttpServer())
+                .post('/slots')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .send(initialSlot)
+                .expect(HttpStatus.CREATED);
+
+            const slotId = createRes.body.slot.slotId;
+            const shiftedSlot = createOverlappingRange(initialSlot, 30, 60);
+
+            const updateRes = await request(app.getHttpServer())
+                .put('/slots')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .send({
+                    slotId,
+                    ...shiftedSlot,
+                })
+                .expect(HttpStatus.OK);
+
+            expect(updateRes.body.slot).toMatchObject({
+                slotId,
+                startTime: shiftedSlot.startTime,
+                endTime: shiftedSlot.endTime,
             });
         });
 
@@ -503,7 +600,6 @@ describe('Slots (e2e)', () => {
                 .send({
                     slotId: 999999,
                     ...timeRange,
-                    counselorId: counselor.counselorId!,
                 })
                 .expect(HttpStatus.NOT_FOUND);
 
@@ -521,10 +617,7 @@ describe('Slots (e2e)', () => {
             const slotARes = await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .send({
-                    ...slotA,
-                    counselorId: counselor.counselorId!,
-                })
+                .send(slotA)
                 .expect(HttpStatus.CREATED);
 
             // Slot B (non-overlapping initially)
@@ -532,10 +625,7 @@ describe('Slots (e2e)', () => {
             await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .send({
-                    ...slotB,
-                    counselorId: counselor.counselorId!,
-                })
+                .send(slotB)
                 .expect(HttpStatus.CREATED);
 
             // Try to update Slot A to overlap with Slot B
@@ -547,7 +637,6 @@ describe('Slots (e2e)', () => {
                 .send({
                     slotId: slotARes.body.slot.slotId,
                     ...overlappingSlotB,
-                    counselorId: counselor.counselorId!,
                 })
                 .expect(HttpStatus.CONFLICT);
 
@@ -564,10 +653,7 @@ describe('Slots (e2e)', () => {
             const createRes = await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .send({
-                    ...initialSlot,
-                    counselorId: counselor.counselorId!,
-                })
+                .send(initialSlot)
                 .expect(HttpStatus.CREATED);
 
             const shortSlot = createTimeRange(30, 20); // 20 minutes
@@ -577,11 +663,133 @@ describe('Slots (e2e)', () => {
                 .send({
                     slotId: createRes.body.slot.slotId,
                     ...shortSlot,
-                    counselorId: counselor.counselorId!,
                 })
                 .expect(HttpStatus.CONFLICT);
 
             expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.INVALID_DURATION);
+        });
+
+        it('should return 400 Bad Request when client attempts to pass unexpected fields such as counselorId (StrictValidationPipe)', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-updateextra@service.com',
+            );
+            const timeRange = createTimeRange(24, 60);
+
+            await request(app.getHttpServer())
+                .put('/slots')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .send({
+                    slotId: 1,
+                    ...timeRange,
+                    counselorId: 999,
+                })
+                .expect(HttpStatus.BAD_REQUEST);
+        });
+
+        it('should return 409 Conflict when attempting to update a CANCELED slot', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-updatecanceled@service.com',
+            );
+            const initialSlot = createTimeRange(24, 60);
+
+            const createRes = await request(app.getHttpServer())
+                .post('/slots')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .send(initialSlot)
+                .expect(HttpStatus.CREATED);
+
+            const slotId = createRes.body.slot.slotId;
+
+            // Cancel the slot first
+            await request(app.getHttpServer())
+                .delete(`/slots/${slotId}`)
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .expect(HttpStatus.OK);
+
+            // Attempt to update the canceled slot
+            const updatedSlot = createTimeRange(30, 60);
+            const res = await request(app.getHttpServer())
+                .put('/slots')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .send({
+                    slotId,
+                    ...updatedSlot,
+                })
+                .expect(HttpStatus.CONFLICT);
+
+            expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.ALREADY_CANCELED);
+
+            // Verify slot remained unchanged in DB
+            const dbSlot = await prisma.slots.findUnique({
+                where: { id: slotId },
+            });
+            expect(dbSlot?.start_time.toISOString()).toBe(
+                initialSlot.startTime,
+            );
+        });
+
+        it('should return 409 Conflict when updated startTime is in the past', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-updatepast@service.com',
+            );
+            const initialSlot = createTimeRange(24, 60);
+
+            const createRes = await request(app.getHttpServer())
+                .post('/slots')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .send(initialSlot)
+                .expect(HttpStatus.CREATED);
+
+            const pastStart = new Date(Date.now() - 60 * 60 * 1000);
+            const pastEnd = new Date(pastStart.getTime() + 60 * 60 * 1000);
+
+            const res = await request(app.getHttpServer())
+                .put('/slots')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .send({
+                    slotId: createRes.body.slot.slotId,
+                    startTime: pastStart.toISOString(),
+                    endTime: pastEnd.toISOString(),
+                })
+                .expect(HttpStatus.CONFLICT);
+
+            expect(res.body.message).toBe(
+                ERROR_MESSAGES.SLOT.INVALID_START_TIME,
+            );
+        });
+
+        it('should return 409 Conflict when updated startTime is less than 30 minutes in the future', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-updatetoosoon@service.com',
+            );
+            const initialSlot = createTimeRange(24, 60);
+
+            const createRes = await request(app.getHttpServer())
+                .post('/slots')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .send(initialSlot)
+                .expect(HttpStatus.CREATED);
+
+            const nearStart = new Date(Date.now() + 15 * 60 * 1000);
+            const nearEnd = new Date(nearStart.getTime() + 60 * 60 * 1000);
+
+            const res = await request(app.getHttpServer())
+                .put('/slots')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .send({
+                    slotId: createRes.body.slot.slotId,
+                    startTime: nearStart.toISOString(),
+                    endTime: nearEnd.toISOString(),
+                })
+                .expect(HttpStatus.CONFLICT);
+
+            expect(res.body.message).toBe(
+                ERROR_MESSAGES.SLOT.INVALID_START_TIME,
+            );
         });
     });
 
@@ -599,10 +807,7 @@ describe('Slots (e2e)', () => {
             const createRes = await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .send({
-                    ...slot,
-                    counselorId: counselor.counselorId!,
-                })
+                .send(slot)
                 .expect(HttpStatus.CREATED);
 
             const slotId = createRes.body.slot.slotId;
@@ -620,6 +825,34 @@ describe('Slots (e2e)', () => {
                 where: { id: slotId },
             });
             expect(dbSlot?.slot_state).toBe(slot_state.CANCELED);
+        });
+
+        it('should return 409 Conflict when attempting to re-cancel an already CANCELED slot', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-recancel@service.com',
+            );
+            const slot = createTimeRange(24, 60);
+
+            const createRes = await request(app.getHttpServer())
+                .post('/slots')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .send(slot)
+                .expect(HttpStatus.CREATED);
+
+            const slotId = createRes.body.slot.slotId;
+
+            await request(app.getHttpServer())
+                .delete(`/slots/${slotId}`)
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .expect(HttpStatus.OK);
+
+            const res = await request(app.getHttpServer())
+                .delete(`/slots/${slotId}`)
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .expect(HttpStatus.CONFLICT);
+
+            expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.ALREADY_CANCELED);
         });
 
         it('should return 404 Not Found when deleting a non-existent slot', async () => {
@@ -678,10 +911,7 @@ describe('Slots (e2e)', () => {
             const slot1Res = await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .send({
-                    ...slot1,
-                    counselorId,
-                })
+                .send(slot1)
                 .expect(HttpStatus.CREATED);
 
             // Create Slot 2 (LIVE then CANCELED)
@@ -689,10 +919,7 @@ describe('Slots (e2e)', () => {
             const slot2Res = await request(app.getHttpServer())
                 .post('/slots')
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
-                .send({
-                    ...slot2,
-                    counselorId,
-                })
+                .send(slot2)
                 .expect(HttpStatus.CREATED);
 
             // Cancel Slot 2

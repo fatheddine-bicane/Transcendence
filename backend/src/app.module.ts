@@ -14,11 +14,17 @@ import { MatchingModule } from './matching/matching.module.js';
 import { AppointmentsModule } from './appointments/appointments.module.js';
 import { SlotsModule } from './slots/slots.module.js';
 import { CleanCanceledSchedule } from './common/tasks/clean-canceled.schedule.js';
+import { LoggingModule } from './logging/logging.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
     imports: [
+        // Structured JSON logging (ELK-ready): global request-id
+        // middleware, exception filter, and the pino logger. The pino
+        // logger becomes Nest's logger in main.ts.
+        LoggingModule,
+
         // Distributed tracing, auto-correlated logs, request/job metrics, error
         // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com
         // ObserveModule.forRoot({

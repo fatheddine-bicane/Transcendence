@@ -15,6 +15,12 @@ export const ERROR_MESSAGES = {
         NOT_AVAILABLE:
             'This scheduling slot is no longer available for booking.',
 
+        ALREADY_CANCELED:
+            'This scheduling slot has already been canceled and cannot be modified.',
+
+        INVALID_START_TIME:
+            'Invalid start time: the scheduling slot must start at least 30 minutes in the future.',
+
         INVALID_DURATION:
             'Invalid slot duration: the scheduling slot must be at least 1 hour long.',
 
@@ -25,5 +31,7 @@ export const ERROR_MESSAGES = {
     APPOINTMENT: {
         NOT_FOUND:
             'The requested appointment does not exist or was already deleted.',
+
+        ALREADY_CANCELED: 'This appointment has already been canceled.',
     },
 } as const;
