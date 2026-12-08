@@ -9,3 +9,5 @@ infra/k8s/certs/*.key
 
 # Local K8s build outputs
 /.tmp/
+/bin/
+tools/composer/bin/
