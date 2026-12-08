@@ -57,6 +57,13 @@ If images are already imported:
 make apps-up SKIP_IMAGES=1
 ```
 
+If image pulls fail inside the cluster (`FailedCreatePodSandBox` / cannot fetch from Docker Hub):
+
+```bash
+make down-wipe
+make apps-up
+```
+
 ## Makefile / composer commands
 
 `make <target>` builds `bin/composer` when sources change, then runs it.

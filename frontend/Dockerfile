@@ -29,8 +29,10 @@ FROM node:26-bookworm-slim AS runner
 WORKDIR /app
 
 ARG APP_NAME=web
+ARG API_URL=http://backend.nafs-apps.svc.cluster.local:3000
 ENV NODE_ENV=production
 ENV APP_NAME=${APP_NAME}
+ENV API_URL=${API_URL}
 ENV HOSTNAME=0.0.0.0
 
 # Next.js standalone output: server.js is at .next/standalone/apps/<app>/server.js

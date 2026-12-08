@@ -56,6 +56,8 @@ spec:
               value: internal
             - name: LOG_LEVEL
               value: info
+            - name: API_URL
+              value: http://backend.nafs-apps.svc.cluster.local:3000
           readinessProbe:
             httpGet:
               path: /api/health

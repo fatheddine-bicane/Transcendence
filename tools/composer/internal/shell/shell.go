@@ -17,11 +17,16 @@ func (r Runner) Step(msg string) {
 }
 
 func (r Runner) Run(name string, args ...string) error {
+	return r.RunEnv(nil, name, args...)
+}
+
+// RunEnv runs a command with extra KEY=VALUE entries merged into the process env.
+func (r Runner) RunEnv(extraEnv []string, name string, args ...string) error {
 	cmd := exec.Command(name, args...)
 	cmd.Dir = r.Dir
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
-	cmd.Env = os.Environ()
+	cmd.Env = append(os.Environ(), extraEnv...)
 	fmt.Printf("→ %s %s\n", name, strings.Join(args, " "))
 	return cmd.Run()
 }

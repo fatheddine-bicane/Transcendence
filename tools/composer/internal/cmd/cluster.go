@@ -30,7 +30,7 @@ func ensureCluster(sh shell.Runner, cfg config.Config) error {
 	out, err := sh.Output("k3d", "cluster", "list", "-o", "json")
 	if err != nil {
 		// No clusters / docker down → try create
-		return sh.Run("k3d", "cluster", "create", "--config", cfg.K3dConfig)
+		return createCluster(sh, cfg)
 	}
 
 	var clusters []k3dCluster
@@ -50,5 +50,12 @@ func ensureCluster(sh shell.Runner, cfg config.Config) error {
 		return sh.Run("k3d", "cluster", "start", cfg.Cluster)
 	}
 
-	return sh.Run("k3d", "cluster", "create", "--config", cfg.K3dConfig)
+	return createCluster(sh, cfg)
+}
+
+// createCluster disables k3d's resolv.conf rewrite so the node keeps Docker's
+// embedded DNS (127.0.0.11). Without that, Hub pulls (pause, initContainer
+// images, cert-manager, …) often fail with lookup registry-1.docker.io.
+func createCluster(sh shell.Runner, cfg config.Config) error {
+	return sh.RunEnv([]string{"K3D_FIX_DNS=0"}, "k3d", "cluster", "create", "--config", cfg.K3dConfig)
 }

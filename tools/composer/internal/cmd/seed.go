@@ -58,13 +58,9 @@ func (Seed) Run(cfg config.Config) error {
 
 	databaseURL := fmt.Sprintf("postgresql://%s:%s@127.0.0.1:%s/%s", user, pass, cfg.SeedPort, db)
 	sh.Step("Running prisma db seed (host)...")
-	cmd := exec.Command("npx", "prisma", "db", "seed", "--config", "prisma7.config.ts")
-	cmd.Dir = filepath.Join(cfg.Root, "backend")
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	cmd.Env = append(os.Environ(), "DATABASE_URL="+databaseURL)
-	fmt.Println("→ DATABASE_URL=… npx prisma db seed --config prisma7.config.ts")
-	if err := cmd.Run(); err != nil {
+	backend := shell.Runner{Dir: filepath.Join(cfg.Root, "backend")}
+	if err := backend.RunEnv([]string{"DATABASE_URL=" + databaseURL},
+		"npx", "prisma", "db", "seed", "--config", "prisma7.config.ts"); err != nil {
 		return err
 	}
 
