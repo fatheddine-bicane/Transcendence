@@ -3,7 +3,6 @@ kind: Kustomization
 namespace: nafs-apps
 resources:
   - namespace.yaml
-  - postgres.yaml
   - backend-migrate-job.yaml
   - backend.yaml
   - web.yaml

@@ -38,6 +38,8 @@ sudo $EDITOR /etc/hosts
 
 Local-only flow: **self-signed ClusterIssuer → Ingress Certificate → TLS Secret**. Use `curl -k` (browsers will warn; that's expected for a self-signed leaf).
 
+In-cluster **Postgres** is also local-only (`overlays/local/postgres.yaml`). Staging/prod use DigitalOcean Managed Postgres via Terraform (no StatefulSet in those overlays).
+
 Public/cloud TLS is planned via **Cloudflare** (proxied), not cert-manager on DOKS — see the Terraform deploy plan.
 
 ## Quick start

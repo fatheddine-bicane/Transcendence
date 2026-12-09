@@ -12,6 +12,7 @@ import (
 )
 
 type appSecrets struct {
+	PostgresHost       string
 	PostgresUser       string
 	PostgresPassword   string
 	PostgresDB         string
@@ -32,6 +33,7 @@ func resolveSecrets(cfg config.Config) (appSecrets, error) {
 	}
 
 	s := appSecrets{
+		PostgresHost:       "postgres", // in-cluster Service (local overlay only)
 		PostgresUser:       pick(env["POSTGRES_USER"], "user_name", "nafs"),
 		PostgresPassword:   pick(env["POSTGRES_PASSWORD"], "user_password", "nafs"),
 		PostgresDB:         pick(env["POSTGRES_DB"], "database_name", "nafs"),
@@ -41,8 +43,8 @@ func resolveSecrets(cfg config.Config) (appSecrets, error) {
 		CORSOrigins:        env["CORS_ORIGINS"],
 	}
 	s.DatabaseURL = fmt.Sprintf(
-		"postgresql://%s:%s@postgres.%s.svc.cluster.local:5432/%s",
-		s.PostgresUser, s.PostgresPassword, cfg.Namespace, s.PostgresDB,
+		"postgresql://%s:%s@%s.%s.svc.cluster.local:5432/%s",
+		s.PostgresUser, s.PostgresPassword, s.PostgresHost, cfg.Namespace, s.PostgresDB,
 	)
 	if cfg.IsLocal() {
 		s.CORSOrigins = pick(s.CORSOrigins, "http://localhost:3001,http://localhost:3002",
@@ -67,6 +69,7 @@ func applyDBSecret(sh shell.Runner, cfg config.Config, s appSecrets) error {
 
 	secretYAML, err := sh.KubectlOutput(
 		"-n", cfg.Namespace, "create", "secret", "generic", "nafs-apps-db",
+		"--from-literal=POSTGRES_HOST="+s.PostgresHost,
 		"--from-literal=POSTGRES_USER="+s.PostgresUser,
 		"--from-literal=POSTGRES_PASSWORD="+s.PostgresPassword,
 		"--from-literal=POSTGRES_DB="+s.PostgresDB,

@@ -22,6 +22,11 @@ spec:
         - name: wait-for-postgres
           image: postgres:18.6
           env:
+            - name: POSTGRES_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: nafs-apps-db
+                  key: POSTGRES_HOST
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:
@@ -36,8 +41,8 @@ spec:
             - sh
             - -c
             - |
-              until pg_isready -h postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do
-                echo "waiting for postgres..."
+              until pg_isready -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do
+                echo "waiting for postgres at $POSTGRES_HOST..."
                 sleep 2
               done
       containers:

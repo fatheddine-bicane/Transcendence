@@ -35,7 +35,6 @@ spec:
         app.kubernetes.io/name: postgres
         app.kubernetes.io/part-of: nafs
         app.kubernetes.io/component: database
-        logging.nafs.io/enabled: "true"
     spec:
       containers:
         - name: postgres
@@ -101,7 +100,7 @@ spec:
           app.kubernetes.io/part-of: nafs
       spec:
         accessModes: ["ReadWriteOnce"]
-        # storageClassName patched per overlay (local-path on k3d)
+        storageClassName: local-path
         resources:
           requests:
             storage: 2Gi

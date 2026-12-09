@@ -17,7 +17,5 @@ images:
     newName: ghcr.io/fatheddine-bicane/nafs-internal
     newTag: prod
 patches:
-  - path: patches/postgres-storage.yaml
   - path: patches/ingress-hosts.yaml
   - path: patches/migrate-pull-policy.yaml
-  - path: patches/postgres-resources.yaml

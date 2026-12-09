@@ -4,6 +4,7 @@ namespace: nafs-apps
 resources:
   - ../../base
   - ingress-certificate.yaml
+  - postgres.yaml
 images:
   - name: nafs-backend
     newTag: local
@@ -16,4 +17,3 @@ images:
 patches:
   - path: patches/migrate-pull-policy.yaml
   - path: patches/app-pull-policy.yaml
-  - path: patches/postgres-storage.yaml
