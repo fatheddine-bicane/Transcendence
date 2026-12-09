@@ -12,6 +12,7 @@ import { RefreshTokenSchedule } from './auth/tasks/refresh-tokens.schedule.js';
 import { AppointmentsModule } from './appointments/appointments.module.js';
 import { SlotsModule } from './slots/slots.module.js';
 import { CleanCanceledSchedule } from './common/tasks/clean-canceled.schedule.js';
+import { GlobalExceptionFilterModule } from './global-exception-filter/global-exception-filter.module.js';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { LoggerModule } from 'nestjs-pino';
 import { createLoggerParams } from './logging/logger.config.js';
@@ -46,6 +47,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         UsersModule,
         AppointmentsModule,
         SlotsModule,
+        GlobalExceptionFilterModule,
     ],
     providers: [
         { provide: APP_GUARD, useClass: AuthenticationGuard },
