@@ -31,9 +31,14 @@ export const SIGNUP_DTO_MAP: Record<UserType, Type<SignUpDto>> = {
     [UserType.PATIENT]: CreatePatientDto,
 };
 
+export const SUPPORTED_LANGUAGES = ['ar', 'en', 'es', 'fr'] as const;
+
+export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+
 export type RequestUserObject = {
     user: {
         id: number;
         userType: UserType;
+        lang: SupportedLanguage;
     };
 };

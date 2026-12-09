@@ -34,17 +34,21 @@ describe('AuthenticationGuard', () => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
     });
 
-    it('allows public routes without a token', () => {
+    it('allows public routes without a token and resolves lang cookie', () => {
         vi.mocked(reflector.getAllAndOverride).mockReturnValue(true);
 
-        expect(guard.canActivate(createExecutionContext({ headers: {} }))).toBe(
-            true,
-        );
+        const request: Record<string, unknown> = {
+            headers: {},
+            cookies: { lang: 'fr' },
+        };
+
+        expect(guard.canActivate(createExecutionContext(request))).toBe(true);
         expect(reflector.getAllAndOverride).toHaveBeenCalledWith(
             PUBLIC_ROUTE_KEY,
             [expect.anything(), expect.anything()],
         );
         expect(jwtService.verify).not.toHaveBeenCalled();
+        expect(request.lang).toBe('fr');
     });
 
     it('rejects requests with no Authorization header', () => {
@@ -127,5 +131,57 @@ describe('AuthenticationGuard', () => {
                 }),
             ),
         ).toThrow(UnauthorizedException);
+    });
+
+    it.each(['ar', 'en', 'es', 'fr'] as const)(
+        'parses supported lang cookie %s onto request.lang',
+        (lang) => {
+            vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
+            vi.mocked(jwtService.verify).mockReturnValue({
+                sub: '42',
+                user_type: UserType.PATIENT,
+            } as never);
+
+            const request: Record<string, unknown> = {
+                headers: { authorization: 'Bearer valid-token' },
+                cookies: { lang },
+            };
+
+            expect(guard.canActivate(createExecutionContext(request))).toBe(
+                true,
+            );
+            expect(request.lang).toBe(lang);
+        },
+    );
+
+    it.each([undefined, 'de', 'AR', 123])(
+        'defaults request.lang to en when lang cookie is %s',
+        (rawLang) => {
+            vi.mocked(reflector.getAllAndOverride).mockReturnValue(true);
+
+            const request: Record<string, unknown> =
+                rawLang === undefined
+                    ? { headers: {} }
+                    : { headers: {}, cookies: { lang: rawLang } };
+
+            expect(guard.canActivate(createExecutionContext(request))).toBe(
+                true,
+            );
+            expect(request.lang).toBe('en');
+        },
+    );
+
+    it('sets request.lang before throwing UnauthorizedException when token is missing', () => {
+        vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
+
+        const request: Record<string, unknown> = {
+            headers: {},
+            cookies: { lang: 'es' },
+        };
+
+        expect(() =>
+            guard.canActivate(createExecutionContext(request)),
+        ).toThrow(UnauthorizedException);
+        expect(request.lang).toBe('es');
     });
 });
