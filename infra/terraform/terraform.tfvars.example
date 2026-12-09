@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars and fill in (terraform.tfvars is gitignored)
+do_token        = ""   # or leave empty and use TF_VAR_do_token / DIGITALOCEAN_TOKEN
+do_region       = "fra1"
+do_project_name = "nafscare"
+environment     = "staging"
+k8s_version     = "1.37.2-do.1"

@@ -1,0 +1,29 @@
+output "kubeconfig" {
+  value = digitalocean_kubernetes_cluster.nafsapps.kube_config[0].raw_config
+  sensitive = true
+}
+
+output "cluster_id" {
+  value = digitalocean_kubernetes_cluster.nafsapps.id
+}
+
+output "cluster_endpoint" {
+  value = digitalocean_kubernetes_cluster.nafsapps.endpoint
+}
+
+output "cluster_status" {
+  value = digitalocean_kubernetes_cluster.nafsapps.status
+}
+
+output "vpc_uuid" {
+  value = digitalocean_kubernetes_cluster.nafsapps.vpc_uuid
+}
+
+output "node_pool_id" {
+  value = digitalocean_kubernetes_cluster.nafsapps.node_pool[0].id
+}
+
+
+output "node_pool_count" {
+  value = digitalocean_kubernetes_cluster.nafsapps.node_pool[0].actual_node_count
+}

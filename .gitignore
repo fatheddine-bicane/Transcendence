@@ -11,3 +11,8 @@ infra/k8s/certs/*.key
 /.tmp/
 /bin/
 tools/composer/bin/
+
+#terraform artifcats
+.terraform/
+*.tfstate*
+*.tfvars
