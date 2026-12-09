@@ -84,7 +84,7 @@ Commands:
 	b.WriteString(`
 Flags:
   -overlay -namespace -cluster -k3d-config
-  -cert-manager-version -tls-secret -cert-dir
+  -cert-manager-version -tls-secret
   -skip-images -wipe -seed-port
 
 Examples:

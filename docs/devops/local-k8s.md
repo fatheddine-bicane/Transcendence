@@ -32,9 +32,13 @@ Edit with:
 sudo $EDITOR /etc/hosts
 ```
 
-## Trust the local CA (optional)
+## Local TLS (cert-manager)
 
-`make apps-up` / `make tls-up` exports `infra/k8s/certs/ca.crt`. Import that CA into your OS/browser trust store if you want a clean padlock (otherwise use `curl -k`).
+`make apps-up` / `make tls-up` installs **cert-manager**, applies a self-signed `ClusterIssuer`, and issues `Certificate/nafs-ingress-tls` → `Secret/nafs-ingress-tls` for Traefik.
+
+Local-only flow: **self-signed ClusterIssuer → Ingress Certificate → TLS Secret**. Use `curl -k` (browsers will warn; that's expected for a self-signed leaf).
+
+Public/cloud TLS is planned via **Cloudflare** (proxied), not cert-manager on DOKS — see the Terraform deploy plan.
 
 ## Quick start
 
@@ -71,7 +75,7 @@ make apps-up
 | Make target | Composer command | What it does |
 | --- | --- | --- |
 | `make cluster-up` | `cluster-up` | Create k3d cluster `nafs` if missing, or start it if stopped |
-| `make tls-up` | `tls-up` | cert-manager + local CA + Ingress Certificate |
+| `make tls-up` | `tls-up` | cert-manager + self-signed issuer + Ingress Certificate |
 | `make images` | `images` | Build `nafs-*:local` and `k3d image import` |
 | `make apps-up` / `make up` | `apps-up` | Full local bootstrap + apply overlay |
 | `make seed` | `seed` | Port-forward Postgres and run Prisma seed |

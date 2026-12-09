@@ -8,5 +8,4 @@ resources:
   - backend.yaml
   - web.yaml
   - internal.yaml
-  - ingress-certificate.yaml
   - ingress.yaml

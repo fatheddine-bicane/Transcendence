@@ -21,7 +21,6 @@ type Config struct {
 
 	CertManagerVersion string
 	TLSSecret          string
-	CertDir            string
 }
 
 func (c *Config) AppsOverlay() string {
@@ -40,7 +39,6 @@ func (c *Config) BindFlags(fs *flag.FlagSet) {
 	fs.StringVar(&c.K3dConfig, "k3d-config", envOr("K3D_CONFIG", "infra/k8s/cluster/k3d-config.yaml"), "path to k3d config")
 	fs.StringVar(&c.CertManagerVersion, "cert-manager-version", envOr("CERT_MANAGER_VERSION", "v1.21.3"), "cert-manager release tag")
 	fs.StringVar(&c.TLSSecret, "tls-secret", envOr("INGRESS_TLS_SECRET", "nafs-ingress-tls"), "ingress TLS secret / Certificate name")
-	fs.StringVar(&c.CertDir, "cert-dir", envOr("CERT_DIR", ""), "directory to export ca.crt (default infra/k8s/certs)")
 	fs.StringVar(&c.SeedPort, "seed-port", envOr("SEED_LOCAL_PORT", "15432"), "local port for postgres port-forward")
 	fs.BoolVar(&c.SkipImages, "skip-images", envOr("SKIP_IMAGES", "0") == "1", "skip docker build/import on apps-up")
 	fs.BoolVar(&c.Wipe, "wipe", envOr("WIPE_CLUSTER", "0") == "1", "also delete the k3d cluster (down only)")
@@ -56,11 +54,6 @@ func (c *Config) Resolve() error {
 
 	if !filepath.IsAbs(c.K3dConfig) {
 		c.K3dConfig = filepath.Join(root, c.K3dConfig)
-	}
-	if c.CertDir == "" {
-		c.CertDir = filepath.Join(root, "infra", "k8s", "certs")
-	} else if !filepath.IsAbs(c.CertDir) {
-		c.CertDir = filepath.Join(root, c.CertDir)
 	}
 	return nil
 }

@@ -12,10 +12,14 @@ spec:
   privateKey:
     algorithm: ECDSA
     size: 256
-  # dnsNames + issuerRef patched per overlay
   dnsNames:
     - localhost
+    - "*.localhost"
+    - app.localhost
+    - api.localhost
+    - internal.localhost
+    - kibana.localhost
   issuerRef:
-    name: nafs-ca
+    name: nafs-selfsigned
     kind: ClusterIssuer
     group: cert-manager.io

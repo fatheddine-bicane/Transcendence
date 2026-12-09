@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base
+  - ingress-certificate.yaml
 images:
   - name: nafs-backend
     newTag: local
@@ -15,4 +16,3 @@ patches:
   - path: patches/migrate-pull-policy.yaml
   - path: patches/app-pull-policy.yaml
   - path: patches/postgres-storage.yaml
-  - path: patches/ingress-certificate.yaml

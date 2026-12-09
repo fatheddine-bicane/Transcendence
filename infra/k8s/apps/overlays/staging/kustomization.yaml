@@ -17,6 +17,5 @@ images:
     newTag: staging
 patches:
   - path: patches/postgres-storage.yaml
-  - path: patches/ingress-certificate.yaml
   - path: patches/ingress-hosts.yaml
   - path: patches/migrate-pull-policy.yaml
