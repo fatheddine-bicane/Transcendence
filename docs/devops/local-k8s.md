@@ -1,6 +1,6 @@
 # Local Kubernetes (k3d) with composer
 
-Bootstrap the local apps stack with the Go CLI (`tools/composer`) via the root `Makefile`. Default overlay is `local` (`*.localhost` on ports `8080`/`8443`).
+Bootstrap the local apps stack with the Go CLI (`tools/composer`) via the root `Makefile`. Default overlay is `local` (`*.localhost` on HTTPS port `8443`).
 
 ## Prerequisites
 
@@ -24,7 +24,7 @@ Browsers and tools do **not** always resolve `app.localhost` to loopback by them
 | `https://api.localhost:8443` | backend API |
 | `https://kibana.localhost:8443` | Kibana (Phase 2) |
 
-HTTP on `:8080` redirects to HTTPS on `:8443`.
+Use HTTPS on `:8443` only (no HTTP redirect Ingress).
 
 Edit with:
 
