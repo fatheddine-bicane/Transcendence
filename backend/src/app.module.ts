@@ -29,7 +29,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         //     serviceId: 'backend',
         // }),
 
-		// create logger params for pino
+        // create logger params for pino
         LoggerModule.forRoot(createLoggerParams()),
 
         // INFO: imported as global for the guard usage to avoid imports in every module that uses the guard

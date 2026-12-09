@@ -32,7 +32,6 @@ export class AuthenticationGuard implements CanActivate {
             .switchToHttp()
             .getRequest<Request & RequestUserObject>();
 
-
         const isPublicRoute = this.reflector.getAllAndOverride(
             PUBLIC_ROUTE_KEY,
             [context.getHandler(), context.getClass()],
@@ -59,7 +58,7 @@ export class AuthenticationGuard implements CanActivate {
             request['user'] = {
                 id: userId,
                 userType: token.user_type,
-                lang: this.resolveLanguage(request)
+                lang: this.resolveLanguage(request),
             };
             return true;
         } catch (error) {
