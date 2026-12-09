@@ -1,6 +1,19 @@
-import type { SupportedLanguage } from '../../auth/dto/auth.dto.js';
+import {
+    SUPPORTED_LANGUAGES,
+    type SupportedLanguage,
+} from '../../auth/dto/auth.dto.js';
 
 export type LocalizedMessage = Record<SupportedLanguage, string>;
+
+export function isLocalizedMessage(value: unknown): value is LocalizedMessage {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        return false;
+    }
+
+    return SUPPORTED_LANGUAGES.every(
+        (lang) => typeof (value as Record<string, unknown>)[lang] === 'string',
+    );
+}
 
 export const ERROR_MESSAGES = {
     DB: {
