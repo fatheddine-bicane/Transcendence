@@ -15,7 +15,6 @@ spec:
         app.kubernetes.io/name: backend-migrate
         app.kubernetes.io/part-of: nafs
         app.kubernetes.io/component: database
-        logging.nafs.io/enabled: "true"
     spec:
       restartPolicy: OnFailure
       initContainers:

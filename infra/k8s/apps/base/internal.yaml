@@ -34,7 +34,6 @@ spec:
         app.kubernetes.io/name: internal
         app.kubernetes.io/part-of: nafs
         app.kubernetes.io/component: frontend
-        logging.nafs.io/enabled: "true"
     spec:
       containers:
         - name: internal
