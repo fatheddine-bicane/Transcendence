@@ -1,6 +1,9 @@
 import { Injectable, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
-import { REQUEST_ID_HEADER, resolveRequestId } from './logger.config.js';
+import {
+    REQUEST_ID_HEADER,
+    resolveRequestId,
+} from '../logger/logger.config.js';
 
 /**
  * Correlation id for every HTTP request:
@@ -20,7 +23,8 @@ export class RequestIdMiddleware implements NestMiddleware {
             req.headers[REQUEST_ID_HEADER] as string | string[] | undefined,
         );
 
-        (req as Request & { id?: string }).id = requestId;
+        const requestWithId = req as Request & { id?: string };
+        requestWithId.id = requestId;
         res.setHeader(REQUEST_ID_HEADER, requestId);
 
         next();

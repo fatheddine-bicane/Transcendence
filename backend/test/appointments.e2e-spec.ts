@@ -17,6 +17,7 @@ import {
 } from '../src/generated/prisma/enums.js';
 import { ERROR_MESSAGES } from '../src/common/constants/error-messages.js';
 import { AppointmentAccessUserType } from '../src/appointments/enum/user-types.enum.js';
+import { GlobalExceptionFilterModule } from '../src/global-exception-filter/global-exception-filter.module.js';
 
 describe('Appointments (e2e)', () => {
     let app: INestApplication;
@@ -115,6 +116,7 @@ describe('Appointments (e2e)', () => {
                 AuthModule,
                 SlotsModule,
                 AppointmentsModule,
+                GlobalExceptionFilterModule,
                 JwtModule.register({
                     global: true,
                     secret: process.env.JWT_SECRET_KEY || 'secret-key-test',
@@ -494,7 +496,7 @@ describe('Appointments (e2e)', () => {
                 .send({ slotId: 999999 })
                 .expect(HttpStatus.NOT_FOUND);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.NOT_FOUND);
+            expect(res.body.detail).toBe(ERROR_MESSAGES.SLOT.NOT_FOUND.en);
         });
 
         it('should return 409 Conflict when attempting to book a slot that is already BOOKED', async () => {
@@ -530,7 +532,7 @@ describe('Appointments (e2e)', () => {
                 .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.NOT_AVAILABLE);
+            expect(res.body.detail).toBe(ERROR_MESSAGES.SLOT.NOT_AVAILABLE.en);
         });
 
         it('should allow only one booking when two patients concurrently attempt to book the same LIVE slot', async () => {
@@ -639,7 +641,7 @@ describe('Appointments (e2e)', () => {
                 .send({ slotId: slot.slotId })
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.NOT_AVAILABLE);
+            expect(res.body.detail).toBe(ERROR_MESSAGES.SLOT.NOT_AVAILABLE.en);
         });
 
         it('should return 400 Bad Request when payload is missing slotId', async () => {
@@ -888,8 +890,8 @@ describe('Appointments (e2e)', () => {
                 .set('Authorization', `Bearer ${patient.accessToken}`)
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(
-                ERROR_MESSAGES.APPOINTMENT.ALREADY_CANCELED,
+            expect(res.body.detail).toBe(
+                ERROR_MESSAGES.APPOINTMENT.ALREADY_CANCELED.en,
             );
         });
 
@@ -905,7 +907,9 @@ describe('Appointments (e2e)', () => {
                 .send({})
                 .expect(HttpStatus.NOT_FOUND);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.APPOINTMENT.NOT_FOUND);
+            expect(res.body.detail).toBe(
+                ERROR_MESSAGES.APPOINTMENT.NOT_FOUND.en,
+            );
         });
 
         it('should return 400 Bad Request when appointmentId is not numeric', async () => {

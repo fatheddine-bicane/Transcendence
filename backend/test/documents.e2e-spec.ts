@@ -24,6 +24,7 @@ import {
     document_type,
     slot_state,
 } from '../src/generated/prisma/enums.js';
+import { GlobalExceptionFilterModule } from '../src/global-exception-filter/global-exception-filter.module.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { S3Service } from '../src/s3/s3.service.js';
@@ -147,6 +148,7 @@ describe('Documents (e2e)', () => {
                 PrismaModule,
                 AuthModule,
                 DocuemntsModule,
+                GlobalExceptionFilterModule,
                 JwtModule.register({
                     global: true,
                     secret: process.env.JWT_SECRET_KEY || 'secret-key-test',
@@ -491,7 +493,7 @@ describe('Documents (e2e)', () => {
                     fileSize: 1024,
                 })
                 .expect(HttpStatus.BAD_REQUEST);
-            expect(wsNameRes.body.message).toBe(
+            expect(wsNameRes.body.detail).toBe(
                 ERROR_MESSAGES.DOCUMENT.NAME_REQUIRED,
             );
 
@@ -506,7 +508,7 @@ describe('Documents (e2e)', () => {
                     fileSize: 1024,
                 })
                 .expect(HttpStatus.BAD_REQUEST);
-            expect(apptRuleRes.body.message).toBe(
+            expect(apptRuleRes.body.detail).toBe(
                 ERROR_MESSAGES.DOCUMENT.APPOINTMENT_NOT_ALLOWED,
             );
 
@@ -585,8 +587,8 @@ describe('Documents (e2e)', () => {
                     fileSize: 512,
                 })
                 .expect(HttpStatus.NOT_FOUND);
-            expect(missingApptRes.body.message).toBe(
-                ERROR_MESSAGES.APPOINTMENT.NOT_FOUND,
+            expect(missingApptRes.body.detail).toBe(
+                ERROR_MESSAGES.APPOINTMENT.NOT_FOUND.en,
             );
 
             // Appointment owned by another counselor
@@ -650,7 +652,7 @@ describe('Documents (e2e)', () => {
                 .post(`/documents/${pendingDoc.id}/uploaded`)
                 .set('Authorization', `Bearer ${owner.accessToken}`)
                 .expect(HttpStatus.CONFLICT);
-            expect(conflictRes.body.message).toBe(
+            expect(conflictRes.body.detail).toBe(
                 ERROR_MESSAGES.DOCUMENT.NOT_UPLOADED,
             );
 
@@ -719,7 +721,7 @@ describe('Documents (e2e)', () => {
                 .get(`/documents/${pendingDoc.id}/download`)
                 .set('Authorization', `Bearer ${owner.accessToken}`)
                 .expect(HttpStatus.CONFLICT);
-            expect(pendingRes.body.message).toBe(
+            expect(pendingRes.body.detail).toBe(
                 ERROR_MESSAGES.DOCUMENT.NOT_UPLOADED,
             );
 
@@ -783,7 +785,7 @@ describe('Documents (e2e)', () => {
                 })
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
                 .expect(HttpStatus.BAD_REQUEST);
-            expect(approvalWithApptRes.body.message).toBe(
+            expect(approvalWithApptRes.body.detail).toBe(
                 ERROR_MESSAGES.DOCUMENT.APPOINTMENT_NOT_ALLOWED,
             );
 
@@ -968,8 +970,8 @@ describe('Documents (e2e)', () => {
                 })
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
                 .expect(HttpStatus.NOT_FOUND);
-            expect(notFoundRes.body.message).toBe(
-                ERROR_MESSAGES.APPOINTMENT.NOT_FOUND,
+            expect(notFoundRes.body.detail).toBe(
+                ERROR_MESSAGES.APPOINTMENT.NOT_FOUND.en,
             );
 
             // Unrelated counselor & unrelated patient -> 403
@@ -1077,7 +1079,7 @@ describe('Documents (e2e)', () => {
                 .delete(`/documents/${approvalDoc.id}`)
                 .set('Authorization', `Bearer ${owner.accessToken}`)
                 .expect(HttpStatus.BAD_REQUEST);
-            expect(approvalDeleteRes.body.message).toBe(
+            expect(approvalDeleteRes.body.detail).toBe(
                 ERROR_MESSAGES.DOCUMENT.DELETE_NOT_ALLOWED,
             );
             expect(mockS3Service.deleteObject).not.toHaveBeenCalled();

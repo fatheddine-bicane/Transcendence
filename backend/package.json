@@ -20,7 +20,7 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e:conf": "vitest run --config ./vitest.config.e2e.ts",
-    "test:e2e": "npm run db:test:up && npm run db:test:push && dotenv run -f .env.test -- vitest run --config ./vitest.config.e2e.ts && npm run db:test:down",
+    "test:e2e": "trap 'npm run db:test:down' EXIT && npm run db:test:up && npm run db:test:push && dotenv run -f .env.test -- vitest run --config ./vitest.config.e2e.ts",
     "db:seed": "prisma db seed",
     "db:test:up": "dotenv run -f .env.test -- docker compose -f docker-compose.test.yml up -d",
     "db:test:down": "docker compose -f docker-compose.test.yml down",
@@ -28,7 +28,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",
-    "@aws-sdk/s3-request-presigner": "^3.1184.0",
+    "@aws-sdk/s3-request-presigner": "^3.1188.0",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.0.1",

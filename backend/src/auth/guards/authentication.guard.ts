@@ -9,8 +9,14 @@ import { Reflector } from '@nestjs/core';
 import { PUBLIC_ROUTE_KEY } from '../decorators/auth.decorator.js';
 import type { Request } from 'express';
 import { JwtService } from '@nestjs/jwt';
-import { RequestUserObject } from '../dto/auth.dto.js';
-import { markLogged } from '../../logging/logger.config.js';
+import {
+    RequestUserObject,
+    SUPPORTED_LANGUAGES,
+    type SupportedLanguage,
+} from '../dto/auth.dto.js';
+import { markLogged } from '../../common/logger/logger.config.js';
+
+const DEFAULT_LANGUAGE: SupportedLanguage = 'en';
 
 @Injectable()
 export class AuthenticationGuard implements CanActivate {
@@ -22,15 +28,15 @@ export class AuthenticationGuard implements CanActivate {
     ) {}
 
     canActivate(context: ExecutionContext): boolean {
+        const request = context
+            .switchToHttp()
+            .getRequest<Request & RequestUserObject>();
+
         const isPublicRoute = this.reflector.getAllAndOverride(
             PUBLIC_ROUTE_KEY,
             [context.getHandler(), context.getClass()],
         );
         if (isPublicRoute) return true;
-
-        const request = context
-            .switchToHttp()
-            .getRequest<Request & RequestUserObject>();
 
         const authHeader = request.headers.authorization;
         if (!authHeader) {
@@ -52,6 +58,7 @@ export class AuthenticationGuard implements CanActivate {
             request['user'] = {
                 id: userId,
                 userType: token.user_type,
+                lang: this.resolveLanguage(request),
             };
             return true;
         } catch (error) {
@@ -61,5 +68,17 @@ export class AuthenticationGuard implements CanActivate {
 
             throw markLogged(new UnauthorizedException());
         }
+    }
+
+    private resolveLanguage(request: Request): SupportedLanguage {
+        const rawLang: unknown = request.cookies?.lang;
+        return this.isSupportedLanguage(rawLang) ? rawLang : DEFAULT_LANGUAGE;
+    }
+
+    private isSupportedLanguage(value: unknown): value is SupportedLanguage {
+        return (
+            typeof value === 'string' &&
+            (SUPPORTED_LANGUAGES as readonly string[]).includes(value)
+        );
     }
 }

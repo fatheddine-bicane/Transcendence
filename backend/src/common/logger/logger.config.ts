@@ -1,8 +1,10 @@
+import { HttpException, type Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { Params } from 'nestjs-pino';
 import type { Options } from 'pino-http';
 import pino from 'pino';
+import { isLocalizedMessage } from '../constants/error-messages.js';
 
 /**
  * Canonical log schema (shared with the web apps via `frontend/packages/logger`):
@@ -40,6 +42,28 @@ import pino from 'pino';
 
 export interface LogSkipException {
     logSkip?: boolean;
+}
+
+export interface ExceptionLogRequest {
+    method?: string;
+    path?: string;
+    url?: string;
+    user?: { id?: unknown };
+}
+
+export interface BuildExceptionLogFieldsParams {
+    exception: unknown;
+    isHttpException: boolean;
+    status: number;
+    req: ExceptionLogRequest;
+}
+
+export interface LogExceptionParams {
+    logger: Pick<Logger, 'error' | 'warn'>;
+    exception: unknown;
+    status: number;
+    message: string;
+    fields: Record<string, unknown>;
 }
 
 export const REQUEST_ID_HEADER = 'x-request-id';
@@ -140,4 +164,76 @@ export function createLoggerParams(
     }
 
     return { pinoHttp };
+}
+
+/** Keep only the safe, generic parts of an error response body. */
+function sanitizeResponse(response: unknown, status: number): unknown {
+    if (typeof response === 'string') return response;
+    if (isLocalizedMessage(response)) {
+        return { statusCode: status, message: response.en };
+    }
+    if (response && typeof response === 'object') {
+        const { message, error, statusCode } = response as Record<
+            string,
+            unknown
+        >;
+        const sanitized: Record<string, unknown> = {};
+        if (statusCode !== undefined) sanitized.statusCode = statusCode;
+        if (message !== undefined) sanitized.message = message;
+        if (error !== undefined) sanitized.error = error;
+        return sanitized;
+    }
+    return response;
+}
+
+/** Composes structured Pino log fields for an exception without leaking unsafe fields. */
+export function buildExceptionLogFields({
+    exception,
+    isHttpException,
+    status,
+    req,
+}: BuildExceptionLogFieldsParams): Record<string, unknown> {
+    const fields: Record<string, unknown> = {
+        status_code: status,
+        method: req.method,
+        path: req.path ?? req.url?.split('?')[0],
+        exception_type:
+            exception instanceof Error ? exception.name : typeof exception,
+    };
+
+    if (req.user?.id !== undefined) {
+        fields.user_id = req.user.id;
+    }
+    if (isHttpException && exception instanceof HttpException) {
+        fields.response = sanitizeResponse(exception.getResponse(), status);
+    }
+
+    // The full stack trace only for server errors — client errors
+    // are expected traffic, not incidents.
+    if (status >= 500) {
+        fields.err = exception;
+    }
+
+    return fields;
+}
+
+/**
+ * Logs an exception once at `error` (5xx) or `warn` (4xx) level,
+ * skipping exceptions already flagged with `markLogged()`.
+ */
+export function logException({
+    logger,
+    exception,
+    status,
+    message,
+    fields,
+}: LogExceptionParams): void {
+    if (isLogSkipped(exception)) return;
+
+    const logMessage = `Request failed: ${message}`;
+    if (status >= 500) {
+        logger.error(fields, logMessage);
+    } else {
+        logger.warn(fields, logMessage);
+    }
 }
