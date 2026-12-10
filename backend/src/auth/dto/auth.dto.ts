@@ -5,6 +5,7 @@ import { CreatePatientDto } from '../../users/dto/patient-user.dto.js';
 import { Record } from '@prisma/client/runtime/client';
 import { UserType } from '../../users/enums/user-type.enum.js';
 import { Type } from '@nestjs/common';
+import type { UUID } from 'node:crypto';
 
 export class SignInDto {
     @IsEmail()
@@ -20,6 +21,16 @@ export class EmptyBodyDto {}
 export type JWTPair = {
     accessToken: string;
     refreshToken: string;
+};
+
+export type AccessTokenPayload = {
+    sub: string;
+    user_type: UserType;
+};
+
+export type RefreshTokenPayload = AccessTokenPayload & {
+    jti: UUID;
+    family: UUID;
 };
 
 export type SignUpDto =

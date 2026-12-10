@@ -16,6 +16,9 @@ import { GlobalExceptionFilterModule } from './global-exception-filter/global-ex
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { LoggerModule } from 'nestjs-pino';
 import { createLoggerParams } from './logging/logger.config.js';
+import { DocuemntsModule } from './docuemnts/docuemnts.module.js';
+import { S3Module } from './s3/s3.module.js';
+import { ConfigModule } from '@nestjs/config';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -29,8 +32,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         //     serviceId: 'backend',
         // }),
 
+        // global exception catcher
+        GlobalExceptionFilterModule,
+
         // create logger params for pino
         LoggerModule.forRoot(createLoggerParams()),
+        // INFO: module to access envirement variables safely
+        ConfigModule.forRoot({ isGlobal: true }),
 
         // INFO: imported as global for the guard usage to avoid imports in every module that uses the guard
         JwtModule.register({
@@ -47,7 +55,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         UsersModule,
         AppointmentsModule,
         SlotsModule,
-        GlobalExceptionFilterModule,
+        DocuemntsModule,
+        S3Module,
     ],
     providers: [
         { provide: APP_GUARD, useClass: AuthenticationGuard },
