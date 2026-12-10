@@ -15,7 +15,7 @@ import { CleanCanceledSchedule } from './common/tasks/clean-canceled.schedule.js
 import { GlobalExceptionFilterModule } from './global-exception-filter/global-exception-filter.module.js';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { LoggerModule } from 'nestjs-pino';
-import { createLoggerParams } from './logging/logger.config.js';
+import { createLoggerParams } from './common/logger/logger.config.js';
 import { DocuemntsModule } from './docuemnts/docuemnts.module.js';
 import { S3Module } from './s3/s3.module.js';
 import { ConfigModule } from '@nestjs/config';
