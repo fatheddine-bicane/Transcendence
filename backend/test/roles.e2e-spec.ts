@@ -11,6 +11,7 @@ import { AuthorizationGuard } from '../src/auth/guards/authorization.guard.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { RedisModule } from '../src/redis/redis.module.js';
+import { PermissionsModule } from '../src/permissions/permissions.module.js';
 import { RolesModule } from '../src/roles/roles.module.js';
 import { RolesService } from '../src/roles/roles.service.js';
 import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
@@ -71,6 +72,7 @@ describe('Roles (e2e)', () => {
                 RedisModule,
                 AuthModule,
                 RolesModule,
+                PermissionsModule,
                 JwtModule.register({
                     global: true,
                     secret: process.env.JWT_SECRET_KEY || 'secret-key-test',
@@ -105,6 +107,34 @@ describe('Roles (e2e)', () => {
         await seedSystemRoles(prisma);
     });
 
+    it('lists permission catalog for an admin', async () => {
+        const { accessToken, userId } = await signUp(
+            UserType.INTERNAL,
+            'roles-admin-permissions@test.com',
+        );
+        await promoteToAdmin(userId);
+
+        const res = await request(app.getHttpServer())
+            .get('/api/v1/permissions')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.OK);
+
+        expect(res.body.permissions.length).toBeGreaterThanOrEqual(1);
+        expect(res.body.permissions[0]).toEqual(
+            expect.objectContaining({
+                id: expect.any(Number),
+                key: expect.any(String),
+                description: expect.any(String),
+            }),
+        );
+        expect(res.body.permissions.map((p: { key: string }) => p.key)).toEqual(
+            expect.arrayContaining([
+                Permission.ROLES_READ,
+                Permission.USERS_READ,
+            ]),
+        );
+    });
+
     it('lists roles for an admin', async () => {
         const { accessToken, userId } = await signUp(
             UserType.INTERNAL,
@@ -113,7 +143,7 @@ describe('Roles (e2e)', () => {
         await promoteToAdmin(userId);
 
         const res = await request(app.getHttpServer())
-            .get('/roles')
+            .get('/api/v1/roles')
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(HttpStatus.OK);
 
@@ -138,7 +168,7 @@ describe('Roles (e2e)', () => {
         );
 
         await request(app.getHttpServer())
-            .get('/roles')
+            .get('/api/v1/roles')
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(HttpStatus.FORBIDDEN);
     });
@@ -151,7 +181,7 @@ describe('Roles (e2e)', () => {
         await promoteToAdmin(userId);
 
         const created = await request(app.getHttpServer())
-            .post('/roles')
+            .post('/api/v1/roles')
             .set('Authorization', `Bearer ${accessToken}`)
             .send({
                 name: 'custom-ops',
@@ -178,7 +208,7 @@ describe('Roles (e2e)', () => {
         const roleId = created.body.role.id as number;
 
         const updated = await request(app.getHttpServer())
-            .patch(`/roles/${roleId}`)
+            .patch(`/api/v1/roles/${roleId}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .send({
                 name: 'custom-ops-v2',
@@ -190,12 +220,12 @@ describe('Roles (e2e)', () => {
         expect(updated.body.role.permissions).toEqual([Permission.USERS_READ]);
 
         await request(app.getHttpServer())
-            .delete(`/roles/${roleId}`)
+            .delete(`/api/v1/roles/${roleId}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(HttpStatus.NO_CONTENT);
 
         await request(app.getHttpServer())
-            .get(`/roles/${roleId}`)
+            .get(`/api/v1/roles/${roleId}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(HttpStatus.NOT_FOUND);
     });
@@ -213,13 +243,13 @@ describe('Roles (e2e)', () => {
         });
 
         await request(app.getHttpServer())
-            .patch(`/roles/${adminRole.id}`)
+            .patch(`/api/v1/roles/${adminRole.id}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .send({ description: 'nope' })
             .expect(HttpStatus.FORBIDDEN);
 
         await request(app.getHttpServer())
-            .delete(`/roles/${adminRole.id}`)
+            .delete(`/api/v1/roles/${adminRole.id}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(HttpStatus.FORBIDDEN);
     });
@@ -232,7 +262,7 @@ describe('Roles (e2e)', () => {
         await promoteToAdmin(userId);
 
         const created = await request(app.getHttpServer())
-            .post('/roles')
+            .post('/api/v1/roles')
             .set('Authorization', `Bearer ${accessToken}`)
             .send({
                 name: 'assigned-role',
@@ -254,7 +284,7 @@ describe('Roles (e2e)', () => {
         expect(previous?.role_id).toBeDefined();
 
         await request(app.getHttpServer())
-            .delete(`/roles/${roleId}`)
+            .delete(`/api/v1/roles/${roleId}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(HttpStatus.CONFLICT);
     });

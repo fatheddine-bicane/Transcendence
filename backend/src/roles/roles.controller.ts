@@ -22,7 +22,7 @@ import { UpdateRoleDto } from './dto/update-role.dto.js';
 import { RolesService } from './roles.service.js';
 
 @RequiredUserTypes(UserType.INTERNAL)
-@Controller('roles')
+@Controller('api/v1/roles')
 export class RolesController {
     constructor(private readonly rolesService: RolesService) {}
 

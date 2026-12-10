@@ -24,6 +24,7 @@ import { ConfigModule } from '@nestjs/config';
 import { HealthController } from './health/health.controller.js';
 import { RedisModule } from './redis/redis.module.js';
 import { RolesModule } from './roles/roles.module.js';
+import { PermissionsModule } from './permissions/permissions.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -60,6 +61,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         PrismaModule,
         AuthModule,
         RolesModule,
+        PermissionsModule,
         UsersModule,
         CounselorsModule,
         MatchingModule,
