@@ -2,6 +2,8 @@
 
 Bootstrap the local apps stack with the Go CLI (`tools/composer`) via the root `Makefile`. Default overlay is `local` (`*.localhost` on HTTPS port `8443`).
 
+Evaluation justification for this Major **Module of choice** (why / challenges / value / 2 pts): [docs/modules/kubernetes.md](../modules/kubernetes.md).
+
 ## Prerequisites
 
 - Docker
