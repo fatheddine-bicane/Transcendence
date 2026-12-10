@@ -10,5 +10,13 @@ services:
     volumes:
       - test_db_volume:/var/lib/postgesql
 
+  test_redis:
+    image: redis:7.4-alpine
+    restart: always
+    ports: [6380:6379]
+    volumes:
+      - test_redis_volume:/data
+
 volumes:
   test_db_volume:
+  test_redis_volume:
