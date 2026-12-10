@@ -114,6 +114,25 @@ export const ERROR_MESSAGES = {
         } satisfies LocalizedMessage,
     },
 
+    AUTH: {
+        // Used by AuthenticationGuard / AuthorizationGuard. Still bare Nest /
+        // en-only elsewhere: auth.controller refresh (missing cookie),
+        // AuthService signup (email in use) + signup InternalServerError.
+        UNAUTHORIZED: {
+            ar: 'المصادقة مطلوبة أو غير صالحة.',
+            en: 'Authentication is required or invalid.',
+            es: 'Se requiere autenticación o es inválida.',
+            fr: "L'authentification est requise ou invalide.",
+        } satisfies LocalizedMessage,
+
+        FORBIDDEN: {
+            ar: 'الوصول إلى هذا المورد غير مسموح.',
+            en: 'Access to this resource is forbidden.',
+            es: 'El acceso a este recurso está prohibido.',
+            fr: "L'accès à cette ressource est interdit.",
+        } satisfies LocalizedMessage,
+    },
+
     DOCUMENT: {
         NOT_FOUND: 'The requested document does not exist.',
 

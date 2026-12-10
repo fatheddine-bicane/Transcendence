@@ -1,3 +1,5 @@
+import { UserType } from '../../users/enums/user-type.enum.js';
+
 export const Permission = {
     USERS_READ: 'users:read',
     USERS_INVITE: 'users:invite',
@@ -101,4 +103,11 @@ export const SYSTEM_ROLE_DESCRIPTIONS: Record<SystemRoleName, string> = {
     [SystemRole.STAFF]: 'Read-only internal access',
     [SystemRole.COUNSELOR]: 'Counselor domain access',
     [SystemRole.PATIENT]: 'Patient domain access',
+};
+
+/** Default system role assigned on self-serve signup per portal type. */
+export const DEFAULT_ROLE_BY_USER_TYPE: Record<UserType, SystemRoleName> = {
+    [UserType.INTERNAL]: SystemRole.STAFF,
+    [UserType.COUNSELOR]: SystemRole.COUNSELOR,
+    [UserType.PATIENT]: SystemRole.PATIENT,
 };

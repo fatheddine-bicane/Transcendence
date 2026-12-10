@@ -1,5 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { DEFAULT_ROLE_BY_USER_TYPE } from '../auth/constants/permissions.js';
+import { UserType } from '../users/enums/user-type.enum.js';
 import type { UserRole } from './roles.types.js';
 
 @Injectable()
@@ -8,9 +11,12 @@ export class RolesService {
 
     constructor(private readonly prisma: PrismaService) {}
 
-    async getUserRole(userId: number): Promise<UserRole> {
+    async getUserRole(
+        userId: number,
+        client: Prisma.TransactionClient | PrismaService = this.prisma,
+    ): Promise<UserRole> {
         try {
-            const assignment = await this.prisma.user_roles.findUnique({
+            const assignment = await client.user_roles.findUnique({
                 where: { user_id: userId },
                 select: {
                     role_id: true,
@@ -60,6 +66,38 @@ export class RolesService {
             this.logger.error(
                 { err: error, roleId },
                 'Failed to load user ids for role from DB',
+            );
+            throw error;
+        }
+    }
+
+    async assignDefaultRole(
+        userId: number,
+        userType: UserType,
+        client: Prisma.TransactionClient | PrismaService = this.prisma,
+    ): Promise<void> {
+        const roleName = DEFAULT_ROLE_BY_USER_TYPE[userType];
+
+        try {
+            const role = await client.roles.findUnique({
+                where: { name: roleName },
+                select: { id: true },
+            });
+
+            if (!role) {
+                throw new Error(`Default role not found: ${roleName}`);
+            }
+
+            await client.user_roles.create({
+                data: {
+                    user_id: userId,
+                    role_id: role.id,
+                },
+            });
+        } catch (error) {
+            this.logger.error(
+                { err: error, userId, userType, roleName },
+                'Failed to assign default role',
             );
             throw error;
         }

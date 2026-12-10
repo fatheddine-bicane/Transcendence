@@ -4,13 +4,10 @@ import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, gender } from '../src/generated/prisma/client.js';
 import {
-	ALL_PERMISSION_KEYS,
-	PERMISSION_DESCRIPTIONS,
-	SYSTEM_ROLE_DESCRIPTIONS,
-	SYSTEM_ROLE_PERMISSIONS,
 	SystemRole,
 	type SystemRoleName,
 } from '../src/auth/constants/permissions.js';
+import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
 
 const SEED_PASSWORD = 'Password123!';
 
@@ -94,62 +91,6 @@ const pool = new Pool({
 	min: Number(process.env.MIN_POOL_CONNECTIONS) || 2,
 });
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
-
-async function seedPermissions() {
-	for (const key of ALL_PERMISSION_KEYS) {
-		await prisma.permissions.upsert({
-			where: { key },
-			update: { description: PERMISSION_DESCRIPTIONS[key] },
-			create: {
-				key,
-				description: PERMISSION_DESCRIPTIONS[key],
-			},
-		});
-	}
-}
-
-async function seedRoles() {
-	const permissions = await prisma.permissions.findMany({
-		select: { id: true, key: true },
-	});
-	const permissionIdByKey = new Map(
-		permissions.map((permission) => [permission.key, permission.id]),
-	);
-
-	for (const [roleName, permissionKeys] of Object.entries(
-		SYSTEM_ROLE_PERMISSIONS,
-	) as Array<[SystemRoleName, string[]]>) {
-		const role = await prisma.roles.upsert({
-			where: { name: roleName },
-			update: {
-				description: SYSTEM_ROLE_DESCRIPTIONS[roleName],
-				is_system: true,
-			},
-			create: {
-				name: roleName,
-				description: SYSTEM_ROLE_DESCRIPTIONS[roleName],
-				is_system: true,
-			},
-		});
-
-		await prisma.role_permissions.deleteMany({
-			where: { role_id: role.id },
-		});
-
-		await prisma.role_permissions.createMany({
-			data: permissionKeys.map((key) => {
-				const permissionId = permissionIdByKey.get(key);
-				if (!permissionId) {
-					throw new Error(`Missing permission key in DB: ${key}`);
-				}
-				return {
-					role_id: role.id,
-					permission_id: permissionId,
-				};
-			}),
-		});
-	}
-}
 
 async function assignUserRole(userId: number, roleName: SystemRoleName) {
 	const role = await prisma.roles.findUnique({
@@ -362,8 +303,7 @@ async function seedMatchingFixtures(hashedPassword: string) {
 async function main() {
 	const hashedPassword = await hash(SEED_PASSWORD);
 
-	await seedPermissions();
-	await seedRoles();
+	await seedSystemRoles(prisma);
 	await seedUsersWithRoles(hashedPassword);
 	const patientUser = await seedMatchingFixtures(hashedPassword);
 
