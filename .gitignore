@@ -1,0 +1,13 @@
+# Local Kubernetes artifacts
+.k3d/
+# Local TLS leftovers
+infra/k8s/certs/*.crt
+infra/k8s/certs/*.pem
+infra/k8s/certs/*.key
+*.crt
+*.key
+
+# Local K8s build outputs
+/.tmp/
+/bin/
+tools/composer/bin/

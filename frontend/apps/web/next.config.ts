@@ -5,6 +5,8 @@ import { env } from '@/lib/env';
 const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
+    output: 'standalone',
+    serverExternalPackages: ['pino', 'pino-pretty'],
     /* config options here */
     cacheComponents: true,
     partialPrefetching: true,

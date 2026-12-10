@@ -15,8 +15,14 @@ async function bootstrap() {
 
     app.useLogger(app.get(Logger));
 
+    const origin =
+        process.env.CORS_ORIGINS ??
+        'http://localhost:3001,http://localhost:3002';
     app.enableCors({
-        origin: ['http://localhost:3001', 'http://localhost:3002'],
+        origin: origin
+            .split(',')
+            .map((o) => o.trim())
+            .filter(Boolean),
         methods: ['GET', 'POST', 'UPDATE', 'DELETE'],
         credentials: true,
     });

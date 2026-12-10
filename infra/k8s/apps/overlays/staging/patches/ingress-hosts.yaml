@@ -1,0 +1,42 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nafs-apps-https
+spec:
+  tls:
+    - hosts:
+        - app.staging.nafscare.casa
+        - internal.staging.nafscare.casa
+        - api.staging.nafscare.casa
+      secretName: nafs-ingress-tls
+  rules:
+    - host: app.staging.nafscare.casa
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web
+                port:
+                  number: 3001
+    - host: internal.staging.nafscare.casa
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: internal
+                port:
+                  number: 3002
+    - host: api.staging.nafscare.casa
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 3000

@@ -1,0 +1,18 @@
+# syntax=docker/dockerfile:1
+# Dedicated image for `prisma migrate deploy` — not used to run the API.
+
+FROM node:26-bookworm-slim
+WORKDIR /app
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY prisma ./prisma
+COPY prisma7.config.ts ./
+
+USER node
+CMD ["npx", "prisma", "migrate", "deploy", "--config", "prisma7.config.ts"]

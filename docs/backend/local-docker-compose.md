@@ -47,7 +47,7 @@ This starts:
 | Service  | URL / port              | Purpose              |
 | -------- | ----------------------- | -------------------- |
 | `db`     | `localhost:5432`        | PostgreSQL 18        |
-| `adminer`| http://localhost:8080   | DB UI (optional)     |
+| `adminer`| http://localhost:8081   | DB UI (optional)     |
 
 Check that Postgres is up:
 
