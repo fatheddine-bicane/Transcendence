@@ -21,6 +21,7 @@ enum counselors_approved_status {
     PENDING
     APPROVED
     REJECTED
+    RESUBMIT
 }
 
 model refresh_tokens {

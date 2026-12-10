@@ -9,6 +9,7 @@ import { PUBLIC_ROUTE_KEY } from '../decorators/auth.decorator.js';
 import type { Request } from 'express';
 import { JwtService } from '@nestjs/jwt';
 import { RequestUserObject } from '../dto/auth.dto.js';
+import type { UserType } from '../enums/user-type.enum.js';
 
 @Injectable()
 export class AuthenticationGuard implements CanActivate {
@@ -39,12 +40,18 @@ export class AuthenticationGuard implements CanActivate {
         }
 
         try {
-            this.jwtService.verify(accessToken);
+            const payload = this.jwtService.verify<{
+                sub: string;
+                user_type: UserType;
+            }>(accessToken);
+            const userId = Number(payload.sub);
+            if (!Number.isInteger(userId)) {
+                throw new UnauthorizedException();
+            }
             //insert minimal user object into the request
-            const token = this.jwtService.decode(accessToken);
             request['user'] = {
-                id: token.subject,
-                userType: token.user_type,
+                id: userId,
+                userType: payload.user_type,
             };
             return true;
         } catch (error) {

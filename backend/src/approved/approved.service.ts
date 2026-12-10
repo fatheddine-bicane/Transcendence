@@ -2,6 +2,7 @@ import {
     Injectable,
     NotFoundException,
     ConflictException,
+    ForbiddenException,
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -18,7 +19,7 @@ const COUNSELOR_USER_SELECT = {
 } as const;
 
 @Injectable()
-export class UsersService {
+export class ApprovedService {
     constructor(private readonly prisma: PrismaService) {}
 
     async getPendingCounselors() {
@@ -44,7 +45,10 @@ export class UsersService {
         feedback: string,
     ) {
         const result = await this.prisma.counselors.updateMany({
-            where: { id: counselorId, status: counselors_approved_status.PENDING },
+            where: {
+                id: counselorId,
+                status: counselors_approved_status.PENDING,
+            },
             data: { status, feedback: feedback.trim() },
         });
 
@@ -61,6 +65,41 @@ export class UsersService {
             counselorId,
             status,
             feedback: feedback.trim(),
+        };
+    }
+
+    async resubmitCounselor(userId: number) {
+        const result = await this.prisma.counselors.updateMany({
+            where: {
+                user_id: userId,
+                status: counselors_approved_status.RESUBMIT,
+            },
+            data: {
+                status: counselors_approved_status.PENDING,
+                feedback: null,
+            },
+        });
+
+        if (result.count === 0) {
+            const counselor = await this.prisma.counselors.findUnique({
+                where: { user_id: userId },
+            });
+            if (!counselor) {
+                throw new NotFoundException('Counselor not found');
+            }
+            if (counselor.status === counselors_approved_status.REJECTED) {
+                throw new ForbiddenException(
+                    'Rejected counselors are permanently suspended and cannot resubmit',
+                );
+            }
+            throw new ConflictException(
+                'Counselor is not awaiting resubmission',
+            );
+        }
+
+        return {
+            message: 'Counselor resubmitted successfully',
+            status: counselors_approved_status.PENDING,
         };
     }
 }
