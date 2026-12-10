@@ -114,24 +114,40 @@ describe('Roles (e2e)', () => {
         );
         await promoteToAdmin(userId);
 
-        const res = await request(app.getHttpServer())
+        const flat = await request(app.getHttpServer())
             .get('/api/v1/permissions')
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(HttpStatus.OK);
 
-        expect(res.body.permissions.length).toBeGreaterThanOrEqual(1);
-        expect(res.body.permissions[0]).toEqual(
+        expect(flat.body.permissions.length).toBeGreaterThanOrEqual(1);
+        expect(flat.body.permissions[0]).toEqual(
             expect.objectContaining({
                 id: expect.any(Number),
                 key: expect.any(String),
                 description: expect.any(String),
             }),
         );
-        expect(res.body.permissions.map((p: { key: string }) => p.key)).toEqual(
+        expect(
+            flat.body.permissions.map((p: { key: string }) => p.key),
+        ).toEqual(
             expect.arrayContaining([
                 Permission.ROLES_READ,
                 Permission.USERS_READ,
             ]),
+        );
+
+        const grouped = await request(app.getHttpServer())
+            .get('/api/v1/permissions/groups')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.OK);
+
+        expect(grouped.body.groups.length).toBeGreaterThanOrEqual(1);
+        expect(grouped.body.groups[0]).toEqual(
+            expect.objectContaining({
+                id: expect.any(String),
+                label: expect.any(String),
+                permissions: expect.any(Array),
+            }),
         );
     });
 

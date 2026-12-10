@@ -75,6 +75,19 @@ export const SYSTEM_ROLE_PERMISSIONS: Record<SystemRoleName, PermissionKey[]> =
         ],
     };
 
+/**
+ * Domain prefix → UI section label (insertion order = catalog section order).
+ * When adding a new feature domain, register its permission-group label here.
+ */
+export const PERMISSION_GROUP_LABELS = {
+    users: 'Users',
+    roles: 'Roles',
+    counselors: 'Counselors',
+    slots: 'Slots',
+    appointments: 'Appointments',
+    documents: 'Documents',
+} as const;
+
 export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
     [Permission.USERS_READ]: 'List and view all users',
     [Permission.USERS_INVITE]: 'Invite internal users',

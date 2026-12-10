@@ -18,4 +18,11 @@ export class PermissionsController {
         const permissions = await this.permissionsService.listPermissions();
         return { permissions };
     }
+
+    @Get('groups')
+    @RequiredPermissions(Permission.ROLES_READ)
+    async listPermissionGroups() {
+        const groups = await this.permissionsService.listPermissionGroups();
+        return { groups };
+    }
 }
