@@ -17,12 +17,13 @@ import { UserType } from '../users/enums/user-type.enum.js';
 import { SignUpValidationPipe } from './pipes/user-signup.pipe.js';
 import { Public, RequiredUserTypes } from './decorators/auth.decorator.js';
 import type { Response } from 'express';
+import { StrictValidationPipe } from '../common/pipes/strict-validation.pipe.js';
 
 @RequiredUserTypes()
 @Public()
 @Controller('auth')
 export class AuthController {
-    constructor(private readonly authService: AuthService) {}
+    constructor(private readonly authService: AuthService) { }
 
     @Post('sign-in')
     @HttpCode(HttpStatus.OK)
@@ -82,5 +83,20 @@ export class AuthController {
         this.authService.setRefreshTokenCookie(res, refreshToken);
 
         return { accessToken };
+    }
+
+    @Post('logout')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async logout(
+        @Body(StrictValidationPipe) _body: EmptyBodyDto,
+        @Res({ passthrough: true }) res: Response,
+        @Cookies('refreshToken') cookieRefreshToken?: string,
+    ): Promise<void> {
+        if (!cookieRefreshToken) {
+            throw new UnauthorizedException();
+        }
+
+        await this.authService.logout(cookieRefreshToken);
+        this.authService.clearRefreshTokenCookie(res);
     }
 }
