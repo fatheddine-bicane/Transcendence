@@ -19,6 +19,7 @@ import { createLoggerParams } from './common/logger/logger.config.js';
 import { DocuemntsModule } from './docuemnts/docuemnts.module.js';
 import { S3Module } from './s3/s3.module.js';
 import { ConfigModule } from '@nestjs/config';
+import { HealthController } from './health/health.controller.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
