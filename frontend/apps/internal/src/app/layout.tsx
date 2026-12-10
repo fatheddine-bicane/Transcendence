@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
 import { cn } from '@repo/ui/lib/utils';
 import '@repo/ui/styles.css';
-import { REQUEST_ID_HEADER, resolveRequestId } from '@repo/logger/schema';
+import { REQUEST_ID_HEADER } from '@repo/logger/schema';
 import { RequestIdProvider } from '@/lib/client-logger';
 import { TRPCReactProvider } from '@/trpc/client';
 
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 // `headers()` blocks prerendering under Cache Components, so it lives
 // in this async component inside a Suspense boundary in the layout.
 async function RequestIdProviderWithHeaders({ children }: { children: ReactNode }) {
-    const requestId = resolveRequestId((await headers()).get(REQUEST_ID_HEADER) ?? undefined);
+    const requestId = (await headers()).get(REQUEST_ID_HEADER) ?? '';
 
     return <RequestIdProvider requestId={requestId}>{children}</RequestIdProvider>;
 }
