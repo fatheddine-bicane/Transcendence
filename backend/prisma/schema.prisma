@@ -50,6 +50,49 @@ model users {
 
     // one on one with the Patient table
     patients patients?
+
+    // one role per user
+    user_roles user_roles?
+}
+
+model permissions {
+    id          Int      @id @default(autoincrement())
+    key         String   @unique @db.VarChar(100)
+    description String?  @db.VarChar(255)
+    created_at  DateTime @default(now())
+
+    role_permissions role_permissions[]
+}
+
+model roles {
+    id          Int      @id @default(autoincrement())
+    name        String   @unique @db.VarChar(100)
+    description String?  @db.VarChar(255)
+    is_system   Boolean  @default(false)
+    created_at  DateTime @default(now())
+    updated_at  DateTime @updatedAt
+
+    role_permissions role_permissions[]
+    user_roles       user_roles[]
+}
+
+model role_permissions {
+    role_id       Int
+    permission_id Int
+
+    roles       roles       @relation(fields: [role_id], references: [id], onDelete: Cascade)
+    permissions permissions @relation(fields: [permission_id], references: [id], onDelete: Cascade)
+
+    @@id([role_id, permission_id])
+}
+
+model user_roles {
+    user_id    Int      @id
+    role_id    Int
+    created_at DateTime @default(now())
+
+    users users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+    roles roles @relation(fields: [role_id], references: [id], onDelete: Restrict)
 }
 
 model profiles {

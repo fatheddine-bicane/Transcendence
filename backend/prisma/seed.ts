@@ -3,63 +3,88 @@ import { hash } from 'argon2';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, gender } from '../src/generated/prisma/client.js';
+import {
+	ALL_PERMISSION_KEYS,
+	PERMISSION_DESCRIPTIONS,
+	SYSTEM_ROLE_DESCRIPTIONS,
+	SYSTEM_ROLE_PERMISSIONS,
+	SystemRole,
+	type SystemRoleName,
+} from '../src/auth/constants/permissions.js';
 
 const SEED_PASSWORD = 'Password123!';
 
-const seedUsers = [
+type SeedUser = {
+	email: string;
+	first_name: string;
+	last_name: string;
+	relation: 'internals' | 'counselors' | 'patients';
+	role: SystemRoleName;
+};
+
+const seedUsers: SeedUser[] = [
 	{
 		email: 'internal1@example.com',
 		first_name: 'Alice',
 		last_name: 'Admin',
-		relation: 'internals' as const,
+		relation: 'internals',
+		role: SystemRole.ADMIN,
 	},
 	{
 		email: 'internal2@example.com',
 		first_name: 'Bob',
 		last_name: 'Ops',
-		relation: 'internals' as const,
+		relation: 'internals',
+		role: SystemRole.MODERATOR,
 	},
 	{
 		email: 'internal3@example.com',
 		first_name: 'Carol',
 		last_name: 'Support',
-		relation: 'internals' as const,
+		relation: 'internals',
+		role: SystemRole.STAFF,
 	},
 	{
 		email: 'counselor1@example.com',
 		first_name: 'Diana',
 		last_name: 'Guide',
-		relation: 'counselors' as const,
+		relation: 'counselors',
+		role: SystemRole.COUNSELOR,
 	},
 	{
 		email: 'counselor2@example.com',
 		first_name: 'Ethan',
 		last_name: 'Mentor',
-		relation: 'counselors' as const,
+		relation: 'counselors',
+		role: SystemRole.COUNSELOR,
 	},
 	{
 		email: 'counselor3@example.com',
 		first_name: 'Fiona',
 		last_name: 'Coach',
-		relation: 'counselors' as const,
+		relation: 'counselors',
+		role: SystemRole.COUNSELOR,
 	},
 	{
 		email: 'patient1@example.com',
 		first_name: 'Grace',
 		last_name: 'Client',
-		relation: 'patients' as const,
+		relation: 'patients',
+		role: SystemRole.PATIENT,
 	},
 	{
 		email: 'patient2@example.com',
 		first_name: 'Henry',
 		last_name: 'Member',
-		relation: 'patients' as const,
+		relation: 'patients',
+		role: SystemRole.PATIENT,
 	},
 	{
 		email: 'patient3@example.com',
 		first_name: 'Ivy',
 		last_name: 'Visitor',
-		relation: 'patients' as const,
+		relation: 'patients',
+		role: SystemRole.PATIENT,
 	},
 ];
 
@@ -70,12 +95,84 @@ const pool = new Pool({
 });
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
-async function main() {
-	const hashedPassword = await hash(SEED_PASSWORD);
+async function seedPermissions() {
+	for (const key of ALL_PERMISSION_KEYS) {
+		await prisma.permissions.upsert({
+			where: { key },
+			update: { description: PERMISSION_DESCRIPTIONS[key] },
+			create: {
+				key,
+				description: PERMISSION_DESCRIPTIONS[key],
+			},
+		});
+	}
+}
 
-	// 1. Seed Base Users (with login credentials & empty profile)
+async function seedRoles() {
+	const permissions = await prisma.permissions.findMany({
+		select: { id: true, key: true },
+	});
+	const permissionIdByKey = new Map(
+		permissions.map((permission) => [permission.key, permission.id]),
+	);
+
+	for (const [roleName, permissionKeys] of Object.entries(
+		SYSTEM_ROLE_PERMISSIONS,
+	) as Array<[SystemRoleName, string[]]>) {
+		const role = await prisma.roles.upsert({
+			where: { name: roleName },
+			update: {
+				description: SYSTEM_ROLE_DESCRIPTIONS[roleName],
+				is_system: true,
+			},
+			create: {
+				name: roleName,
+				description: SYSTEM_ROLE_DESCRIPTIONS[roleName],
+				is_system: true,
+			},
+		});
+
+		await prisma.role_permissions.deleteMany({
+			where: { role_id: role.id },
+		});
+
+		await prisma.role_permissions.createMany({
+			data: permissionKeys.map((key) => {
+				const permissionId = permissionIdByKey.get(key);
+				if (!permissionId) {
+					throw new Error(`Missing permission key in DB: ${key}`);
+				}
+				return {
+					role_id: role.id,
+					permission_id: permissionId,
+				};
+			}),
+		});
+	}
+}
+
+async function assignUserRole(userId: number, roleName: SystemRoleName) {
+	const role = await prisma.roles.findUnique({
+		where: { name: roleName },
+		select: { id: true },
+	});
+	if (!role) {
+		throw new Error(`Missing system role: ${roleName}`);
+	}
+
+	await prisma.user_roles.upsert({
+		where: { user_id: userId },
+		update: { role_id: role.id },
+		create: {
+			user_id: userId,
+			role_id: role.id,
+		},
+	});
+}
+
+async function seedUsersWithRoles(hashedPassword: string) {
 	for (const user of seedUsers) {
-		await prisma.users.upsert({
+		const dbUser = await prisma.users.upsert({
 			where: { email: user.email },
 			update: {},
 			create: {
@@ -87,10 +184,14 @@ async function main() {
 				profile: { create: {} },
 				[user.relation]: { create: {} },
 			},
+			select: { id: true },
 		});
-	}
 
-	// 2. Create Lookup Data (Specialties & Languages)
+		await assignUserRole(dbUser.id, user.role);
+	}
+}
+
+async function seedMatchingFixtures(hashedPassword: string) {
 	const [anxiety, ptsd, depression] = await Promise.all([
 		prisma.specialties.upsert({
 			where: { name: 'Anxiety' },
@@ -127,7 +228,6 @@ async function main() {
 		}),
 	]);
 
-	// 3. Create Test Patient for Matching (languages live on user.profile)
 	const patientUser = await prisma.users.upsert({
 		where: { email: 'patient.test@example.com' },
 		update: {},
@@ -162,8 +262,8 @@ async function main() {
 		},
 		include: { patients: true },
 	});
+	await assignUserRole(patientUser.id, SystemRole.PATIENT);
 
-	// 4. Create 5 Test Counselors for Matching
 	const mockCounselors = [
 		{
 			email: 'sara@example.com',
@@ -223,7 +323,7 @@ async function main() {
 	];
 
 	for (const c of mockCounselors) {
-		await prisma.users.upsert({
+		const counselorUser = await prisma.users.upsert({
 			where: { email: c.email },
 			update: {},
 			create: {
@@ -251,11 +351,24 @@ async function main() {
 					},
 				},
 			},
+			select: { id: true },
 		});
+		await assignUserRole(counselorUser.id, SystemRole.COUNSELOR);
 	}
 
+	return patientUser;
+}
+
+async function main() {
+	const hashedPassword = await hash(SEED_PASSWORD);
+
+	await seedPermissions();
+	await seedRoles();
+	await seedUsersWithRoles(hashedPassword);
+	const patientUser = await seedMatchingFixtures(hashedPassword);
+
 	console.log(
-		`Seed complete! Seeded ${seedUsers.length} base users (password: ${SEED_PASSWORD}) + matching test profiles (Test Patient ID: ${patientUser.patients?.id}).`,
+		`Seed complete! Seeded permissions, system roles, ${seedUsers.length} base users (password: ${SEED_PASSWORD}) + matching test profiles (Test Patient ID: ${patientUser.patients?.id}).`,
 	);
 }
 
