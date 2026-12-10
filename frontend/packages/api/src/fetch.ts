@@ -85,7 +85,24 @@ async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promise<ApiRe
             };
         }
 
-        const data = (await response.json()) as T;
+        if (response.status === 204) {
+            return {
+                data: undefined as T,
+                error: null,
+                meta: { headers: response.headers },
+            };
+        }
+
+        const text = await response.text();
+        if (!text) {
+            return {
+                data: undefined as T,
+                error: null,
+                meta: { headers: response.headers },
+            };
+        }
+
+        const data = JSON.parse(text) as T;
         return {
             data,
             error: null,

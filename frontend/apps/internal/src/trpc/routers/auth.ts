@@ -7,14 +7,24 @@ import {
     ApiUnauthorizedError,
     isInternalAccessToken,
 } from '@/lib/api/auth';
+import { authMe } from '@/lib/api/auth/me';
 import { clearAuthCookies, setAccessTokenCookie, setAuthCookies } from '@repo/api/auth/cookies';
 import { signInSchema } from '@/validation/sign-in';
 import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/init';
+import { mapApiError } from '@/trpc/map-api-error';
 
 const INVALID_CREDENTIALS = 'Invalid email or password.';
 const GENERIC_ERROR = 'Something went wrong. Please try again.';
 
 export const authRouter = createTRPCRouter({
+    me: authenticatedProcedure.query(async ({ ctx }) => {
+        const { data, error } = await authMe(ctx.accessToken);
+        if (error) {
+            mapApiError(error);
+        }
+        return data;
+    }),
+
     signIn: baseProcedure.input(signInSchema).mutation(async ({ ctx, input }) => {
         const { data, error } = await authSignIn(input.email, input.password);
 
