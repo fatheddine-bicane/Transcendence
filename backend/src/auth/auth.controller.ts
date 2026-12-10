@@ -23,7 +23,7 @@ import { StrictValidationPipe } from '../common/pipes/strict-validation.pipe.js'
 @Public()
 @Controller('auth')
 export class AuthController {
-    constructor(private readonly authService: AuthService) { }
+    constructor(private readonly authService: AuthService) {}
 
     @Post('sign-in')
     @HttpCode(HttpStatus.OK)
