@@ -16,7 +16,7 @@ import {
 } from '../dto/auth.dto.js';
 import { ERROR_MESSAGES } from '../../common/constants/error-messages.js';
 import { markLogged } from '../../common/logger/logger.config.js';
-import { RolesCacheService } from '../roles-cache/roles-cache.service.js';
+import { RolesService } from '../../roles/roles.service.js';
 
 const DEFAULT_LANGUAGE: SupportedLanguage = 'en';
 
@@ -27,7 +27,7 @@ export class AuthenticationGuard implements CanActivate {
     constructor(
         private readonly reflector: Reflector,
         private readonly jwtService: JwtService,
-        private readonly rolesCache: RolesCacheService,
+        private readonly roles: RolesService,
     ) {}
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -75,7 +75,7 @@ export class AuthenticationGuard implements CanActivate {
             );
         }
 
-        const userRole = await this.rolesCache.getUserRole(userId);
+        const userRole = await this.roles.getUserRole(userId);
         request['user'] = {
             id: userId,
             userType,

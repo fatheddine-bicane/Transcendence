@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { RolesService } from '../../roles/roles.service.js';
 import type { UserRole } from '../../roles/roles.types.js';
 import { RedisService } from '../../redis/redis.service.js';
 import {
@@ -11,30 +10,22 @@ import {
 export class RolesCacheService {
     private readonly logger = new Logger(RolesCacheService.name);
 
-    constructor(
-        private readonly roles: RolesService,
-        private readonly redis: RedisService,
-    ) {}
+    constructor(private readonly redis: RedisService) {}
 
-    async getUserRole(userId: number): Promise<UserRole> {
-        const cacheKey = rolesCacheUserKey(userId);
-
+    async getUserRole(userId: number): Promise<UserRole | null> {
         try {
-            const cached = await this.redis.getJson<UserRole>(cacheKey);
-            if (cached) {
-                return cached;
-            }
-        } catch (error) {
-            this.logger.warn(
-                { err: error, userId },
-                'Roles cache get failed; falling back to DB',
+            return await this.redis.getJson<UserRole>(
+                rolesCacheUserKey(userId),
             );
+        } catch (error) {
+            this.logger.warn({ err: error, userId }, 'Roles cache get failed');
+            return null;
         }
+    }
 
-        const userRole = await this.roles.getUserRole(userId);
-
+    async setUserRole(userId: number, userRole: UserRole): Promise<void> {
         try {
-            await this.redis.setJson(cacheKey, userRole);
+            await this.redis.setJson(rolesCacheUserKey(userId), userRole);
             if (userRole.roleId != null) {
                 await this.redis.sadd(
                     rolesCacheRoleUsersKey(userRole.roleId),
@@ -42,13 +33,8 @@ export class RolesCacheService {
                 );
             }
         } catch (error) {
-            this.logger.warn(
-                { err: error, userId },
-                'Roles cache set failed; continuing with DB result',
-            );
+            this.logger.warn({ err: error, userId }, 'Roles cache set failed');
         }
-
-        return userRole;
     }
 
     async invalidateUser(userId: number, previousRoleId?: number | null) {
@@ -68,36 +54,32 @@ export class RolesCacheService {
         }
     }
 
-    async invalidateRole(roleId: number) {
-        const roleUsersKey = rolesCacheRoleUsersKey(roleId);
-        let userIds: number[] | undefined;
-        let userKeys: string[] | undefined;
-
+    /** Returns cached reverse-index members, or `null` if Redis fails. */
+    async listCachedRoleUserIds(roleId: number): Promise<number[] | null> {
         try {
-            const roleMembers = await this.redis.smembers(roleUsersKey);
-            if (roleMembers.length > 0) {
-                userIds = roleMembers.map(Number);
-            } else {
-                userIds = await this.roles.listUserIdsByRole(roleId);
-            }
+            const members = await this.redis.smembers(
+                rolesCacheRoleUsersKey(roleId),
+            );
+            return members.map(Number);
+        } catch (error) {
+            this.logger.warn(
+                { err: error, roleId },
+                'Roles cache role members read failed',
+            );
+            return null;
+        }
+    }
 
-            userKeys = userIds.map(rolesCacheUserKey);
+    async invalidateRole(roleId: number, userIds: number[]) {
+        const roleUsersKey = rolesCacheRoleUsersKey(roleId);
+        const userKeys = userIds.map(rolesCacheUserKey);
+        try {
             await this.redis.del(...userKeys, roleUsersKey);
         } catch (error) {
             this.logger.warn(
                 { err: error, roleId },
                 'Roles cache invalidate role failed',
             );
-            try {
-                userIds ??= await this.roles.listUserIdsByRole(roleId);
-                userKeys ??= userIds.map(rolesCacheUserKey);
-                await this.redis.del(...userKeys, roleUsersKey);
-            } catch (fallbackError) {
-                this.logger.warn(
-                    { err: fallbackError, roleId },
-                    'Roles cache role invalidation DB fallback failed',
-                );
-            }
         }
     }
 }

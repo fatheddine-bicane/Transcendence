@@ -1,0 +1,66 @@
+import {
+    Body,
+    Controller,
+    Delete,
+    Get,
+    HttpCode,
+    HttpStatus,
+    Param,
+    ParseIntPipe,
+    Patch,
+    Post,
+} from '@nestjs/common';
+import {
+    RequiredPermissions,
+    RequiredUserTypes,
+} from '../auth/decorators/auth.decorator.js';
+import { Permission } from '../auth/constants/permissions.js';
+import { UserType } from '../users/enums/user-type.enum.js';
+import { StrictValidationPipe } from '../common/pipes/strict-validation.pipe.js';
+import { CreateRoleDto } from './dto/create-role.dto.js';
+import { UpdateRoleDto } from './dto/update-role.dto.js';
+import { RolesService } from './roles.service.js';
+
+@RequiredUserTypes(UserType.INTERNAL)
+@Controller('roles')
+export class RolesController {
+    constructor(private readonly rolesService: RolesService) {}
+
+    @Get()
+    @RequiredPermissions(Permission.ROLES_READ)
+    async listRoles() {
+        const roles = await this.rolesService.listRoles();
+        return { roles };
+    }
+
+    @Get(':id')
+    @RequiredPermissions(Permission.ROLES_READ)
+    async getRole(@Param('id', ParseIntPipe) id: number) {
+        const role = await this.rolesService.getRole(id);
+        return { role };
+    }
+
+    @Post()
+    @RequiredPermissions(Permission.ROLES_CREATE)
+    async createRole(@Body(StrictValidationPipe) body: CreateRoleDto) {
+        const role = await this.rolesService.createRole(body);
+        return { role };
+    }
+
+    @Patch(':id')
+    @RequiredPermissions(Permission.ROLES_UPDATE)
+    async updateRole(
+        @Param('id', ParseIntPipe) id: number,
+        @Body(StrictValidationPipe) body: UpdateRoleDto,
+    ) {
+        const role = await this.rolesService.updateRole(id, body);
+        return { role };
+    }
+
+    @Delete(':id')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    @RequiredPermissions(Permission.ROLES_DELETE)
+    async deleteRole(@Param('id', ParseIntPipe) id: number) {
+        await this.rolesService.deleteRole(id);
+    }
+}

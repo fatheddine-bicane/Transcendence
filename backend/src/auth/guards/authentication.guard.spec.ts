@@ -3,9 +3,9 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ERROR_MESSAGES } from '../../common/constants/error-messages.js';
+import { RolesService } from '../../roles/roles.service.js';
 import { PUBLIC_ROUTE_KEY } from '../decorators/auth.decorator.js';
 import { UserType } from '../enums/user-type.enum.js';
-import { RolesCacheService } from '../roles-cache/roles-cache.service.js';
 import { AuthenticationGuard } from './authentication.guard.js';
 
 function createExecutionContext(
@@ -36,7 +36,7 @@ describe('AuthenticationGuard', () => {
     let guard: AuthenticationGuard;
     let reflector: Reflector;
     let jwtService: JwtService;
-    let rolesCache: RolesCacheService;
+    let roles: RolesService;
 
     beforeEach(() => {
         reflector = {
@@ -45,14 +45,14 @@ describe('AuthenticationGuard', () => {
         jwtService = {
             verify: vi.fn(),
         } as unknown as JwtService;
-        rolesCache = {
+        roles = {
             getUserRole: vi.fn().mockResolvedValue({
                 role: 'patient',
                 roleId: 5,
                 permissions: ['slots:read'],
             }),
-        } as unknown as RolesCacheService;
-        guard = new AuthenticationGuard(reflector, jwtService, rolesCache);
+        } as unknown as RolesService;
+        guard = new AuthenticationGuard(reflector, jwtService, roles);
     });
 
     it('allows public routes without a token', async () => {
@@ -71,7 +71,7 @@ describe('AuthenticationGuard', () => {
             [expect.anything(), expect.anything()],
         );
         expect(jwtService.verify).not.toHaveBeenCalled();
-        expect(rolesCache.getUserRole).not.toHaveBeenCalled();
+        expect(roles.getUserRole).not.toHaveBeenCalled();
         expect(request.user).toBeUndefined();
     });
 
@@ -122,7 +122,7 @@ describe('AuthenticationGuard', () => {
             guard.canActivate(createExecutionContext(request)),
         ).resolves.toBe(true);
         expect(jwtService.verify).toHaveBeenCalledWith('valid-token');
-        expect(rolesCache.getUserRole).toHaveBeenCalledWith(42);
+        expect(roles.getUserRole).toHaveBeenCalledWith(42);
         expect(request.user).toEqual({
             id: 42,
             userType: UserType.PATIENT,
@@ -147,7 +147,7 @@ describe('AuthenticationGuard', () => {
                 }),
             ),
         );
-        expect(rolesCache.getUserRole).not.toHaveBeenCalled();
+        expect(roles.getUserRole).not.toHaveBeenCalled();
     });
 
     it('rejects invalid or expired tokens', async () => {
@@ -163,7 +163,7 @@ describe('AuthenticationGuard', () => {
                 }),
             ),
         );
-        expect(rolesCache.getUserRole).not.toHaveBeenCalled();
+        expect(roles.getUserRole).not.toHaveBeenCalled();
     });
 
     it.each(['ar', 'en', 'es', 'fr'] as const)(

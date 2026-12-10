@@ -1,0 +1,261 @@
+import { HttpStatus, INestApplication } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtModule } from '@nestjs/jwt';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { AuthModule } from '../src/auth/auth.module.js';
+import { Permission, SystemRole } from '../src/auth/constants/permissions.js';
+import { AuthenticationGuard } from '../src/auth/guards/authentication.guard.js';
+import { AuthorizationGuard } from '../src/auth/guards/authorization.guard.js';
+import { PrismaModule } from '../src/prisma/prisma.module.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import { RedisModule } from '../src/redis/redis.module.js';
+import { RolesModule } from '../src/roles/roles.module.js';
+import { RolesService } from '../src/roles/roles.service.js';
+import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
+import { UserType } from '../src/users/enums/user-type.enum.js';
+
+describe('Roles (e2e)', () => {
+    let app: INestApplication;
+    let prisma: PrismaService;
+    let rolesService: RolesService;
+
+    async function signUp(
+        userType: UserType,
+        email: string,
+    ): Promise<{ accessToken: string; userId: number }> {
+        const res = await request(app.getHttpServer())
+            .post(`/auth/sign-up/${userType}`)
+            .send({
+                type: userType,
+                firstName: 'Role',
+                lastName: 'Tester',
+                email,
+                password: 'TestPassword@2026',
+            })
+            .expect(HttpStatus.CREATED);
+
+        const user = await prisma.users.findUniqueOrThrow({
+            where: { email },
+            select: { id: true },
+        });
+
+        return {
+            accessToken: res.body.accessToken as string,
+            userId: user.id,
+        };
+    }
+
+    async function promoteToAdmin(userId: number) {
+        const admin = await prisma.roles.findUniqueOrThrow({
+            where: { name: SystemRole.ADMIN },
+            select: { id: true },
+        });
+        const previous = await prisma.user_roles.findUnique({
+            where: { user_id: userId },
+            select: { role_id: true },
+        });
+        await prisma.user_roles.update({
+            where: { user_id: userId },
+            data: { role_id: admin.id },
+        });
+        await rolesService.onUserRoleChanged(userId, previous?.role_id);
+    }
+
+    beforeAll(async () => {
+        const moduleRef = await Test.createTestingModule({
+            imports: [
+                ConfigModule.forRoot({ isGlobal: true }),
+                PrismaModule,
+                RedisModule,
+                AuthModule,
+                RolesModule,
+                JwtModule.register({
+                    global: true,
+                    secret: process.env.JWT_SECRET_KEY || 'secret-key-test',
+                    signOptions: { expiresIn: '15m' },
+                }),
+            ],
+            providers: [
+                { provide: APP_GUARD, useClass: AuthenticationGuard },
+                { provide: APP_GUARD, useClass: AuthorizationGuard },
+            ],
+        }).compile();
+
+        prisma = moduleRef.get(PrismaService);
+        rolesService = moduleRef.get(RolesService);
+        await seedSystemRoles(prisma);
+        app = moduleRef.createNestApplication();
+        await app.init();
+    });
+
+    afterAll(async () => {
+        await app.close();
+    });
+
+    beforeEach(async () => {
+        await prisma.user_roles.deleteMany({});
+        await prisma.role_permissions.deleteMany({
+            where: { roles: { is_system: false } },
+        });
+        await prisma.roles.deleteMany({ where: { is_system: false } });
+        await prisma.users.deleteMany({});
+        await prisma.refresh_tokens.deleteMany({});
+        await seedSystemRoles(prisma);
+    });
+
+    it('lists roles for an admin', async () => {
+        const { accessToken, userId } = await signUp(
+            UserType.INTERNAL,
+            'roles-admin-list@test.com',
+        );
+        await promoteToAdmin(userId);
+
+        const res = await request(app.getHttpServer())
+            .get('/roles')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.OK);
+
+        expect(res.body.roles.length).toBeGreaterThanOrEqual(5);
+        expect(res.body.roles[0]).toEqual(
+            expect.objectContaining({
+                id: expect.any(Number),
+                name: expect.any(String),
+                isSystem: expect.any(Boolean),
+                permissions: expect.any(Array),
+                userCount: expect.any(Number),
+                createdAt: expect.any(String),
+                updatedAt: expect.any(String),
+            }),
+        );
+    });
+
+    it('forbids listing roles without roles:read', async () => {
+        const { accessToken } = await signUp(
+            UserType.PATIENT,
+            'roles-patient-list@test.com',
+        );
+
+        await request(app.getHttpServer())
+            .get('/roles')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.FORBIDDEN);
+    });
+
+    it('creates, updates, and deletes a custom role', async () => {
+        const { accessToken, userId } = await signUp(
+            UserType.INTERNAL,
+            'roles-admin-crud@test.com',
+        );
+        await promoteToAdmin(userId);
+
+        const created = await request(app.getHttpServer())
+            .post('/roles')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .send({
+                name: 'custom-ops',
+                description: 'Custom ops role',
+                permissionKeys: [Permission.USERS_READ, Permission.ROLES_READ],
+            })
+            .expect(HttpStatus.CREATED);
+
+        expect(created.body.role).toEqual(
+            expect.objectContaining({
+                name: 'custom-ops',
+                description: 'Custom ops role',
+                isSystem: false,
+                permissions: expect.arrayContaining([
+                    Permission.USERS_READ,
+                    Permission.ROLES_READ,
+                ]),
+                userCount: 0,
+                createdAt: expect.any(String),
+                updatedAt: expect.any(String),
+            }),
+        );
+
+        const roleId = created.body.role.id as number;
+
+        const updated = await request(app.getHttpServer())
+            .patch(`/roles/${roleId}`)
+            .set('Authorization', `Bearer ${accessToken}`)
+            .send({
+                name: 'custom-ops-v2',
+                permissionKeys: [Permission.USERS_READ],
+            })
+            .expect(HttpStatus.OK);
+
+        expect(updated.body.role.name).toBe('custom-ops-v2');
+        expect(updated.body.role.permissions).toEqual([Permission.USERS_READ]);
+
+        await request(app.getHttpServer())
+            .delete(`/roles/${roleId}`)
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.NO_CONTENT);
+
+        await request(app.getHttpServer())
+            .get(`/roles/${roleId}`)
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.NOT_FOUND);
+    });
+
+    it('blocks mutating or deleting system roles', async () => {
+        const { accessToken, userId } = await signUp(
+            UserType.INTERNAL,
+            'roles-admin-system@test.com',
+        );
+        await promoteToAdmin(userId);
+
+        const adminRole = await prisma.roles.findUniqueOrThrow({
+            where: { name: SystemRole.ADMIN },
+            select: { id: true },
+        });
+
+        await request(app.getHttpServer())
+            .patch(`/roles/${adminRole.id}`)
+            .set('Authorization', `Bearer ${accessToken}`)
+            .send({ description: 'nope' })
+            .expect(HttpStatus.FORBIDDEN);
+
+        await request(app.getHttpServer())
+            .delete(`/roles/${adminRole.id}`)
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.FORBIDDEN);
+    });
+
+    it('blocks deleting a role that still has users', async () => {
+        const { accessToken, userId } = await signUp(
+            UserType.INTERNAL,
+            'roles-admin-inuse@test.com',
+        );
+        await promoteToAdmin(userId);
+
+        const created = await request(app.getHttpServer())
+            .post('/roles')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .send({
+                name: 'assigned-role',
+                permissionKeys: [Permission.ROLES_READ],
+            })
+            .expect(HttpStatus.CREATED);
+
+        const roleId = created.body.role.id as number;
+        const previous = await prisma.user_roles.findUnique({
+            where: { user_id: userId },
+            select: { role_id: true },
+        });
+        await prisma.user_roles.update({
+            where: { user_id: userId },
+            data: { role_id: roleId },
+        });
+        // Keep cached admin permissions so delete is still authorized; only
+        // the role's user_count / assignment check should fail.
+        expect(previous?.role_id).toBeDefined();
+
+        await request(app.getHttpServer())
+            .delete(`/roles/${roleId}`)
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.CONFLICT);
+    });
+});

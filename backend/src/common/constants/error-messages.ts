@@ -133,6 +133,43 @@ export const ERROR_MESSAGES = {
         } satisfies LocalizedMessage,
     },
 
+    ROLE: {
+        NOT_FOUND: {
+            ar: 'الدور المطلوب غير موجود.',
+            en: 'The requested role does not exist.',
+            es: 'El rol solicitado no existe.',
+            fr: "Le rôle demandé n'existe pas.",
+        } satisfies LocalizedMessage,
+
+        SYSTEM_IMMUTABLE: {
+            ar: 'لا يمكن تعديل أدوار النظام أو حذفها عبر واجهة البرمجة.',
+            en: 'System roles cannot be modified or deleted via the API.',
+            es: 'Los roles del sistema no se pueden modificar ni eliminar a través de la API.',
+            fr: "Les rôles système ne peuvent pas être modifiés ou supprimés via l'API.",
+        } satisfies LocalizedMessage,
+
+        IN_USE: {
+            ar: 'لا يمكن حذف الدور لأنه معيّن لمستخدم واحد أو أكثر.',
+            en: 'Cannot delete a role that is assigned to one or more users.',
+            es: 'No se puede eliminar un rol asignado a uno o más usuarios.',
+            fr: 'Impossible de supprimer un rôle assigné à un ou plusieurs utilisateurs.',
+        } satisfies LocalizedMessage,
+
+        NAME_TAKEN: {
+            ar: 'اسم الدور مستخدم بالفعل.',
+            en: 'A role with this name already exists.',
+            es: 'Ya existe un rol con este nombre.',
+            fr: 'Un rôle avec ce nom existe déjà.',
+        } satisfies LocalizedMessage,
+
+        PERMISSIONS_INVALID: {
+            ar: 'واحد أو أكثر من الأذونات غير موجود.',
+            en: 'One or more permissions were not found.',
+            es: 'Uno o más permisos no se encontraron.',
+            fr: 'Une ou plusieurs autorisations sont introuvables.',
+        } satisfies LocalizedMessage,
+    },
+
     DOCUMENT: {
         NOT_FOUND: 'The requested document does not exist.',
 
