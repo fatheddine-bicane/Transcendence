@@ -13,7 +13,6 @@ import { CreatePatientDto } from '../users/dto/patient-user.dto.js';
 import { CreateInternalDto } from '../users/dto/internal-user.dto.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import { refresh_token_status } from '../generated/prisma/enums.js';
-import { JWTPair } from './dto/auth.dto.js';
 import { markLogged } from '../common/logger/logger.config.js';
 import { JWTPair, RefreshTokenPayload } from './dto/auth.dto.js';
 import { UUID } from 'node:crypto';
