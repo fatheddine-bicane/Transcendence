@@ -14,3 +14,11 @@ export type RoleDto = {
     createdAt: Date;
     updatedAt: Date;
 };
+
+export type ListRolesResult = {
+    roles: RoleDto[];
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+};

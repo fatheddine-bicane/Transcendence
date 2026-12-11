@@ -13,9 +13,11 @@ import { DEFAULT_ROLE_BY_USER_TYPE } from '../auth/constants/permissions.js';
 import { RolesCacheService } from '../auth/roles-cache/roles-cache.service.js';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 import { UserType } from '../users/enums/user-type.enum.js';
+import { resolvePagination } from '../common/pagination/resolve-pagination.js';
 import type { CreateRoleDto } from './dto/create-role.dto.js';
+import type { ListRolesQueryDto } from './dto/list-roles-query.dto.js';
 import type { UpdateRoleDto } from './dto/update-role.dto.js';
-import type { RoleDto, UserRole } from './roles.types.js';
+import type { ListRolesResult, RoleDto, UserRole } from './roles.types.js';
 
 const roleListSelect = {
     id: true,
@@ -162,12 +164,28 @@ export class RolesService {
         }
     }
 
-    async listRoles(): Promise<RoleDto[]> {
+    async listRoles(query: ListRolesQueryDto = {}): Promise<ListRolesResult> {
+        const total = await this.prisma.roles.count();
+        const pagination = resolvePagination({
+            page: query.page,
+            pageSize: query.pageSize,
+            total,
+        });
+
         const rows = await this.prisma.roles.findMany({
             select: roleListSelect,
             orderBy: { name: 'asc' },
+            skip: pagination.skip,
+            take: pagination.take,
         });
-        return rows.map(this.toRoleDto);
+
+        return {
+            roles: rows.map(this.toRoleDto),
+            page: pagination.page,
+            pageSize: pagination.pageSize,
+            totalPages: pagination.totalPages,
+            total,
+        };
     }
 
     async getRole(roleId: number): Promise<RoleDto> {

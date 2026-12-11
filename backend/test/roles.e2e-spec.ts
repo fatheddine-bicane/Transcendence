@@ -164,6 +164,15 @@ describe('Roles (e2e)', () => {
             .expect(HttpStatus.OK);
 
         expect(res.body.roles.length).toBeGreaterThanOrEqual(5);
+        expect(res.body).toEqual(
+            expect.objectContaining({
+                page: 1,
+                pageSize: 20,
+                total: expect.any(Number),
+                totalPages: expect.any(Number),
+            }),
+        );
+        expect(res.body.total).toBeGreaterThanOrEqual(res.body.roles.length);
         expect(res.body.roles[0]).toEqual(
             expect.objectContaining({
                 id: expect.any(Number),
@@ -175,6 +184,34 @@ describe('Roles (e2e)', () => {
                 updatedAt: expect.any(String),
             }),
         );
+    });
+
+    it('paginates roles with page and pageSize', async () => {
+        const { accessToken, userId } = await signUp(
+            UserType.INTERNAL,
+            'roles-admin-list-page@test.com',
+        );
+        await promoteToAdmin(userId);
+
+        const page1 = await request(app.getHttpServer())
+            .get('/api/v1/roles')
+            .query({ page: 1, pageSize: 2 })
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.OK);
+
+        expect(page1.body.roles).toHaveLength(2);
+        expect(page1.body.page).toBe(1);
+        expect(page1.body.pageSize).toBe(2);
+        expect(page1.body.totalPages).toBeGreaterThanOrEqual(2);
+
+        const page2 = await request(app.getHttpServer())
+            .get('/api/v1/roles')
+            .query({ page: 2, pageSize: 2 })
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.OK);
+
+        expect(page2.body.page).toBe(2);
+        expect(page2.body.roles[0]?.id).not.toBe(page1.body.roles[0]?.id);
     });
 
     it('forbids listing roles without roles:read', async () => {

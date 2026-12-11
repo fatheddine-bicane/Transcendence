@@ -9,6 +9,8 @@ import {
     ParseIntPipe,
     Patch,
     Post,
+    Query,
+    ValidationPipe,
 } from '@nestjs/common';
 import {
     RequiredPermissions,
@@ -18,6 +20,7 @@ import { Permission } from '../auth/constants/permissions.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import { StrictValidationPipe } from '../common/pipes/strict-validation.pipe.js';
 import { CreateRoleDto } from './dto/create-role.dto.js';
+import { ListRolesQueryDto } from './dto/list-roles-query.dto.js';
 import { UpdateRoleDto } from './dto/update-role.dto.js';
 import { RolesService } from './roles.service.js';
 
@@ -28,9 +31,17 @@ export class RolesController {
 
     @Get()
     @RequiredPermissions(Permission.ROLES_READ)
-    async listRoles() {
-        const roles = await this.rolesService.listRoles();
-        return { roles };
+    async listRoles(
+        @Query(
+            new ValidationPipe({
+                whitelist: true,
+                forbidNonWhitelisted: true,
+                transform: true,
+            }),
+        )
+        query: ListRolesQueryDto,
+    ) {
+        return this.rolesService.listRoles(query);
     }
 
     @Get(':id')
