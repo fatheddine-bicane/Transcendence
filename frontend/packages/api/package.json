@@ -16,6 +16,7 @@
     "prettier": "@repo/prettier-config",
     "dependencies": {
         "@repo/constants": "*",
+        "@repo/logger": "*",
         "jose": "^6.2.18",
         "server-only": "^0.0.1",
         "zod": "^4.6.7"

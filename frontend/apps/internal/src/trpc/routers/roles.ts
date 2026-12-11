@@ -1,11 +1,5 @@
 import { z } from 'zod';
-import {
-    createRole,
-    deleteRole,
-    getRole,
-    listRoles,
-    updateRole,
-} from '@/lib/api/roles';
+import { createRole, deleteRole, getRole, listRoles, updateRole } from '@/lib/api/roles';
 import { paginationInputSchema } from '@/validation/pagination';
 import { createRoleSchema, updateRoleSchema } from '@/validation/role';
 import { authenticatedProcedure, createTRPCRouter } from '@/trpc/init';
@@ -39,11 +33,7 @@ export const rolesRouter = createTRPCRouter({
     }),
 
     update: authenticatedProcedure
-        .input(
-            z
-                .object({ id: z.number().int().positive() })
-                .and(updateRoleSchema),
-        )
+        .input(z.object({ id: z.number().int().positive() }).and(updateRoleSchema))
         .mutation(async ({ ctx, input }) => {
             const { id, ...body } = input;
             const { data, error } = await updateRole(ctx.accessToken, id, body);
