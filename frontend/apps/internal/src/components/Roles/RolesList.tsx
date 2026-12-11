@@ -12,17 +12,22 @@ import {
     CardTitle,
 } from '@repo/ui/components/ui/card';
 import { DeleteRoleButton } from '@/components/Roles/DeleteRoleButton';
+import { Pagination } from '@/components/Pagination';
 import { formatDate } from '@/lib/format-date';
 import { hasPermission, Permission } from '@/lib/permissions';
 import { routes } from '@/lib/routes';
 import { useTRPC } from '@/trpc/client';
 import type { RoleListItem } from '@/validation/role';
 
-function RolesList() {
+type Props = {
+    page: number;
+};
+
+function RolesList({ page }: Props) {
     const trpc = useTRPC();
 
     const { data: me } = useSuspenseQuery(trpc.auth.me.queryOptions());
-    const { data: rolesData } = useSuspenseQuery(trpc.roles.list.queryOptions());
+    const { data: rolesData } = useSuspenseQuery(trpc.roles.list.queryOptions({ page }));
 
     const canUpdate = hasPermission(me.permissions, Permission.ROLES_UPDATE);
     const canDelete = hasPermission(me.permissions, Permission.ROLES_DELETE);
@@ -36,6 +41,14 @@ function RolesList() {
                     </li>
                 ))}
             </ul>
+
+            <Pagination
+                page={rolesData.page}
+                totalPages={rolesData.totalPages}
+                total={rolesData.total}
+                itemLabel="roles"
+                hrefForPage={routes.rolesPage}
+            />
         </div>
     );
 }

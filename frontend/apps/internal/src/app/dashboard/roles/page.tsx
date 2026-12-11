@@ -6,8 +6,9 @@ import { RolesList } from '@/components/Roles/RolesList';
 import { hasPermission, Permission } from '@/lib/permissions';
 import { routes } from '@/lib/routes';
 import { getQueryClient, HydrateClient, trpc } from '@/trpc/server';
+import { paginationInputSchema } from '@/validation/pagination';
 
-async function RolesPage() {
+async function RolesPage(props: PageProps<'/dashboard/roles'>) {
     const queryClient = getQueryClient();
     const me = await queryClient.query(trpc.auth.me.queryOptions());
     const canRead = hasPermission(me.permissions, Permission.ROLES_READ);
@@ -17,7 +18,10 @@ async function RolesPage() {
         redirect(routes.dashboard);
     }
 
-    await queryClient.query(trpc.roles.list.queryOptions());
+    const searchParams = await props.searchParams;
+    const { page } = paginationInputSchema.parse(searchParams);
+
+    await queryClient.query(trpc.roles.list.queryOptions({ page }));
 
     return (
         <HydrateClient>
@@ -39,7 +43,7 @@ async function RolesPage() {
                     )}
                 </div>
 
-                <RolesList />
+                <RolesList page={page} />
             </main>
         </HydrateClient>
     );
