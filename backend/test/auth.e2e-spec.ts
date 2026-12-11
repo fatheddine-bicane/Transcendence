@@ -78,6 +78,7 @@ describe('Auth', () => {
         expect(cookies).toBeDefined();
         expect(cookies[0]).toContain('refreshToken=');
         expect(cookies[0]).toContain('HttpOnly');
+        expect(cookies[0]).toContain('Path=/auth');
 
         expect(response.body).toEqual({
             accessToken: expect.any(String),
@@ -117,6 +118,7 @@ describe('Auth', () => {
         expect(cookies).toBeDefined();
         expect(cookies[0]).toContain('refreshToken=');
         expect(cookies[0]).toContain('HttpOnly');
+        expect(cookies[0]).toContain('Path=/auth');
 
         expect(response.body).toEqual({
             accessToken: expect.any(String),
@@ -217,10 +219,92 @@ describe('Auth', () => {
         expect(cookies).toBeDefined();
         expect(cookies[0]).toContain('refreshToken=');
         expect(cookies[0]).toContain('HttpOnly');
+        expect(cookies[0]).toContain('Path=/auth');
 
         expect(response.body).toEqual({
             accessToken: expect.any(String),
         });
+    });
+    // -------------------------------------------------------
+
+    // TEST: /auth/logout
+    // -------------------------------------------------------
+    it('should revoke the refresh token family, clear the cookie, and block subsequent refreshes on logout', async () => {
+        const email = 'logout-email@service.com';
+        const plainPassword = 'Testing@2026';
+        const hashedPassword = await hash(plainPassword);
+
+        await prisma.users.create({
+            data: {
+                first_name: 'testFirstName',
+                last_name: 'testLastName',
+                email,
+                hashed_password: hashedPassword,
+                patients: { create: {} },
+            },
+        });
+
+        const signInRes = await request(authController.getHttpServer())
+            .post('/auth/sign-in')
+            .send({ email, password: plainPassword })
+            .expect(HttpStatus.OK);
+
+        const signInCookies = signInRes.headers[
+            'set-cookie'
+        ] as unknown as string[];
+        expect(signInCookies[0]).toContain('Path=/auth');
+        const initialRefreshToken = signInCookies
+            .find((cookie) => cookie.startsWith('refreshToken='))
+            ?.split(';')[0]
+            .split('=')[1];
+
+        // Rotate once so the family contains multiple records (USED + ACTIVE)
+        const refreshRes = await request(authController.getHttpServer())
+            .post('/auth/refresh')
+            .set('Cookie', `refreshToken=${initialRefreshToken}`)
+            .expect(HttpStatus.OK);
+
+        const refreshedCookies = refreshRes.headers[
+            'set-cookie'
+        ] as unknown as string[];
+        const latestRefreshToken = refreshedCookies
+            .find((cookie) => cookie.startsWith('refreshToken='))
+            ?.split(';')[0]
+            .split('=')[1];
+
+        // Logout with the latest refresh token
+        const logoutRes = await request(authController.getHttpServer())
+            .post('/auth/logout')
+            .set('Cookie', `refreshToken=${latestRefreshToken}`)
+            .expect(HttpStatus.NO_CONTENT);
+
+        const clearedCookies = logoutRes.headers[
+            'set-cookie'
+        ] as unknown as string[];
+        expect(clearedCookies).toBeDefined();
+        expect(clearedCookies[0]).toContain('refreshToken=;');
+        expect(clearedCookies[0]).toContain('Path=/auth');
+
+        const familyTokens = await prisma.refresh_tokens.findMany();
+        expect(familyTokens).toHaveLength(2);
+        expect(familyTokens.every((t) => t.status === 'REVOKED')).toBe(true);
+
+        // Subsequent refresh with the revoked token fails with 401
+        await request(authController.getHttpServer())
+            .post('/auth/refresh')
+            .set('Cookie', `refreshToken=${latestRefreshToken}`)
+            .expect(HttpStatus.UNAUTHORIZED);
+    });
+
+    it('should reject logout when refreshToken cookie is missing or body is non-empty', async () => {
+        await request(authController.getHttpServer())
+            .post('/auth/logout')
+            .expect(HttpStatus.UNAUTHORIZED);
+
+        await request(authController.getHttpServer())
+            .post('/auth/logout')
+            .send({ unexpected: true })
+            .expect(HttpStatus.BAD_REQUEST);
     });
     // -------------------------------------------------------
 });
