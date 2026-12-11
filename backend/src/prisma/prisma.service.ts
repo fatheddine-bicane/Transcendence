@@ -1,7 +1,11 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+    Injectable,
+    Logger,
+    OnModuleDestroy,
+    OnModuleInit,
+} from '@nestjs/common';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { PrismaPg } from '@prisma/adapter-pg';
-import 'dotenv/config';
 import { Pool } from 'pg';
 
 @Injectable()
@@ -24,7 +28,10 @@ export class PrismaService
             await this.$connect();
             await this.$queryRaw`SELECT 1`;
         } catch (error) {
-            console.log(error);
+            new Logger(PrismaService.name).error(
+                { err: error },
+                'Database connection failed',
+            );
             process.exit(1);
         }
     }

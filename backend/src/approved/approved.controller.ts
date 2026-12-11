@@ -11,7 +11,7 @@ import {
 
 import { ApprovedService } from './approved.service.js';
 import { ReviewCounselorDto } from './dto/review-counselor.dto.js';
-import { Public, RequiredUserTypes } from '../auth/decorators/auth.decorator.js';
+import { RequiredUserTypes } from '../auth/decorators/auth.decorator.js';
 import type { RequestUserObject } from '../auth/dto/auth.dto.js';
 import { UserType } from '../auth/enums/user-type.enum.js';
 

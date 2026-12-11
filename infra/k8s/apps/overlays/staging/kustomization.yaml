@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: nafs-apps
+resources:
+  - ../../base
+images:
+  - name: nafs-backend
+    newName: ghcr.io/fatheddine-bicane/nafs-backend
+    newTag: staging
+  - name: nafs-backend-migrate
+    newName: ghcr.io/fatheddine-bicane/nafs-backend-migrate
+    newTag: staging
+  - name: nafs-web
+    newName: ghcr.io/fatheddine-bicane/nafs-web
+    newTag: staging
+  - name: nafs-internal
+    newName: ghcr.io/fatheddine-bicane/nafs-internal
+    newTag: staging
+patches:
+  - path: patches/ingress-hosts.yaml
+  - path: patches/migrate-pull-policy.yaml

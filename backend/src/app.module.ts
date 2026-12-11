@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -10,6 +10,19 @@ import { AuthorizationGuard } from './auth/guards/authorization.guard.js';
 import { ScheduleModule } from '@nestjs/schedule';
 import { RefreshTokenSchedule } from './auth/tasks/refresh-tokens.schedule.js';
 import { ApprovedModule } from './approved/approved.module.js';
+import { CounselorsModule } from './counselors/counselors.module.js';
+import { MatchingModule } from './matching/matching.module.js';
+import { AppointmentsModule } from './appointments/appointments.module.js';
+import { SlotsModule } from './slots/slots.module.js';
+import { CleanCanceledSchedule } from './common/tasks/clean-canceled.schedule.js';
+import { GlobalExceptionFilterModule } from './global-exception-filter/global-exception-filter.module.js';
+import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
+import { LoggerModule } from 'nestjs-pino';
+import { createLoggerParams } from './common/logger/logger.config.js';
+import { DocuemntsModule } from './docuemnts/docuemnts.module.js';
+import { S3Module } from './s3/s3.module.js';
+import { ConfigModule } from '@nestjs/config';
+import { HealthController } from './health/health.controller.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -22,6 +35,14 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         //     appSecret: 'YOUR_APP_SECRET',
         //     serviceId: 'backend',
         // }),
+
+        // global exception catcher
+        GlobalExceptionFilterModule,
+
+        // create logger params for pino
+        LoggerModule.forRoot(createLoggerParams()),
+        // INFO: module to access envirement variables safely
+        ConfigModule.forRoot({ isGlobal: true }),
 
         // INFO: imported as global for the guard usage to avoid imports in every module that uses the guard
         JwtModule.register({
@@ -37,12 +58,24 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         AuthModule,
         UsersModule,
         ApprovedModule,
+        CounselorsModule,
+        MatchingModule,
+        AppointmentsModule,
+        SlotsModule,
+        DocuemntsModule,
+        S3Module,
     ],
+    controllers: [HealthController],
     providers: [
         { provide: APP_GUARD, useClass: AuthenticationGuard },
         { provide: APP_GUARD, useClass: AuthorizationGuard },
 
         RefreshTokenSchedule,
+        CleanCanceledSchedule,
     ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+    configure(consumer: MiddlewareConsumer): void {
+        consumer.apply(RequestIdMiddleware).forRoutes('*');
+    }
+}

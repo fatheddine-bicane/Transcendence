@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: internal
+  labels:
+    app.kubernetes.io/name: internal
+    app.kubernetes.io/part-of: nafs
+    app.kubernetes.io/component: frontend
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3002
+      targetPort: 3002
+  selector:
+    app.kubernetes.io/name: internal
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: internal
+  labels:
+    app.kubernetes.io/name: internal
+    app.kubernetes.io/part-of: nafs
+    app.kubernetes.io/component: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: internal
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: internal
+        app.kubernetes.io/part-of: nafs
+        app.kubernetes.io/component: frontend
+    spec:
+      containers:
+        - name: internal
+          image: nafs-internal
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3002
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: HOSTNAME
+              value: "0.0.0.0"
+            - name: PORT
+              value: "3002"
+            - name: APP_NAME
+              value: internal
+            - name: SERVICE_NAME
+              value: internal
+            - name: LOG_LEVEL
+              value: info
+            - name: API_URL
+              value: http://backend.nafs-apps.svc.cluster.local:3000
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

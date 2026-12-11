@@ -14,8 +14,29 @@ services:
   adminer:
     image: adminer
     restart: always
-    ports: [8080:8080]
+    ports: [8081:8080]
+
+  s3:
+    image: chrislusf/seaweedfs:4.57
+    command:
+      - mini
+      - -dir=/data
+      - -s3.allowedOrigins=${CORS_ORIGINS:-http://localhost:3001,http://localhost:3002}
+    environment:
+      S3_BUCKET: ${AWS_BUCKET_NAME:-transcendence-documents}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-transcendence-local}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-transcendence-local-secret}
+    ports:
+      - '127.0.0.1:8333:8333'
+    volumes:
+      - s3_volume:/data
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:8333/readyz]
+      interval: 2s
+      timeout: 2s
+      retries: 30
 
 
 volumes:
   db_volume:
+  s3_volume:
