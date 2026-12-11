@@ -25,6 +25,17 @@ export type PermissionKey = (typeof Permission)[keyof typeof Permission];
 
 export const ALL_PERMISSION_KEYS: PermissionKey[] = Object.values(Permission);
 
+/** Reserved for the admin system role; cannot be granted to custom roles. */
+export const ADMIN_ONLY_PERMISSION_KEYS: PermissionKey[] = [
+    Permission.ROLES_CREATE,
+    Permission.ROLES_UPDATE,
+    Permission.ROLES_DELETE,
+];
+
+export function isAdminOnlyPermissionKey(key: string): boolean {
+    return ADMIN_ONLY_PERMISSION_KEYS.includes(key as PermissionKey);
+}
+
 export const SystemRole = {
     ADMIN: 'admin',
     MODERATOR: 'moderator',

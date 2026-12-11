@@ -5,7 +5,11 @@ import { JwtModule } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AuthModule } from '../src/auth/auth.module.js';
-import { Permission, SystemRole } from '../src/auth/constants/permissions.js';
+import {
+    ADMIN_ONLY_PERMISSION_KEYS,
+    Permission,
+    SystemRole,
+} from '../src/auth/constants/permissions.js';
 import { AuthenticationGuard } from '../src/auth/guards/authentication.guard.js';
 import { AuthorizationGuard } from '../src/auth/guards/authorization.guard.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
@@ -127,12 +131,14 @@ describe('Roles (e2e)', () => {
                 description: expect.any(String),
             }),
         );
-        expect(
-            flat.body.permissions.map((p: { key: string }) => p.key),
-        ).toEqual(
+        const flatKeys = flat.body.permissions.map(
+            (p: { key: string }) => p.key,
+        );
+        expect(flatKeys).toEqual(
             expect.arrayContaining([
                 Permission.ROLES_READ,
                 Permission.USERS_READ,
+                ...ADMIN_ONLY_PERMISSION_KEYS,
             ]),
         );
 
@@ -149,6 +155,13 @@ describe('Roles (e2e)', () => {
                 permissions: expect.any(Array),
             }),
         );
+        const groupedKeys = grouped.body.groups.flatMap(
+            (group: { permissions: { key: string }[] }) =>
+                group.permissions.map((p) => p.key),
+        );
+        for (const key of ADMIN_ONLY_PERMISSION_KEYS) {
+            expect(groupedKeys).toContain(key);
+        }
     });
 
     it('lists roles for an admin', async () => {
@@ -281,6 +294,46 @@ describe('Roles (e2e)', () => {
             .get(`/api/v1/roles/${roleId}`)
             .set('Authorization', `Bearer ${accessToken}`)
             .expect(HttpStatus.NOT_FOUND);
+    });
+
+    it('rejects granting admin-only role management permissions', async () => {
+        const { accessToken, userId } = await signUp(
+            UserType.INTERNAL,
+            'roles-admin-only-perms@test.com',
+        );
+        await promoteToAdmin(userId);
+
+        await request(app.getHttpServer())
+            .post('/api/v1/roles')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .send({
+                name: 'almost-admin',
+                permissionKeys: [
+                    Permission.USERS_READ,
+                    Permission.ROLES_CREATE,
+                ],
+            })
+            .expect(HttpStatus.FORBIDDEN);
+
+        const created = await request(app.getHttpServer())
+            .post('/api/v1/roles')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .send({
+                name: 'scoped-ops',
+                permissionKeys: [Permission.USERS_READ],
+            })
+            .expect(HttpStatus.CREATED);
+
+        await request(app.getHttpServer())
+            .patch(`/api/v1/roles/${created.body.role.id}`)
+            .set('Authorization', `Bearer ${accessToken}`)
+            .send({
+                permissionKeys: [
+                    Permission.USERS_READ,
+                    Permission.ROLES_UPDATE,
+                ],
+            })
+            .expect(HttpStatus.FORBIDDEN);
     });
 
     it('blocks mutating or deleting system roles', async () => {

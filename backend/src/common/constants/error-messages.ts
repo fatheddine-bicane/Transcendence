@@ -168,6 +168,13 @@ export const ERROR_MESSAGES = {
             es: 'Uno o más permisos no se encontraron.',
             fr: 'Une ou plusieurs autorisations sont introuvables.',
         } satisfies LocalizedMessage,
+
+        PERMISSIONS_ADMIN_ONLY: {
+            ar: 'أذونات إدارة الأدوار (إنشاء/تحديث/حذف) مخصصة لدور المسؤول فقط.',
+            en: 'Role management permissions (create/update/delete) are reserved for the admin role.',
+            es: 'Los permisos de gestión de roles (crear/actualizar/eliminar) están reservados para el rol de administrador.',
+            fr: 'Les autorisations de gestion des rôles (créer/mettre à jour/supprimer) sont réservées au rôle administrateur.',
+        } satisfies LocalizedMessage,
     },
 
     DOCUMENT: {

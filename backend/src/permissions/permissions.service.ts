@@ -1,7 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PERMISSION_GROUP_LABELS } from '../auth/constants/permissions.js';
+import {
+    ADMIN_ONLY_PERMISSION_KEYS,
+    PERMISSION_GROUP_LABELS,
+} from '../auth/constants/permissions.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { PermissionDto, PermissionGroupDto } from './permissions.types.js';
+
+export type ListPermissionsOptions = {
+    /** Include permissions reserved for the admin system role. */
+    includeAdminOnly?: boolean;
+};
 
 @Injectable()
 export class PermissionsService {
@@ -9,11 +18,20 @@ export class PermissionsService {
 
     constructor(private readonly prisma: PrismaService) {}
 
-    async listPermissions(): Promise<PermissionDto[]> {
+    async listPermissions(
+        options: ListPermissionsOptions = {},
+    ): Promise<PermissionDto[]> {
+        const where: Prisma.permissionsWhereInput = {};
+        if (!options.includeAdminOnly) {
+            where.key = { notIn: ADMIN_ONLY_PERMISSION_KEYS };
+        }
+
         const rows = await this.prisma.permissions.findMany({
+            where,
             select: { id: true, key: true, description: true },
             orderBy: { key: 'asc' },
         });
+
         return rows.map((row) => ({
             id: row.id,
             key: row.key,
@@ -21,8 +39,10 @@ export class PermissionsService {
         }));
     }
 
-    async listPermissionGroups(): Promise<PermissionGroupDto[]> {
-        const permissions = await this.listPermissions();
+    async listPermissionGroups(
+        options: ListPermissionsOptions = {},
+    ): Promise<PermissionGroupDto[]> {
+        const permissions = await this.listPermissions(options);
 
         const byGroup = new Map<string, PermissionDto[]>();
         for (const permission of permissions) {

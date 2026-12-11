@@ -9,7 +9,10 @@ import {
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { DEFAULT_ROLE_BY_USER_TYPE } from '../auth/constants/permissions.js';
+import {
+    DEFAULT_ROLE_BY_USER_TYPE,
+    isAdminOnlyPermissionKey,
+} from '../auth/constants/permissions.js';
 import { RolesCacheService } from '../auth/roles-cache/roles-cache.service.js';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 import { UserType } from '../users/enums/user-type.enum.js';
@@ -305,10 +308,20 @@ export class RolesService {
         return existing;
     }
 
+    private assertAssignablePermissionKeys(keys: string[]) {
+        if (keys.some(isAdminOnlyPermissionKey)) {
+            throw new ForbiddenException(
+                ERROR_MESSAGES.ROLE.PERMISSIONS_ADMIN_ONLY,
+            );
+        }
+    }
+
     private async permissionIdsFromKeys(keys: string[]) {
         if (keys.length === 0) {
             return [];
         }
+
+        this.assertAssignablePermissionKeys(keys);
 
         const rows = await this.prisma.permissions.findMany({
             where: { key: { in: keys } },
