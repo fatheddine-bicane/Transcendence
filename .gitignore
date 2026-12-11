@@ -15,5 +15,3 @@ tools/composer/bin/
 # Local Postman workspace files
 /.postman/
 /postman/
-
-/Makefile
