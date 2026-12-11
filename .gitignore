@@ -11,7 +11,3 @@ infra/k8s/certs/*.key
 /.tmp/
 /bin/
 tools/composer/bin/
-
-# Local Postman workspace files
-/.postman/
-/postman/
