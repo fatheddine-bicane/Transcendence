@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { apiFetchAuth } from '@repo/api/fetch';
+import { logger } from '@/lib/logger.server';
 
 const PERMISSIONS_BASE = '/api/v1/permissions';
 
@@ -16,10 +17,12 @@ export type PermissionGroupDto = {
     permissions: PermissionDto[];
 };
 
+const component = 'internal.permissions';
+
 async function listPermissions(accessToken: string) {
     return apiFetchAuth<{ permissions: PermissionDto[] }>(
         PERMISSIONS_BASE,
-        { method: 'GET' },
+        { method: 'GET', logger, caller: `${component}.list` },
         accessToken,
     );
 }
@@ -27,7 +30,7 @@ async function listPermissions(accessToken: string) {
 async function listPermissionGroups(accessToken: string) {
     return apiFetchAuth<{ groups: PermissionGroupDto[] }>(
         `${PERMISSIONS_BASE}/groups`,
-        { method: 'GET' },
+        { method: 'GET', logger, caller: `${component}.groups` },
         accessToken,
     );
 }

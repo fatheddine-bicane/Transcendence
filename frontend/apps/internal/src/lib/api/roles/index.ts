@@ -2,6 +2,7 @@ import 'server-only';
 
 import { apiFetchAuth } from '@repo/api/fetch';
 import { withQuery } from '@repo/api/query';
+import { logger } from '@/lib/logger.server';
 
 const ROLES_BASE = '/api/v1/roles';
 
@@ -41,10 +42,12 @@ export type ListRolesResult = {
     totalPages: number;
 };
 
+const component = 'internal.role';
+
 async function listRoles(accessToken: string, params: ListRolesParams = {}) {
     return apiFetchAuth<ListRolesResult>(
         withQuery(ROLES_BASE, params),
-        { method: 'GET' },
+        { method: 'GET', logger, caller: `${component}.list` },
         accessToken,
     );
 }
@@ -52,7 +55,7 @@ async function listRoles(accessToken: string, params: ListRolesParams = {}) {
 async function getRole(accessToken: string, roleId: number) {
     return apiFetchAuth<{ role: RoleDto }>(
         `${ROLES_BASE}/${roleId}`,
-        { method: 'GET' },
+        { method: 'GET', logger, caller: `${component}.get` },
         accessToken,
     );
 }
@@ -60,7 +63,7 @@ async function getRole(accessToken: string, roleId: number) {
 async function createRole(accessToken: string, input: CreateRoleInput) {
     return apiFetchAuth<{ role: RoleDto }>(
         ROLES_BASE,
-        { method: 'POST', body: input },
+        { method: 'POST', logger, caller: `${component}.create`, body: input },
         accessToken,
     );
 }
@@ -68,13 +71,17 @@ async function createRole(accessToken: string, input: CreateRoleInput) {
 async function updateRole(accessToken: string, roleId: number, input: UpdateRoleInput) {
     return apiFetchAuth<{ role: RoleDto }>(
         `${ROLES_BASE}/${roleId}`,
-        { method: 'PATCH', body: input },
+        { method: 'PATCH', logger, caller: `${component}.update`, body: input },
         accessToken,
     );
 }
 
 async function deleteRole(accessToken: string, roleId: number) {
-    return apiFetchAuth<undefined>(`${ROLES_BASE}/${roleId}`, { method: 'DELETE' }, accessToken);
+    return apiFetchAuth<undefined>(
+        `${ROLES_BASE}/${roleId}`,
+        { method: 'DELETE', logger, caller: `${component}.delete` },
+        accessToken,
+    );
 }
 
 export { listRoles, getRole, createRole, updateRole, deleteRole };

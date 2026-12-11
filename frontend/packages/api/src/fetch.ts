@@ -4,7 +4,7 @@ import { createLogger, type Logger } from '@repo/logger/server';
 import { getValidAccessToken } from './auth/session';
 import { env } from './env';
 
-const logger = createLogger('api');
+const defaultLogger = createLogger('api');
 
 type ApiResult<T> =
     | { data: T; error: null; meta: { headers: Headers } }
@@ -13,6 +13,8 @@ type ApiResult<T> =
 type ApiFetchInit = Omit<RequestInit, 'body' | 'headers'> & {
     headers?: HeadersInit;
     body?: BodyInit | Record<string, unknown> | null;
+    /** App logger (e.g. internal/web). Not sent to Nest. */
+    logger?: Logger;
     /** Label for structured logs (e.g. `roles.list`). Not sent to Nest. */
     caller?: string;
 };
@@ -62,7 +64,11 @@ function asNonEmptyString(value: unknown): string | null {
     return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
-async function readApiProblem(response: Response, log: Logger): Promise<ApiProblem> {
+async function readApiProblem(
+    response: Response,
+    log: Logger,
+    caller?: string,
+): Promise<ApiProblem> {
     const result: ApiProblem = { title: null, detail: null, errors: [] };
 
     try {
@@ -92,7 +98,7 @@ async function readApiProblem(response: Response, log: Logger): Promise<ApiProbl
 
         return result;
     } catch (error) {
-        log.warn({ err: error }, 'Failed to read API problem detail');
+        log.warn({ err: error, caller }, 'Failed to read API problem detail');
         return result;
     }
 }
@@ -121,8 +127,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promise<ApiResult<T>> {
-    const { body, headers: initHeaders, caller, ...rest } = init;
-    const log = caller ? logger.child({ caller }) : logger;
+    const { body, headers: initHeaders, caller, logger: initLogger, ...rest } = init;
+    const log = initLogger ?? defaultLogger;
 
     try {
         const url = `${env.API_URL}${path.startsWith('/') ? path : `/${path}`}`;
@@ -148,7 +154,7 @@ async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promise<ApiRe
         }
 
         if (!response.ok) {
-            const problem = await readApiProblem(response, log);
+            const problem = await readApiProblem(response, log, caller);
             return {
                 data: null,
                 error: new ApiRequestError(response.status, problem),
@@ -180,7 +186,7 @@ async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promise<ApiRe
             meta: { headers: response.headers },
         };
     } catch (error) {
-        log.warn({ err: error, path }, 'API fetch failed');
+        log.error({ err: error, path, caller }, 'API fetch failed');
         return {
             data: null,
             error: new Error(getErrorMessage(error) ?? 'Unknown error'),
