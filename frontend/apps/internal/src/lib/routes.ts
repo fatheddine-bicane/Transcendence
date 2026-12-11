@@ -1,3 +1,5 @@
+import { LayoutDashboard, Shield } from 'lucide-react';
+
 const routes = {
     dashboard: '/dashboard',
     roles: '/dashboard/roles',
@@ -5,4 +7,9 @@ const routes = {
     role: (id: number | string) => `/dashboard/roles/${id}`,
 } as const;
 
-export { routes };
+const dashboardNavItems = [
+    { href: routes.dashboard, label: 'Dashboard', icon: LayoutDashboard, exact: true },
+    { href: routes.roles, label: 'Roles', icon: Shield, exact: false },
+] as const;
+
+export { dashboardNavItems, routes };
