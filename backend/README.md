@@ -4,15 +4,17 @@ For a full walkthrough with a concrete Docker Compose example, see [docs/backend
 
 ### Quick start (Docker Compose Postgres and S3)
 
+Run these commands from `backend/`.
+
 ```bash
 cp .env.example .env
 # edit .env — see example below
 
 docker compose up -d
 npm install
-npx prisma migrate dev
-npx prisma generate
-npm run db:seed          # optional
+npx prisma migrate dev --config prisma7.config.ts
+npx prisma generate --config prisma7.config.ts
+npm run db:seed -- --config prisma7.config.ts  # optional
 npm run start:dev        # http://localhost:3000
 ```
 
@@ -88,15 +90,15 @@ Once your environment variables are configured and your PostgreSQL container is 
 Run the following command to execute the existing migration files against your database. This will create the necessary tables and relationships defined in your `prisma/schema.prisma` file.
 
 ```bash
-npx prisma migrate dev
+npx prisma migrate dev --config prisma7.config.ts
 ```
 
 ### 2. Generate Prisma Client
 
-After the database schema is updated, generate the Prisma Client. This reads your Prisma schema and generates a tailored query builder inside node_modules/@prisma/client for your backend code to use.
+After the database schema is updated, generate the Prisma Client in `src/generated/prisma`.
 
 ```bash
-npx prisma generate
+npx prisma generate --config prisma7.config.ts
 ```
 
 ### 3. Seed Development Users
@@ -104,5 +106,74 @@ npx prisma generate
 Populate the database with 3 internals, 3 counselors, and 3 patients (password: `Password123!`):
 
 ```bash
-npm run db:seed
+npm run db:seed -- --config prisma7.config.ts
+```
+
+## Counselor Approval API
+
+New counselor accounts start in `PENDING`. Internal staff can browse the pending queue, look up an application, and review it. A review can approve the application, reject it, or request changes with feedback. When the counselor resubmits, the application returns to the pending queue and the previous feedback is cleared.
+
+### Endpoints
+
+All four routes require an access token from `POST /auth/sign-in` in the `Authorization: Bearer <accessToken>` header.
+
+| Method and route | Required role | Behavior |
+| --- | --- | --- |
+| `GET /approved/pending` | Internal | Lists pending applications in signup order, oldest first. |
+| `GET /approved/:id` | Internal | Returns a counselor record with its current status, feedback, and basic account details. |
+| `PATCH /approved/:id/review` | Internal | Reviews a `PENDING` application. Requires `status` and `feedback` in the JSON body. |
+| `PATCH /approved/resubmit` | Counselor | Moves the signed-in counselor's application from `RESUBMIT` to `PENDING`. Send an empty body. |
+
+Use the top-level `id` returned by `GET /approved/pending` for both `:id` routes. The resubmit route looks up the application using the signed-in user's ID from the token.
+
+### Implementation
+
+- The controller defines the routes, applies role requirements, and parses numeric counselor IDs. The review DTO accepts `APPROVED`, `REJECTED`, or `RESUBMIT` and requires a non-empty string for `feedback`. See [ApprovedController](src/approved/approved.controller.ts) and [ReviewCounselorDto](src/approved/dto/review-counselor.dto.ts).
+- The service trims feedback before saving a review. Each Prisma update checks the current status as part of the write, which prevents duplicate submissions from applying the same change to a single pending review. See [ApprovedService](src/approved/approved.service.ts).
+- The database stores status and feedback on the counselor record. The resubmission migration adds `RESUBMIT` to the status enum. See the [Prisma schema](prisma/schema.prisma) and [resubmission migration](prisma/migrations/20261210160026_add_resubmit_counselor_status/migration.sql).
+
+### Manual test in Postman
+
+Start the backend using the local setup above. The examples use `http://localhost:3000` and the seeded development accounts. Choose a counselor whose current status is `PENDING`.
+
+1. Send `POST http://localhost:3000/auth/sign-in` with **Body → raw → JSON** and the internal account credentials.
+
+   ```json
+   {
+     "email": "internal1@example.com",
+     "password": "Password123!"
+   }
+   ```
+
+   Repeat with `counselor1@example.com` or another pending counselor account. Copy the `accessToken` value from each response. Postman adds the `Bearer` prefix when you paste a token into **Auth → Bearer Token**.
+
+2. Send `GET http://localhost:3000/approved/pending` with **Auth → Bearer Token** and the internal token. Find the counselor by `users.email` and copy the top-level `id`.
+3. Send `PATCH http://localhost:3000/approved/:id/review` with the internal token. Replace `:id` with the copied ID. Select **Body → raw → JSON** and send the following body.
+
+   ```json
+   {
+     "status": "RESUBMIT",
+     "feedback": "Please upload a clearer copy of your license."
+   }
+   ```
+
+   Expect `200 OK` with `counselorId`, `status: "RESUBMIT"`, and the saved `feedback`.
+
+4. Send `PATCH http://localhost:3000/approved/resubmit` with **Auth → Bearer Token** and the counselor token. Select **Body → none**. Expect `200 OK` with `status: "PENDING"`.
+5. Send `GET http://localhost:3000/approved/:id` with the internal token to confirm the counselor is `PENDING` and `feedback` is `null`.
+
+| Response | Cause |
+| --- | --- |
+| `400 Bad Request` | The counselor ID or review body is invalid. |
+| `401 Unauthorized` | The access token is missing, invalid, or expired. Copy a fresh `accessToken` into Postman's Bearer Token field. |
+| `403 Forbidden` | The signed-in account has the wrong role, or a `REJECTED` counselor tried to resubmit. |
+| `404 Not Found` | The counselor record does not exist. |
+| `409 Conflict` | The application is outside the required status. Review requires `PENDING`, and resubmit requires `RESUBMIT`. |
+
+### Unit tests
+
+From `backend/`, run the approval service tests.
+
+```bash
+npm test -- src/approved/approved.service.spec.ts
 ```
