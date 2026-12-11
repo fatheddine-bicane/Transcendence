@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { headers } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
+import { Toaster } from '@repo/ui/components/ui/toast';
 import { cn } from '@repo/ui/lib/utils';
 import '@repo/ui/styles.css';
 import { REQUEST_ID_HEADER } from '@repo/logger/schema';
@@ -42,11 +43,13 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             )}
         >
             <body className="size-full">
-                <Suspense fallback={null}>
-                    <RequestIdProviderWithHeaders>
-                        <TRPCReactProvider>{children}</TRPCReactProvider>
-                    </RequestIdProviderWithHeaders>
-                </Suspense>
+                <Toaster>
+                    <Suspense fallback={null}>
+                        <RequestIdProviderWithHeaders>
+                            <TRPCReactProvider>{children}</TRPCReactProvider>
+                        </RequestIdProviderWithHeaders>
+                    </Suspense>
+                </Toaster>
             </body>
         </html>
     );
