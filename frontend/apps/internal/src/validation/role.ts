@@ -1,4 +1,9 @@
+import type { inferRouterOutputs } from '@trpc/server';
 import { z } from 'zod';
+import type { AppRouter } from '@/trpc/routers/_app';
+
+type RoleListItem = inferRouterOutputs<AppRouter>['roles']['list']['roles'][number];
+type PermissionGroup = inferRouterOutputs<AppRouter>['permissions']['groups']['groups'][number];
 
 const createRoleSchema = z.object({
     name: z
@@ -26,4 +31,4 @@ const createRoleDefaultValues: RoleFormPayload = {
 };
 
 export { createRoleDefaultValues, createRoleSchema, updateRoleSchema };
-export type { RoleFormPayload };
+export type { PermissionGroup, RoleFormPayload, RoleListItem };
