@@ -6,13 +6,14 @@ import {
     listRoles,
     updateRole,
 } from '@/lib/api/roles';
+import { paginationInputSchema } from '@/validation/pagination';
 import { createRoleSchema, updateRoleSchema } from '@/validation/role';
 import { authenticatedProcedure, createTRPCRouter } from '@/trpc/init';
 import { mapApiError } from '@/trpc/map-api-error';
 
 export const rolesRouter = createTRPCRouter({
-    list: authenticatedProcedure.query(async ({ ctx }) => {
-        const { data, error } = await listRoles(ctx.accessToken);
+    list: authenticatedProcedure.input(paginationInputSchema).query(async ({ ctx, input }) => {
+        const { data, error } = await listRoles(ctx.accessToken, input);
         if (error) {
             mapApiError(error);
         }

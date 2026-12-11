@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { apiFetchAuth } from '@repo/api/fetch';
+import { withQuery } from '@repo/api/query';
 
 const ROLES_BASE = '/api/v1/roles';
 
@@ -27,8 +28,25 @@ export type UpdateRoleInput = {
     permissionKeys?: string[];
 };
 
-async function listRoles(accessToken: string) {
-    return apiFetchAuth<{ roles: RoleDto[] }>(ROLES_BASE, { method: 'GET' }, accessToken);
+export type ListRolesParams = {
+    page?: number;
+    pageSize?: number;
+};
+
+export type ListRolesResult = {
+    roles: RoleDto[];
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+};
+
+async function listRoles(accessToken: string, params: ListRolesParams = {}) {
+    return apiFetchAuth<ListRolesResult>(
+        withQuery(ROLES_BASE, params),
+        { method: 'GET' },
+        accessToken,
+    );
 }
 
 async function getRole(accessToken: string, roleId: number) {

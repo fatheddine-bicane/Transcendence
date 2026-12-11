@@ -6,6 +6,7 @@
     "exports": {
         "./env": "./src/env.ts",
         "./fetch": "./src/fetch.ts",
+        "./query": "./src/query.ts",
         "./auth/cookies": "./src/auth/cookies.ts",
         "./auth/session": "./src/auth/session.ts"
     },
