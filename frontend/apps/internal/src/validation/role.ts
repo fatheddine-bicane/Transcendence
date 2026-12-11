@@ -16,7 +16,7 @@ const createRoleSchema = z.object({
         .trim()
         .max(255, 'Description must be at most 255 characters')
         .transform((value) => value || undefined),
-    permissionKeys: z.array(z.string().min(1)),
+    permissionKeys: z.array(z.string().trim().min(1)),
 });
 
 const updateRoleSchema = createRoleSchema;

@@ -18,7 +18,7 @@ import {
 } from '../auth/decorators/auth.decorator.js';
 import { Permission } from '../auth/constants/permissions.js';
 import { UserType } from '../users/enums/user-type.enum.js';
-import { StrictValidationPipe } from '../common/pipes/strict-validation.pipe.js';
+import { TransformValidationPipe } from '../common/pipes/strict-validation.pipe.js';
 import { CreateRoleDto } from './dto/create-role.dto.js';
 import { ListRolesQueryDto } from './dto/list-roles-query.dto.js';
 import { UpdateRoleDto } from './dto/update-role.dto.js';
@@ -53,7 +53,7 @@ export class RolesController {
 
     @Post()
     @RequiredPermissions(Permission.ROLES_CREATE)
-    async createRole(@Body(StrictValidationPipe) body: CreateRoleDto) {
+    async createRole(@Body(TransformValidationPipe) body: CreateRoleDto) {
         const role = await this.rolesService.createRole(body);
         return { role };
     }
@@ -62,7 +62,7 @@ export class RolesController {
     @RequiredPermissions(Permission.ROLES_UPDATE)
     async updateRole(
         @Param('id', ParseIntPipe) id: number,
-        @Body(StrictValidationPipe) body: UpdateRoleDto,
+        @Body(TransformValidationPipe) body: UpdateRoleDto,
     ) {
         const role = await this.rolesService.updateRole(id, body);
         return { role };
