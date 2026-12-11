@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Dedicated image for `prisma migrate deploy` — not used to run the API.
+# Dedicated image for `prisma migrate deploy` + system catalog seed — not the API.
 
 FROM node:26-bookworm-slim
 WORKDIR /app
@@ -13,6 +13,11 @@ RUN npm ci
 
 COPY prisma ./prisma
 COPY prisma7.config.ts ./
+COPY src/auth/constants/permissions.ts ./src/auth/constants/permissions.ts
+COPY src/users/enums/user-type.enum.ts ./src/users/enums/user-type.enum.ts
+COPY src/roles/seed-system-roles.ts ./src/roles/seed-system-roles.ts
+
+RUN npx prisma generate --config prisma7.config.ts
 
 USER node
-CMD ["npx", "prisma", "migrate", "deploy", "--config", "prisma7.config.ts"]
+CMD ["sh", "-c", "npx prisma migrate deploy --config prisma7.config.ts && npx tsx prisma/seed-system.ts"]
