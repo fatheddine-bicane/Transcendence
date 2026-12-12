@@ -1,15 +1,15 @@
 import { IsEnum, IsIn, IsNotEmpty, IsString } from 'class-validator';
 
-import { counselors_approved_status } from '../../generated/prisma/enums.js';
+import { counselors_review_status } from '../../generated/prisma/enums.js';
 
 export class ReviewCounselorDto {
-    @IsEnum(counselors_approved_status)
+    @IsEnum(counselors_review_status)
     @IsIn([
-        counselors_approved_status.APPROVED,
-        counselors_approved_status.REJECTED,
-        counselors_approved_status.RESUBMIT,
+        counselors_review_status.APPROVED,
+        counselors_review_status.REJECTED,
+        counselors_review_status.RESUBMIT,
     ])
-    status: counselors_approved_status;
+    status: counselors_review_status;
 
     @IsString()
     @IsNotEmpty()

@@ -18,7 +18,7 @@ enum refresh_token_status {
     REVOKED
 }
 
-enum counselors_approved_status {
+enum counselors_review_status {
     PENDING
     APPROVED
     REJECTED
@@ -90,8 +90,8 @@ model counselors {
     price     Decimal? @db.Decimal(10, 2)
 
     // approval review fields
-    status   counselors_approved_status @default(PENDING)
-    feedback String?                    @db.Text
+    status   counselors_review_status @default(PENDING)
+    feedback String?                  @db.Text
 
     specialties  counselor_specialties[]
     appointments appointments[]

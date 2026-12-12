@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
-import { counselors_approved_status } from '../generated/prisma/enums.js';
+import { counselors_review_status } from '../generated/prisma/enums.js';
 
 const COUNSELOR_USER_SELECT = {
     select: {
@@ -24,7 +24,7 @@ export class ApprovedService {
 
     async getPendingCounselors() {
         return this.prisma.counselors.findMany({
-            where: { status: counselors_approved_status.PENDING },
+            where: { status: counselors_review_status.PENDING },
             include: { users: COUNSELOR_USER_SELECT },
             orderBy: { users: { created_at: 'asc' } },
         });
@@ -41,13 +41,13 @@ export class ApprovedService {
 
     async reviewCounselor(
         counselorId: number,
-        status: counselors_approved_status,
+        status: counselors_review_status,
         feedback: string,
     ) {
         const result = await this.prisma.counselors.updateMany({
             where: {
                 id: counselorId,
-                status: counselors_approved_status.PENDING,
+                status: counselors_review_status.PENDING,
             },
             data: { status, feedback: feedback.trim() },
         });
@@ -72,10 +72,10 @@ export class ApprovedService {
         const result = await this.prisma.counselors.updateMany({
             where: {
                 user_id: userId,
-                status: counselors_approved_status.RESUBMIT,
+                status: counselors_review_status.RESUBMIT,
             },
             data: {
-                status: counselors_approved_status.PENDING,
+                status: counselors_review_status.PENDING,
                 feedback: null,
             },
         });
@@ -87,7 +87,7 @@ export class ApprovedService {
             if (!counselor) {
                 throw new NotFoundException('Counselor not found');
             }
-            if (counselor.status === counselors_approved_status.REJECTED) {
+            if (counselor.status === counselors_review_status.REJECTED) {
                 throw new ForbiddenException(
                     'Rejected counselors are permanently suspended and cannot resubmit',
                 );
@@ -99,7 +99,7 @@ export class ApprovedService {
 
         return {
             message: 'Counselor resubmitted successfully',
-            status: counselors_approved_status.PENDING,
+            status: counselors_review_status.PENDING,
         };
     }
 }

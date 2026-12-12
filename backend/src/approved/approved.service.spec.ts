@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApprovedService } from './approved.service.js';
-import { counselors_approved_status } from '../generated/prisma/enums.js';
+import { counselors_review_status } from '../generated/prisma/enums.js';
 
 describe('ApprovedService', () => {
     let service: ApprovedService;
@@ -29,14 +29,14 @@ describe('ApprovedService', () => {
     });
 
     it('lists pending counselors ordered by user creation time', async () => {
-        const rows = [{ id: 1, status: counselors_approved_status.PENDING }];
+        const rows = [{ id: 1, status: counselors_review_status.PENDING }];
         prisma.counselors.findMany.mockResolvedValue(rows);
 
         const result = await service.getPendingCounselors();
 
         expect(result).toEqual(rows);
         expect(prisma.counselors.findMany).toHaveBeenCalledWith({
-            where: { status: counselors_approved_status.PENDING },
+            where: { status: counselors_review_status.PENDING },
             include: {
                 users: {
                     select: {
@@ -65,14 +65,14 @@ describe('ApprovedService', () => {
 
         const result = await service.reviewCounselor(
             5,
-            counselors_approved_status.RESUBMIT,
+            counselors_review_status.RESUBMIT,
             '  Missing CV  ',
         );
 
         expect(result).toEqual({
             message: 'Counselor reviewed successfully',
             counselorId: 5,
-            status: counselors_approved_status.RESUBMIT,
+            status: counselors_review_status.RESUBMIT,
             feedback: 'Missing CV',
         });
     });
@@ -85,16 +85,16 @@ describe('ApprovedService', () => {
         expect(prisma.counselors.updateMany).toHaveBeenCalledWith({
             where: {
                 user_id: 42,
-                status: counselors_approved_status.RESUBMIT,
+                status: counselors_review_status.RESUBMIT,
             },
             data: {
-                status: counselors_approved_status.PENDING,
+                status: counselors_review_status.PENDING,
                 feedback: null,
             },
         });
         expect(result).toEqual({
             message: 'Counselor resubmitted successfully',
-            status: counselors_approved_status.PENDING,
+            status: counselors_review_status.PENDING,
         });
     });
 
@@ -112,7 +112,7 @@ describe('ApprovedService', () => {
         prisma.counselors.findUnique.mockResolvedValue({
             id: 1,
             user_id: 42,
-            status: counselors_approved_status.REJECTED,
+            status: counselors_review_status.REJECTED,
         });
 
         await expect(service.resubmitCounselor(42)).rejects.toThrow(
@@ -125,7 +125,7 @@ describe('ApprovedService', () => {
         prisma.counselors.findUnique.mockResolvedValue({
             id: 1,
             user_id: 42,
-            status: counselors_approved_status.PENDING,
+            status: counselors_review_status.PENDING,
         });
 
         await expect(service.resubmitCounselor(42)).rejects.toThrow(
