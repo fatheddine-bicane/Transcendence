@@ -25,6 +25,12 @@ export class ApprovedController {
         return this.approvedService.getPendingCounselors();
     }
 
+    @Get('me')
+    @RequiredUserTypes(UserType.COUNSELOR)
+    getMyReview(@Req() req: RequestUserObject) {
+        return this.approvedService.getMyReview(req.user.id);
+    }
+
     @Patch('resubmit')
     @RequiredUserTypes(UserType.COUNSELOR)
     resubmitCounselor(@Req() req: RequestUserObject) {
