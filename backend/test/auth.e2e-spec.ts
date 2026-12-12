@@ -1,12 +1,18 @@
 import { HttpStatus, INestApplication } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AuthModule } from '../src/auth/auth.module.js';
+import { AuthenticationGuard } from '../src/auth/guards/authentication.guard.js';
+import { AuthorizationGuard } from '../src/auth/guards/authorization.guard.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
+import { RedisModule } from '../src/redis/redis.module.js';
 import { JwtModule } from '@nestjs/jwt';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { hash } from 'argon2';
 import { UserType } from '../src/users/enums/user-type.enum.js';
+import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
 
 describe('Auth', () => {
     let authController: INestApplication;
@@ -15,7 +21,9 @@ describe('Auth', () => {
     beforeAll(async () => {
         const moduleRef = await Test.createTestingModule({
             imports: [
+                ConfigModule.forRoot({ isGlobal: true }),
                 PrismaModule,
+                RedisModule,
                 AuthModule,
                 JwtModule.register({
                     global: true,
@@ -23,9 +31,14 @@ describe('Auth', () => {
                     signOptions: { expiresIn: '15m' },
                 }),
             ],
+            providers: [
+                { provide: APP_GUARD, useClass: AuthenticationGuard },
+                { provide: APP_GUARD, useClass: AuthorizationGuard },
+            ],
         }).compile();
 
         prisma = moduleRef.get(PrismaService);
+        await seedSystemRoles(prisma);
         authController = moduleRef.createNestApplication();
         await authController.init();
     });
@@ -110,6 +123,18 @@ describe('Auth', () => {
         expect(response.body).toEqual({
             accessToken: expect.any(String),
         });
+
+        const user = await prisma.users.findUnique({
+            where: { email: requestPayload.email },
+            select: {
+                user_roles: {
+                    select: { roles: { select: { name: true } } },
+                },
+            },
+        });
+        expect(user?.user_roles?.roles.name).toBe(
+            userType === UserType.INTERNAL ? 'staff' : userType,
+        );
     }
 
     it('should successfully sign up an internal user', async () => {
@@ -125,6 +150,36 @@ describe('Auth', () => {
     });
 
     // -------------------------------------------------------
+
+    // TEST: /auth/me
+    // -------------------------------------------------------
+    it('should return the authenticated user role and permissions', async () => {
+        const email = 'me-user@service.com';
+        const password = 'TestPassword@2026';
+
+        const signUpResponse = await request(authController.getHttpServer())
+            .post(`/auth/sign-up/${UserType.PATIENT}`)
+            .send({
+                type: UserType.PATIENT,
+                firstName: 'Me',
+                lastName: 'User',
+                email,
+                password,
+            })
+            .expect(HttpStatus.CREATED);
+
+        const response = await request(authController.getHttpServer())
+            .get('/auth/me')
+            .set('Authorization', `Bearer ${signUpResponse.body.accessToken}`)
+            .expect(HttpStatus.OK);
+
+        expect(response.body).toEqual({
+            id: expect.any(Number),
+            userType: UserType.PATIENT,
+            role: 'patient',
+            permissions: expect.arrayContaining(['slots:read']),
+        });
+    });
 
     // TEST: /auth/refresh
     // -------------------------------------------------------

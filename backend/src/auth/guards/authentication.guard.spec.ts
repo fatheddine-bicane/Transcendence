@@ -2,6 +2,8 @@ import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_MESSAGES } from '../../common/constants/error-messages.js';
+import { RolesService } from '../../roles/roles.service.js';
 import { PUBLIC_ROUTE_KEY } from '../decorators/auth.decorator.js';
 import { UserType } from '../enums/user-type.enum.js';
 import { AuthenticationGuard } from './authentication.guard.js';
@@ -18,10 +20,23 @@ function createExecutionContext(
     } as unknown as ExecutionContext;
 }
 
+async function expectUnauthorized(run: () => Promise<unknown>) {
+    try {
+        await run();
+        expect.unreachable('expected UnauthorizedException');
+    } catch (error) {
+        expect(error).toBeInstanceOf(UnauthorizedException);
+        expect((error as UnauthorizedException).getResponse()).toEqual(
+            ERROR_MESSAGES.AUTH.UNAUTHORIZED,
+        );
+    }
+}
+
 describe('AuthenticationGuard', () => {
     let guard: AuthenticationGuard;
     let reflector: Reflector;
     let jwtService: JwtService;
+    let roles: RolesService;
 
     beforeEach(() => {
         reflector = {
@@ -30,11 +45,17 @@ describe('AuthenticationGuard', () => {
         jwtService = {
             verify: vi.fn(),
         } as unknown as JwtService;
-        guard = new AuthenticationGuard(reflector, jwtService);
-        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        roles = {
+            getUserRole: vi.fn().mockResolvedValue({
+                role: 'patient',
+                roleId: 5,
+                permissions: ['slots:read'],
+            }),
+        } as unknown as RolesService;
+        guard = new AuthenticationGuard(reflector, jwtService, roles);
     });
 
-    it('allows public routes without a token', () => {
+    it('allows public routes without a token', async () => {
         vi.mocked(reflector.getAllAndOverride).mockReturnValue(true);
 
         const request: Record<string, unknown> = {
@@ -42,48 +63,51 @@ describe('AuthenticationGuard', () => {
             cookies: { lang: 'fr' },
         };
 
-        expect(guard.canActivate(createExecutionContext(request))).toBe(true);
+        await expect(
+            guard.canActivate(createExecutionContext(request)),
+        ).resolves.toBe(true);
         expect(reflector.getAllAndOverride).toHaveBeenCalledWith(
             PUBLIC_ROUTE_KEY,
             [expect.anything(), expect.anything()],
         );
         expect(jwtService.verify).not.toHaveBeenCalled();
+        expect(roles.getUserRole).not.toHaveBeenCalled();
         expect(request.user).toBeUndefined();
     });
 
-    it('rejects requests with no Authorization header', () => {
+    it('rejects requests with no Authorization header', async () => {
         vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
 
-        expect(() =>
+        await expectUnauthorized(() =>
             guard.canActivate(createExecutionContext({ headers: {} })),
-        ).toThrow(UnauthorizedException);
+        );
     });
 
-    it('rejects non-Bearer authorization schemes', () => {
+    it('rejects non-Bearer authorization schemes', async () => {
         vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
 
-        expect(() =>
+        await expectUnauthorized(() =>
             guard.canActivate(
                 createExecutionContext({
                     headers: { authorization: 'Basic abc' },
                 }),
             ),
-        ).toThrow(UnauthorizedException);
+        );
     });
 
-    it('rejects Bearer headers without a token', () => {
+    it('rejects Bearer headers without a token', async () => {
         vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
 
-        expect(() =>
+        await expectUnauthorized(() =>
             guard.canActivate(
                 createExecutionContext({
                     headers: { authorization: 'Bearer' },
                 }),
             ),
-        ).toThrow(UnauthorizedException);
+        );
     });
 
-    it('attaches the user and allows valid access tokens', () => {
+    it('attaches the user with role permissions and allows valid access tokens', async () => {
         vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
         vi.mocked(jwtService.verify).mockReturnValue({
             sub: '42',
@@ -94,49 +118,57 @@ describe('AuthenticationGuard', () => {
             headers: { authorization: 'Bearer valid-token' },
         };
 
-        expect(guard.canActivate(createExecutionContext(request))).toBe(true);
+        await expect(
+            guard.canActivate(createExecutionContext(request)),
+        ).resolves.toBe(true);
         expect(jwtService.verify).toHaveBeenCalledWith('valid-token');
+        expect(roles.getUserRole).toHaveBeenCalledWith(42);
         expect(request.user).toEqual({
             id: 42,
             userType: UserType.PATIENT,
             lang: 'en',
+            role: 'patient',
+            roleId: 5,
+            permissions: ['slots:read'],
         });
     });
 
-    it('rejects tokens whose sub claim is not a valid integer user ID', () => {
+    it('rejects tokens whose sub claim is not a valid integer user ID', async () => {
         vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
         vi.mocked(jwtService.verify).mockReturnValue({
             sub: 'invalid-id',
             user_type: UserType.PATIENT,
         } as never);
 
-        expect(() =>
+        await expectUnauthorized(() =>
             guard.canActivate(
                 createExecutionContext({
                     headers: { authorization: 'Bearer valid-token-bad-sub' },
                 }),
             ),
-        ).toThrow(UnauthorizedException);
+        );
+        expect(roles.getUserRole).not.toHaveBeenCalled();
     });
 
-    it('rejects invalid or expired tokens', () => {
+    it('rejects invalid or expired tokens', async () => {
         vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
         vi.mocked(jwtService.verify).mockImplementation(() => {
             throw new Error('jwt expired');
         });
 
-        expect(() =>
+        await expectUnauthorized(() =>
             guard.canActivate(
                 createExecutionContext({
                     headers: { authorization: 'Bearer expired-token' },
                 }),
             ),
-        ).toThrow(UnauthorizedException);
+        );
+        expect(roles.getUserRole).not.toHaveBeenCalled();
     });
 
     it.each(['ar', 'en', 'es', 'fr'] as const)(
         'parses supported lang cookie %s onto request.user.lang',
-        (lang) => {
+        async (lang) => {
             vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
             vi.mocked(jwtService.verify).mockReturnValue({
                 sub: '42',
@@ -148,20 +180,23 @@ describe('AuthenticationGuard', () => {
                 cookies: { lang },
             };
 
-            expect(guard.canActivate(createExecutionContext(request))).toBe(
-                true,
-            );
+            await expect(
+                guard.canActivate(createExecutionContext(request)),
+            ).resolves.toBe(true);
             expect(request.user).toEqual({
                 id: 42,
                 userType: UserType.PATIENT,
                 lang,
+                role: 'patient',
+                roleId: 5,
+                permissions: ['slots:read'],
             });
         },
     );
 
     it.each([undefined, 'de', 'AR', 123])(
         'defaults request.user.lang to en when lang cookie is %s',
-        (rawLang) => {
+        async (rawLang) => {
             vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
             vi.mocked(jwtService.verify).mockReturnValue({
                 sub: '42',
@@ -176,13 +211,16 @@ describe('AuthenticationGuard', () => {
                           cookies: { lang: rawLang },
                       };
 
-            expect(guard.canActivate(createExecutionContext(request))).toBe(
-                true,
-            );
+            await expect(
+                guard.canActivate(createExecutionContext(request)),
+            ).resolves.toBe(true);
             expect(request.user).toEqual({
                 id: 42,
                 userType: UserType.PATIENT,
                 lang: 'en',
+                role: 'patient',
+                roleId: 5,
+                permissions: ['slots:read'],
             });
         },
     );

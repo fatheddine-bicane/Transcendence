@@ -2,29 +2,36 @@ import {
     Body,
     Controller,
     Cookies,
+    Get,
     HttpCode,
     HttpStatus,
     Param,
     ParseEnumPipe,
     Post,
+    Req,
     Res,
     UnauthorizedException,
     ValidationPipe,
 } from '@nestjs/common';
-import { EmptyBodyDto, SignInDto, type SignUpDto } from './dto/auth.dto.js';
+import {
+    EmptyBodyDto,
+    SignInDto,
+    type RequestUserObject,
+    type SignUpDto,
+} from './dto/auth.dto.js';
 import { AuthService } from './auth.service.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import { SignUpValidationPipe } from './pipes/user-signup.pipe.js';
 import { Public, RequiredUserTypes } from './decorators/auth.decorator.js';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { StrictValidationPipe } from '../common/pipes/strict-validation.pipe.js';
 
 @RequiredUserTypes()
-@Public()
 @Controller('auth')
 export class AuthController {
     constructor(private readonly authService: AuthService) {}
 
+    @Public()
     @Post('sign-in')
     @HttpCode(HttpStatus.OK)
     async signIn(
@@ -47,6 +54,7 @@ export class AuthController {
         return { accessToken };
     }
 
+    @Public()
     @Post('sign-up/:user_type')
     async signUp(
         @Body(new SignUpValidationPipe()) body: SignUpDto,
@@ -63,6 +71,7 @@ export class AuthController {
         return { accessToken };
     }
 
+    @Public()
     @Post('refresh')
     @HttpCode(HttpStatus.OK)
     async refreshAccessToken(
@@ -83,6 +92,17 @@ export class AuthController {
         this.authService.setRefreshTokenCookie(res, refreshToken);
 
         return { accessToken };
+    }
+
+    @Get('me')
+    @HttpCode(HttpStatus.OK)
+    me(@Req() req: Request & RequestUserObject) {
+        return {
+            id: req.user.id,
+            userType: req.user.userType,
+            role: req.user.role,
+            permissions: req.user.permissions,
+        };
     }
 
     @Post('logout')

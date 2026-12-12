@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { headers } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
+import { Toaster } from '@repo/ui/components/ui/toast';
 import { cn } from '@repo/ui/lib/utils';
 import '@repo/ui/styles.css';
-import { REQUEST_ID_HEADER, resolveRequestId } from '@repo/logger/schema';
+import { REQUEST_ID_HEADER } from '@repo/logger/schema';
 import { RequestIdProvider } from '@/lib/client-logger';
 import { TRPCReactProvider } from '@/trpc/client';
 
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
 // `headers()` blocks prerendering under Cache Components, so it lives
 // in this async component inside a Suspense boundary in the layout.
 async function RequestIdProviderWithHeaders({ children }: { children: ReactNode }) {
-    const requestId = resolveRequestId((await headers()).get(REQUEST_ID_HEADER) ?? undefined);
+    const requestId = (await headers()).get(REQUEST_ID_HEADER) ?? '';
 
     return <RequestIdProvider requestId={requestId}>{children}</RequestIdProvider>;
 }
@@ -42,11 +43,13 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             )}
         >
             <body className="size-full">
-                <Suspense fallback={null}>
-                    <RequestIdProviderWithHeaders>
-                        <TRPCReactProvider>{children}</TRPCReactProvider>
-                    </RequestIdProviderWithHeaders>
-                </Suspense>
+                <Toaster>
+                    <Suspense fallback={null}>
+                        <RequestIdProviderWithHeaders>
+                            <TRPCReactProvider>{children}</TRPCReactProvider>
+                        </RequestIdProviderWithHeaders>
+                    </Suspense>
+                </Toaster>
             </body>
         </html>
     );

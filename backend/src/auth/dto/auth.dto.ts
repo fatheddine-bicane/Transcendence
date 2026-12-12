@@ -51,5 +51,8 @@ export type RequestUserObject = {
         id: number;
         userType: UserType;
         lang: SupportedLanguage;
+        role: string | null;
+        roleId: number | null;
+        permissions: string[];
     };
 };

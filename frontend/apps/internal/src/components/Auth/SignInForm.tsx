@@ -1,15 +1,14 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { TRPCClientError } from '@trpc/client';
 import { Lock, Mail } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { AppForm, useAppForm } from '@repo/ui/components/form';
 import { FieldGroup } from '@repo/ui/components/ui/field';
+import { routes } from '@/lib/routes';
 import { useTRPC } from '@/trpc/client';
+import { getClientErrorMessage } from '@/trpc/get-client-error-message';
 import { signInDefaultValues, signInSchema } from '@/validation/sign-in';
-
-const GENERIC_ERROR = 'Something went wrong. Please try again.';
 
 function SignInForm() {
     const router = useRouter();
@@ -25,14 +24,12 @@ function SignInForm() {
                     await signInMutation.mutateAsync(value);
                     return null;
                 } catch (error) {
-                    return {
-                        form: error instanceof TRPCClientError ? error.message : GENERIC_ERROR,
-                    };
+                    return { form: getClientErrorMessage(error) };
                 }
             },
         },
         onSubmit: async () => {
-            router.push('/dashboard');
+            router.push(routes.dashboard);
         },
     });
 

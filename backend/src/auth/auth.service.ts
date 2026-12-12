@@ -15,6 +15,7 @@ import { UserType } from '../users/enums/user-type.enum.js';
 import { refresh_token_status } from '../generated/prisma/enums.js';
 import { markLogged } from '../common/logger/logger.config.js';
 import { JWTPair, RefreshTokenPayload } from './dto/auth.dto.js';
+import { RolesService } from '../roles/roles.service.js';
 import { UUID } from 'node:crypto';
 import type { CookieOptions, Response } from 'express';
 
@@ -25,6 +26,7 @@ export class AuthService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly jwtService: JwtService,
+        private readonly roles: RolesService,
     ) {}
 
     async signIn(
@@ -74,18 +76,24 @@ export class AuthService {
         userType: UserType,
     ): Promise<number> {
         try {
-            const user = await this.prisma.users.create({
-                data: {
-                    first_name: data.firstName,
-                    last_name: data.lastName,
-                    email: data.email,
-                    hashed_password: await hash(data.password),
-                    ...this.createUserRelation(userType),
-                },
-                select: { id: true },
-            });
+            const hashedPassword = await hash(data.password);
 
-            return user.id;
+            return await this.prisma.$transaction(async (tx) => {
+                const user = await tx.users.create({
+                    data: {
+                        first_name: data.firstName,
+                        last_name: data.lastName,
+                        email: data.email,
+                        hashed_password: hashedPassword,
+                        ...this.createUserRelation(userType),
+                    },
+                    select: { id: true },
+                });
+
+                await this.roles.assignDefaultRole(user.id, userType, tx);
+
+                return user.id;
+            });
         } catch (error) {
             this.logger.error(
                 { err: error, user_type: userType },
