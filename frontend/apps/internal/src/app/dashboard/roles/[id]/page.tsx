@@ -6,8 +6,8 @@ import { routes } from '@/lib/routes';
 import { isNotFoundError } from '@/trpc/utils.server';
 import { getQueryClient, HydrateClient, trpc } from '@/trpc/server';
 
-async function EditRolePage({ params }: { params: Promise<{ id: string }> }) {
-    const { id } = await params;
+async function EditRolePage(props: PageProps<'/dashboard/roles/[id]'>) {
+    const { id } = await props.params;
     const roleId = requirePositiveIntId(id);
 
     const queryClient = getQueryClient();
