@@ -114,6 +114,69 @@ export const ERROR_MESSAGES = {
         } satisfies LocalizedMessage,
     },
 
+    AUTH: {
+        // Used by AuthenticationGuard / AuthorizationGuard. Still bare Nest /
+        // en-only elsewhere: auth.controller refresh (missing cookie),
+        // AuthService signup (email in use) + signup InternalServerError.
+        UNAUTHORIZED: {
+            ar: 'المصادقة مطلوبة أو غير صالحة.',
+            en: 'Authentication is required or invalid.',
+            es: 'Se requiere autenticación o es inválida.',
+            fr: "L'authentification est requise ou invalide.",
+        } satisfies LocalizedMessage,
+
+        FORBIDDEN: {
+            ar: 'الوصول إلى هذا المورد غير مسموح.',
+            en: 'Access to this resource is forbidden.',
+            es: 'El acceso a este recurso está prohibido.',
+            fr: "L'accès à cette ressource est interdit.",
+        } satisfies LocalizedMessage,
+    },
+
+    ROLE: {
+        NOT_FOUND: {
+            ar: 'الدور المطلوب غير موجود.',
+            en: 'The requested role does not exist.',
+            es: 'El rol solicitado no existe.',
+            fr: "Le rôle demandé n'existe pas.",
+        } satisfies LocalizedMessage,
+
+        SYSTEM_IMMUTABLE: {
+            ar: 'لا يمكن تعديل أدوار النظام أو حذفها عبر واجهة البرمجة.',
+            en: 'System roles cannot be modified or deleted via the API.',
+            es: 'Los roles del sistema no se pueden modificar ni eliminar a través de la API.',
+            fr: "Les rôles système ne peuvent pas être modifiés ou supprimés via l'API.",
+        } satisfies LocalizedMessage,
+
+        IN_USE: {
+            ar: 'لا يمكن حذف الدور لأنه معيّن لمستخدم واحد أو أكثر.',
+            en: 'Cannot delete a role that is assigned to one or more users.',
+            es: 'No se puede eliminar un rol asignado a uno o más usuarios.',
+            fr: 'Impossible de supprimer un rôle assigné à un ou plusieurs utilisateurs.',
+        } satisfies LocalizedMessage,
+
+        NAME_TAKEN: {
+            ar: 'اسم الدور مستخدم بالفعل.',
+            en: 'A role with this name already exists.',
+            es: 'Ya existe un rol con este nombre.',
+            fr: 'Un rôle avec ce nom existe déjà.',
+        } satisfies LocalizedMessage,
+
+        PERMISSIONS_INVALID: {
+            ar: 'واحد أو أكثر من الأذونات غير موجود.',
+            en: 'One or more permissions were not found.',
+            es: 'Uno o más permisos no se encontraron.',
+            fr: 'Une ou plusieurs autorisations sont introuvables.',
+        } satisfies LocalizedMessage,
+
+        PERMISSIONS_ADMIN_ONLY: {
+            ar: 'أذونات إدارة الأدوار (إنشاء/تحديث/حذف) مخصصة لدور المسؤول فقط.',
+            en: 'Role management permissions (create/update/delete) are reserved for the admin role.',
+            es: 'Los permisos de gestión de roles (crear/actualizar/eliminar) están reservados para el rol de administrador.',
+            fr: 'Les autorisations de gestion des rôles (créer/mettre à jour/supprimer) sont réservées au rôle administrateur.',
+        } satisfies LocalizedMessage,
+    },
+
     DOCUMENT: {
         NOT_FOUND: 'The requested document does not exist.',
 

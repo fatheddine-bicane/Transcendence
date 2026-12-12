@@ -1,10 +1,12 @@
 import { HttpStatus, INestApplication } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
+import { RedisModule } from '../src/redis/redis.module.js';
 import { SlotsModule } from '../src/slots/slots.module.js';
 import { AppointmentsModule } from '../src/appointments/appointments.module.js';
 import { AuthModule } from '../src/auth/auth.module.js';
@@ -18,6 +20,7 @@ import {
 import { ERROR_MESSAGES } from '../src/common/constants/error-messages.js';
 import { AppointmentAccessUserType } from '../src/appointments/enum/user-types.enum.js';
 import { GlobalExceptionFilterModule } from '../src/global-exception-filter/global-exception-filter.module.js';
+import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
 
 describe('Appointments (e2e)', () => {
     let app: INestApplication;
@@ -112,7 +115,9 @@ describe('Appointments (e2e)', () => {
     beforeAll(async () => {
         const moduleRef = await Test.createTestingModule({
             imports: [
+                ConfigModule.forRoot({ isGlobal: true }),
                 PrismaModule,
+                RedisModule,
                 AuthModule,
                 SlotsModule,
                 AppointmentsModule,
@@ -130,6 +135,7 @@ describe('Appointments (e2e)', () => {
         }).compile();
 
         prisma = moduleRef.get(PrismaService);
+        await seedSystemRoles(prisma);
         app = moduleRef.createNestApplication();
         await app.init();
     });

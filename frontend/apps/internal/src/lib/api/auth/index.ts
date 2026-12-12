@@ -1,14 +1,10 @@
 import 'server-only';
 
 import { parseCookieFromSetCookie } from '@repo/api/auth/cookies';
-import {
-    apiFetch,
-    ApiRequestError,
-    ApiUnauthorizedError,
-} from '@repo/api/fetch';
+import { apiFetch, ApiRequestError, ApiUnauthorizedError } from '@repo/api/fetch';
 import { REFRESH_TOKEN_COOKIE } from '@/lib/constants.server';
+import { logger } from '@/lib/logger.server';
 
-export { apiFetchAuth } from '@repo/api/fetch';
 export {
     INTERNAL_USER_TYPE,
     getAccessToken,
@@ -28,6 +24,8 @@ class ApiMissingRefreshTokenError extends Error {
 
 async function authSignIn(email: string, password: string) {
     const { data, error, meta } = await apiFetch<{ accessToken?: string }>('/auth/sign-in', {
+        logger,
+        caller: 'internal.auth.signIn',
         body: { email, password },
     });
 

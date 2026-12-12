@@ -23,6 +23,9 @@ import { DocuemntsModule } from './docuemnts/docuemnts.module.js';
 import { S3Module } from './s3/s3.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { HealthController } from './health/health.controller.js';
+import { RedisModule } from './redis/redis.module.js';
+import { RolesModule } from './roles/roles.module.js';
+import { PermissionsModule } from './permissions/permissions.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -44,6 +47,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         // INFO: module to access envirement variables safely
         ConfigModule.forRoot({ isGlobal: true }),
 
+        RedisModule,
+
         // INFO: imported as global for the guard usage to avoid imports in every module that uses the guard
         JwtModule.register({
             global: true,
@@ -56,6 +61,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
         PrismaModule,
         AuthModule,
+        RolesModule,
+        PermissionsModule,
         UsersModule,
         ApprovedModule,
         CounselorsModule,

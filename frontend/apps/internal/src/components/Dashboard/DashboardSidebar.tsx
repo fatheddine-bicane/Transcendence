@@ -1,6 +1,9 @@
+'use client';
+
 import Link from 'next/link';
-import { LayoutDashboard } from 'lucide-react';
+import { usePathname } from 'next/navigation';
 import { SidebarSignOut } from '@/components/Dashboard/SidebarSignOut';
+import { dashboardNavItems, routes } from '@/lib/routes';
 import {
     Sidebar,
     SidebarContent,
@@ -16,6 +19,8 @@ import {
 } from '@repo/ui/components/ui/sidebar';
 
 function DashboardSidebar() {
+    const pathname = usePathname();
+
     return (
         <Sidebar collapsible="icon">
             <SidebarHeader>
@@ -23,7 +28,7 @@ function DashboardSidebar() {
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             size="lg"
-                            render={<Link href="/dashboard" />}
+                            render={<Link href={routes.dashboard} />}
                             tooltip="Nafs Internal"
                         >
                             <span className="font-jakarta text-primary text-base font-semibold">
@@ -39,15 +44,23 @@ function DashboardSidebar() {
                     <SidebarGroupLabel>Menu</SidebarGroupLabel>
                     <SidebarGroupContent>
                         <SidebarMenu>
-                            <SidebarMenuItem>
-                                <SidebarMenuButton
-                                    render={<Link href="/dashboard" />}
-                                    tooltip="Dashboard"
-                                >
-                                    <LayoutDashboard />
-                                    <span>Dashboard</span>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
+                            {dashboardNavItems.map((item) => {
+                                const Icon = item.icon;
+                                const isActive = isNavItemActive(pathname, item);
+
+                                return (
+                                    <SidebarMenuItem key={item.href}>
+                                        <SidebarMenuButton
+                                            render={<Link href={item.href} />}
+                                            tooltip={item.label}
+                                            isActive={isActive}
+                                        >
+                                            <Icon />
+                                            <span>{item.label}</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                );
+                            })}
                         </SidebarMenu>
                     </SidebarGroupContent>
                 </SidebarGroup>
@@ -62,6 +75,13 @@ function DashboardSidebar() {
             <SidebarRail />
         </Sidebar>
     );
+}
+
+function isNavItemActive(pathname: string, item: (typeof dashboardNavItems)[number]) {
+    if (item.exact) {
+        return pathname === item.href;
+    }
+    return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
 export { DashboardSidebar };

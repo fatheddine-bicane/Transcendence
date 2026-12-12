@@ -15,8 +15,9 @@ import { UserType } from '../users/enums/user-type.enum.js';
 import { refresh_token_status } from '../generated/prisma/enums.js';
 import { markLogged } from '../common/logger/logger.config.js';
 import { JWTPair, RefreshTokenPayload } from './dto/auth.dto.js';
+import { RolesService } from '../roles/roles.service.js';
 import { UUID } from 'node:crypto';
-import { Response } from 'express';
+import type { CookieOptions, Response } from 'express';
 
 @Injectable()
 export class AuthService {
@@ -25,6 +26,7 @@ export class AuthService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly jwtService: JwtService,
+        private readonly roles: RolesService,
     ) {}
 
     async signIn(
@@ -74,18 +76,24 @@ export class AuthService {
         userType: UserType,
     ): Promise<number> {
         try {
-            const user = await this.prisma.users.create({
-                data: {
-                    first_name: data.firstName,
-                    last_name: data.lastName,
-                    email: data.email,
-                    hashed_password: await hash(data.password),
-                    ...this.createUserRelation(userType),
-                },
-                select: { id: true },
-            });
+            const hashedPassword = await hash(data.password);
 
-            return user.id;
+            return await this.prisma.$transaction(async (tx) => {
+                const user = await tx.users.create({
+                    data: {
+                        first_name: data.firstName,
+                        last_name: data.lastName,
+                        email: data.email,
+                        hashed_password: hashedPassword,
+                        ...this.createUserRelation(userType),
+                    },
+                    select: { id: true },
+                });
+
+                await this.roles.assignDefaultRole(user.id, userType, tx);
+
+                return user.id;
+            });
         } catch (error) {
             this.logger.error(
                 { err: error, user_type: userType },
@@ -106,25 +114,10 @@ export class AuthService {
     }
 
     async refreshAccessToken(refreshTokenEncoded: string): Promise<JWTPair> {
-        let refreshToken: RefreshTokenPayload;
-
-        try {
-            refreshToken =
-                this.jwtService.verify<RefreshTokenPayload>(
-                    refreshTokenEncoded,
-                );
-            // Access tokens are signed with the same secret but omit `jti`;
-            // rejecting missing `jti` prevents Prisma from throwing on `where: { jti: undefined }`.
-            if (!refreshToken.jti) {
-                throw new UnauthorizedException();
-            }
-        } catch {
-            this.logger.warn(
-                { reason: 'invalid_refresh_token' },
-                'Refresh failed',
-            );
-            throw markLogged(new UnauthorizedException());
-        }
+        const refreshToken = this.verifyRefreshToken(
+            refreshTokenEncoded,
+            'Refresh failed',
+        );
 
         const refreshTokenRecord = await this.prisma.refresh_tokens.findUnique({
             where: {
@@ -152,10 +145,7 @@ export class AuthService {
                 { reason: 'refresh_token_reuse' },
                 'Refresh failed',
             );
-            await this.prisma.refresh_tokens.updateMany({
-                where: { family: refreshTokenRecord.family },
-                data: { status: refresh_token_status.REVOKED },
-            });
+            await this.revokeTokenFamily(refreshTokenRecord.family);
 
             throw markLogged(new UnauthorizedException());
         }
@@ -173,6 +163,35 @@ export class AuthService {
         });
 
         return jwtPair;
+    }
+
+    /**
+     * Verifies the presented refresh token and revokes its entire token family.
+     */
+    async logout(refreshTokenEncoded: string): Promise<void> {
+        const refreshToken = this.verifyRefreshToken(
+            refreshTokenEncoded,
+            'Logout failed',
+        );
+
+        const refreshTokenRecord = await this.prisma.refresh_tokens.findUnique({
+            where: {
+                jti: refreshToken.jti,
+            },
+            select: {
+                family: true,
+            },
+        });
+
+        if (!refreshTokenRecord) {
+            this.logger.warn(
+                { reason: 'refresh_token_missing' },
+                'Logout failed',
+            );
+            throw markLogged(new UnauthorizedException());
+        }
+
+        await this.revokeTokenFamily(refreshTokenRecord.family);
     }
 
     async issueJwtTokenPair(
@@ -211,11 +230,52 @@ export class AuthService {
     setRefreshTokenCookie(res: Response, refreshToken: string) {
         const expirationDate = Math.floor(Date.now() / 1000 + 60 * 60 * 24 * 7);
         res.cookie('refreshToken', refreshToken, {
+            ...this.getRefreshTokenCookieOptions(),
+            maxAge: expirationDate,
+        });
+    }
+
+    clearRefreshTokenCookie(res: Response) {
+        res.clearCookie('refreshToken', this.getRefreshTokenCookieOptions());
+    }
+
+    private getRefreshTokenCookieOptions(): CookieOptions {
+        return {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'strict',
-            path: '/auth/refresh',
-            maxAge: expirationDate,
+            path: '/auth',
+        };
+    }
+
+    private verifyRefreshToken(
+        refreshTokenEncoded: string,
+        failureMessage: string,
+    ): RefreshTokenPayload {
+        try {
+            const refreshToken =
+                this.jwtService.verify<RefreshTokenPayload>(
+                    refreshTokenEncoded,
+                );
+            // Access tokens are signed with the same secret but omit `jti`;
+            // rejecting missing `jti` prevents Prisma from throwing on `where: { jti: undefined }`.
+            if (!refreshToken.jti) {
+                throw new UnauthorizedException();
+            }
+            return refreshToken;
+        } catch {
+            this.logger.warn(
+                { reason: 'invalid_refresh_token' },
+                failureMessage,
+            );
+            throw markLogged(new UnauthorizedException());
+        }
+    }
+
+    private async revokeTokenFamily(family: string): Promise<void> {
+        await this.prisma.refresh_tokens.updateMany({
+            where: { family },
+            data: { status: refresh_token_status.REVOKED },
         });
     }
 

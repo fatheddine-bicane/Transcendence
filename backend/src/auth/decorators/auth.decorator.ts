@@ -1,7 +1,9 @@
 import { SetMetadata } from '@nestjs/common';
 import { UserType } from '../../users/enums/user-type.enum.js';
+import type { PermissionKey } from '../constants/permissions.js';
 
 export const USER_TYPE_KEY = 'user_type';
+export const PERMISSIONS_KEY = 'permissions';
 export const PUBLIC_ROUTE_KEY = 'public_key';
 
 /*
@@ -12,6 +14,13 @@ then allowing all user types in
 */
 export const RequiredUserTypes = (...userTypes: UserType[]) =>
     SetMetadata(USER_TYPE_KEY, userTypes);
+
+/*
+INFO: Require all listed permissions (AND). Missing decorator
+skips the permission check. Empty args require no permissions.
+*/
+export const RequiredPermissions = (...permissions: PermissionKey[]) =>
+    SetMetadata(PERMISSIONS_KEY, permissions);
 
 /*
 INFO: This decorator can be user to expose an endpoint

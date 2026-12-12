@@ -22,6 +22,7 @@
     "test:e2e:conf": "vitest run --config ./vitest.config.e2e.ts",
     "test:e2e": "trap 'npm run db:test:down' EXIT && npm run db:test:up && npm run db:test:push && dotenv run -f .env.test -- vitest run --config ./vitest.config.e2e.ts",
     "db:seed": "prisma db seed",
+    "db:seed:system": "tsx prisma/seed-system.ts",
     "db:test:up": "dotenv run -f .env.test -- docker compose -f docker-compose.test.yml up -d",
     "db:test:down": "docker compose -f docker-compose.test.yml down",
     "db:test:push": "dotenv run -f .env.test -- npx prisma db push --accept-data-loss"
@@ -43,6 +44,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "cookie-parser": "^1.4.7",
+    "ioredis": "^6.1.1",
     "nestjs-pino": "^5.3.2",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
