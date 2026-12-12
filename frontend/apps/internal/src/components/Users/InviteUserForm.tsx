@@ -4,6 +4,7 @@ import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { AppForm, useAppForm } from '@repo/ui/components/form';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@repo/ui/components/ui/field';
+import { toast } from '@repo/ui/components/ui/toast';
 import { routes } from '@/lib/routes';
 import { useTRPC } from '@/trpc/client';
 import { getClientErrorMessage } from '@/trpc/get-client-error-message';
@@ -33,6 +34,7 @@ function InviteUserForm() {
             onSubmitAsync: async ({ value }) => {
                 try {
                     await inviteMutation.mutateAsync(value);
+                    toast.success(`Invite sent to ${value.email}.`);
                     return null;
                 } catch (error) {
                     return { form: getClientErrorMessage(error) };
