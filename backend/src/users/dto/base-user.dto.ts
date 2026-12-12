@@ -1,5 +1,4 @@
 import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
-import { PartialType } from '@nestjs/mapped-types';
 import { IsStrongPassword } from '../../common/validation/password.decorators.js';
 
 export class CreateUserDto {
@@ -17,5 +16,3 @@ export class CreateUserDto {
     @IsStrongPassword()
     password: string;
 }
-
-export class UpdateUserDto extends PartialType(CreateUserDto) {}
