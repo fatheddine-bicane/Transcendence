@@ -5,11 +5,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { refresh_token_status } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UserType } from '../users/enums/user-type.enum.js';
+import { RolesService } from '../roles/roles.service.js';
+import { PASSWORD_CHANGE_PURPOSE } from './dto/auth.dto.js';
 import { AuthService } from './auth.service.js';
 
 describe('AuthService', () => {
     let service: AuthService;
     let findUniqueMock: ReturnType<typeof vi.fn>;
+    let usersFindUniqueMock: ReturnType<typeof vi.fn>;
+    let usersUpdateMock: ReturnType<typeof vi.fn>;
     let updateManyMock: ReturnType<typeof vi.fn>;
     let updateMock: ReturnType<typeof vi.fn>;
     let createMock: ReturnType<typeof vi.fn>;
@@ -18,6 +22,8 @@ describe('AuthService', () => {
 
     beforeEach(() => {
         findUniqueMock = vi.fn();
+        usersFindUniqueMock = vi.fn();
+        usersUpdateMock = vi.fn();
         updateManyMock = vi.fn();
         updateMock = vi.fn();
         createMock = vi.fn();
@@ -31,6 +37,10 @@ describe('AuthService', () => {
                 update: updateMock,
                 create: createMock,
             },
+            users: {
+                findUnique: usersFindUniqueMock,
+                update: usersUpdateMock,
+            },
         } as unknown as PrismaService;
 
         const jwtService = {
@@ -38,7 +48,9 @@ describe('AuthService', () => {
             signAsync: signAsyncMock,
         } as unknown as JwtService;
 
-        service = new AuthService(prisma, jwtService);
+        const roles = {} as unknown as RolesService;
+
+        service = new AuthService(prisma, jwtService, roles);
     });
 
     describe('logout', () => {
@@ -101,6 +113,43 @@ describe('AuthService', () => {
                 UnauthorizedException,
             );
             expect(updateManyMock).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('changePassword', () => {
+        it('updates the password and clears must_change_password for a valid token', async () => {
+            verifyMock.mockReturnValue({
+                sub: '42',
+                purpose: PASSWORD_CHANGE_PURPOSE,
+            });
+            usersFindUniqueMock.mockResolvedValue({
+                id: 42,
+                must_change_password: true,
+            });
+            usersUpdateMock.mockResolvedValue({});
+
+            await service.changePassword('change-token', 'NewPassword@2026');
+
+            expect(verifyMock).toHaveBeenCalledWith('change-token');
+            expect(usersUpdateMock).toHaveBeenCalledWith({
+                where: { id: 42 },
+                data: {
+                    hashed_password: expect.any(String),
+                    must_change_password: false,
+                },
+            });
+        });
+
+        it('rejects tokens without password_change purpose', async () => {
+            verifyMock.mockReturnValue({
+                sub: '42',
+                purpose: 'access',
+            });
+
+            await expect(
+                service.changePassword('bad-token', 'NewPassword@2026'),
+            ).rejects.toThrow(UnauthorizedException);
+            expect(usersUpdateMock).not.toHaveBeenCalled();
         });
     });
 

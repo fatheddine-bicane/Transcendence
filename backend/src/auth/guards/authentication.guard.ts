@@ -18,6 +18,7 @@ import {
 import { ERROR_MESSAGES } from '../../common/constants/error-messages.js';
 import { markLogged } from '../../common/logger/logger.config.js';
 import { RolesService } from '../../roles/roles.service.js';
+import { extractBearerToken, parseUserIdFromSub } from '../utils/jwt.js';
 
 const DEFAULT_LANGUAGE: SupportedLanguage = 'en';
 
@@ -42,13 +43,8 @@ export class AuthenticationGuard implements CanActivate {
             .switchToHttp()
             .getRequest<Request & RequestUserObject>();
 
-        const authHeader = request.headers.authorization;
-        if (!authHeader) {
-            throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
-        }
-
-        const [type, accessToken] = authHeader.split(' ');
-        if (type !== 'Bearer' || !accessToken) {
+        const accessToken = extractBearerToken(request.headers.authorization);
+        if (!accessToken) {
             throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
         }
 
@@ -58,12 +54,13 @@ export class AuthenticationGuard implements CanActivate {
         try {
             const token =
                 this.jwtService.verify<AccessTokenPayload>(accessToken);
-            userId = Number(token.sub);
-            if (!Number.isInteger(userId)) {
+            const parsedUserId = parseUserIdFromSub(token.sub);
+            if (parsedUserId === undefined) {
                 throw new UnauthorizedException(
                     ERROR_MESSAGES.AUTH.UNAUTHORIZED,
                 );
             }
+            userId = parsedUserId;
             userType = token.user_type;
         } catch (error) {
             if (error instanceof UnauthorizedException) {

@@ -14,10 +14,18 @@ import { CreateInternalDto } from '../users/dto/internal-user.dto.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import { refresh_token_status } from '../generated/prisma/enums.js';
 import { markLogged } from '../common/logger/logger.config.js';
-import { JWTPair, RefreshTokenPayload } from './dto/auth.dto.js';
+import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
+import {
+    JWTPair,
+    PASSWORD_CHANGE_PURPOSE,
+    RefreshTokenPayload,
+    type PasswordChangeTokenPayload,
+    type SignInResult,
+} from './dto/auth.dto.js';
 import { RolesService } from '../roles/roles.service.js';
 import { UUID } from 'node:crypto';
 import type { CookieOptions, Response } from 'express';
+import { parseUserIdFromSub } from './utils/jwt.js';
 
 @Injectable()
 export class AuthService {
@@ -29,15 +37,13 @@ export class AuthService {
         private readonly roles: RolesService,
     ) {}
 
-    async signIn(
-        email: string,
-        password: string,
-    ): Promise<{ id: number; userType: UserType }> {
+    async signIn(email: string, password: string): Promise<SignInResult> {
         const user = await this.prisma.users.findUnique({
             where: { email },
             select: {
                 id: true,
                 hashed_password: true,
+                must_change_password: true,
 
                 internals: true,
                 counselors: true,
@@ -62,12 +68,84 @@ export class AuthService {
             throw markLogged(new UnauthorizedException());
         }
 
-        if (user.internals) {
-            return { id: user.id, userType: UserType.INTERNAL };
-        } else if (user.patients) {
-            return { id: user.id, userType: UserType.PATIENT };
-        } else {
-            return { id: user.id, userType: UserType.COUNSELOR };
+        if (user.must_change_password) {
+            const changePasswordToken = await this.issuePasswordChangeToken(
+                user.id,
+            );
+            return {
+                mustChangePassword: true,
+                changePasswordToken,
+            };
+        }
+
+        return {
+            id: user.id,
+            userType: this.resolveUserType(user),
+        };
+    }
+
+    async changePassword(token: string, newPassword: string): Promise<void> {
+        const payload = this.verifyPasswordChangeToken(token);
+        const userId = parseUserIdFromSub(payload.sub);
+        if (userId === undefined) {
+            throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
+        }
+
+        const user = await this.prisma.users.findUnique({
+            where: { id: userId },
+            select: { id: true, must_change_password: true },
+        });
+        if (!user || !user.must_change_password) {
+            this.logger.warn(
+                { reason: 'password_change_not_required', userId },
+                'Change password failed',
+            );
+            throw markLogged(
+                new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED),
+            );
+        }
+
+        const hashedPassword = await hash(newPassword);
+        await this.prisma.users.update({
+            where: { id: userId },
+            data: {
+                hashed_password: hashedPassword,
+                must_change_password: false,
+            },
+        });
+    }
+
+    async issuePasswordChangeToken(userId: number): Promise<string> {
+        return this.jwtService.signAsync(
+            { purpose: PASSWORD_CHANGE_PURPOSE },
+            {
+                subject: String(userId),
+                expiresIn: '15m',
+            },
+        );
+    }
+
+    private verifyPasswordChangeToken(token: string) {
+        try {
+            const payload =
+                this.jwtService.verify<PasswordChangeTokenPayload>(token);
+            if (payload.purpose !== PASSWORD_CHANGE_PURPOSE || !payload.sub) {
+                throw new UnauthorizedException(
+                    ERROR_MESSAGES.AUTH.UNAUTHORIZED,
+                );
+            }
+            return payload;
+        } catch (error) {
+            if (error instanceof UnauthorizedException) {
+                throw error;
+            }
+            this.logger.warn(
+                { reason: 'invalid_password_change_token' },
+                'Change password failed',
+            );
+            throw markLogged(
+                new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED),
+            );
         }
     }
 
@@ -277,6 +355,20 @@ export class AuthService {
             where: { family },
             data: { status: refresh_token_status.REVOKED },
         });
+    }
+
+    private resolveUserType(user: {
+        internals: unknown;
+        patients: unknown;
+        counselors: unknown;
+    }): UserType {
+        if (user.internals) {
+            return UserType.INTERNAL;
+        }
+        if (user.patients) {
+            return UserType.PATIENT;
+        }
+        return UserType.COUNSELOR;
     }
 
     private createUserRelation(user_type: UserType) {

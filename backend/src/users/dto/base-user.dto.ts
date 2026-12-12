@@ -1,12 +1,6 @@
-import {
-    IsEmail,
-    IsNotEmpty,
-    IsString,
-    Matches,
-    MaxLength,
-    MinLength,
-} from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 import { PartialType } from '@nestjs/mapped-types';
+import { IsStrongPassword } from '../../common/validation/password.decorators.js';
 
 export class CreateUserDto {
     @IsString()
@@ -20,13 +14,7 @@ export class CreateUserDto {
     @IsEmail()
     email: string;
 
-    @IsString()
-    @MinLength(8)
-    @MaxLength(128)
-    @Matches(new RegExp('^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&]).+$'), {
-        message:
-            'Your password must include an uppercase letter and a lowercase letter, and a numeric value and special character."',
-    })
+    @IsStrongPassword()
     password: string;
 }
 
