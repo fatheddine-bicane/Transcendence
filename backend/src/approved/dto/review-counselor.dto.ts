@@ -1,4 +1,4 @@
-import { IsEnum, IsIn, IsNotEmpty, IsString } from 'class-validator';
+import { IsEnum, IsIn, IsString, Matches } from 'class-validator';
 
 import { counselors_review_status } from '../../generated/prisma/enums.js';
 
@@ -12,6 +12,6 @@ export class ReviewCounselorDto {
     status: counselors_review_status;
 
     @IsString()
-    @IsNotEmpty()
+    @Matches(/\S/, { message: 'feedback should not be empty' })
     feedback: string;
 }

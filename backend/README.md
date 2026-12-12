@@ -111,7 +111,7 @@ npm run db:seed -- --config prisma7.config.ts
 
 ## Counselor Approval API
 
-New counselor accounts start in `PENDING`. Internal staff can browse the pending queue, look up an application, and review it. A review can approve the application, reject it, or request changes with feedback. When the counselor resubmits, the application returns to the pending queue and the previous feedback is cleared.
+New counselor accounts start in `PENDING` with an empty feedback history. Internal staff can browse the pending queue, look up an application, and review it. Each review adds a feedback entry. When the counselor resubmits, the application returns to the pending queue with its feedback history intact.
 
 ### Endpoints
 
@@ -119,8 +119,8 @@ All four routes require an access token from `POST /auth/sign-in` in the `Author
 
 | Method and route | Required role | Behavior |
 | --- | --- | --- |
-| `GET /approved/pending` | Internal | Lists pending applications in signup order, oldest first. |
-| `GET /approved/:id` | Internal | Returns a counselor record with its current status, feedback, and basic account details. |
+| `GET /approved/pending` | Internal | Lists pending applications in signup order, oldest first. Each record includes `review_status` and `review_feedback`. |
+| `GET /approved/:id` | Internal | Returns a counselor record with `review_status`, the `review_feedback` array, and basic account details. |
 | `PATCH /approved/:id/review` | Internal | Reviews a `PENDING` application. Requires `status` and `feedback` in the JSON body. |
 | `PATCH /approved/resubmit` | Counselor | Moves the signed-in counselor's application from `RESUBMIT` to `PENDING`. Send an empty body. |
 
@@ -129,8 +129,8 @@ Use the top-level `id` returned by `GET /approved/pending` for both `:id` routes
 ### Implementation
 
 - The controller defines the routes, applies role requirements, and parses numeric counselor IDs. The review DTO accepts `APPROVED`, `REJECTED`, or `RESUBMIT` and requires a non-empty string for `feedback`. See [ApprovedController](src/approved/approved.controller.ts) and [ReviewCounselorDto](src/approved/dto/review-counselor.dto.ts).
-- The service trims feedback before saving a review. Each Prisma update checks the current status as part of the write, which prevents duplicate submissions from applying the same change to a single pending review. See [ApprovedService](src/approved/approved.service.ts).
-- The database stores status and feedback on the counselor record. The resubmission migration adds `RESUBMIT` to the status enum. See the [Prisma schema](prisma/schema.prisma) and [resubmission migration](prisma/migrations/20261210160026_add_resubmit_counselor_status/migration.sql).
+- The service trims and appends feedback in the same update that records the review decision. Each Prisma update checks the current status as part of the write, so a pending application can receive one decision per review cycle. See [ApprovedService](src/approved/approved.service.ts).
+- The database stores the current decision in `review_status` and feedback entries in `review_feedback`, ordered oldest first. The migration converts existing feedback to the first array entry and uses an empty array where there was no feedback. See the [Prisma schema](prisma/schema.prisma) and [feedback history migration](prisma/migrations/20261212151742_preserve_counselor_review_feedback/migration.sql).
 
 ### Manual test in Postman
 
@@ -160,7 +160,7 @@ Start the backend using the local setup above. The examples use `http://localhos
    Expect `200 OK` with `counselorId`, `status: "RESUBMIT"`, and the saved `feedback`.
 
 4. Send `PATCH http://localhost:3000/approved/resubmit` with **Auth → Bearer Token** and the counselor token. Select **Body → none**. Expect `200 OK` with `status: "PENDING"`.
-5. Send `GET http://localhost:3000/approved/:id` with the internal token to confirm the counselor is `PENDING` and `feedback` is `null`.
+5. Send `GET http://localhost:3000/approved/:id` with the internal token. Confirm that `review_status` is `PENDING` and `review_feedback` still contains the license feedback. Send another review with different feedback, then check the record again to confirm that both entries are present in order.
 
 | Response | Cause |
 | --- | --- |
@@ -169,11 +169,3 @@ Start the backend using the local setup above. The examples use `http://localhos
 | `403 Forbidden` | The signed-in account has the wrong role, or a `REJECTED` counselor tried to resubmit. |
 | `404 Not Found` | The counselor record does not exist. |
 | `409 Conflict` | The application is outside the required status. Review requires `PENDING`, and resubmit requires `RESUBMIT`. |
-
-### Unit tests
-
-From `backend/`, run the approval service tests.
-
-```bash
-npm test -- src/approved/approved.service.spec.ts
-```

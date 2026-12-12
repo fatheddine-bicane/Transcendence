@@ -90,8 +90,8 @@ model counselors {
     price     Decimal? @db.Decimal(10, 2)
 
     // approval review fields
-    status   counselors_review_status @default(PENDING)
-    feedback String?                  @db.Text
+    review_status   counselors_review_status @default(PENDING)
+    review_feedback String[]                 @default([])
 
     specialties  counselor_specialties[]
     appointments appointments[]
