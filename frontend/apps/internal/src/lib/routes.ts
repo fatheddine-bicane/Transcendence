@@ -1,6 +1,8 @@
 import { LayoutDashboard, Shield } from 'lucide-react';
 
 const routes = {
+    signIn: '/',
+    changePassword: '/change-password',
     dashboard: '/dashboard',
     roles: '/dashboard/roles',
     rolesNew: '/dashboard/roles/new',

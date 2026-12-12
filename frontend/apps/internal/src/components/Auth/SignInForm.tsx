@@ -5,6 +5,7 @@ import { Lock, Mail } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { AppForm, useAppForm } from '@repo/ui/components/form';
 import { FieldGroup } from '@repo/ui/components/ui/field';
+import { CHANGE_PASSWORD_TOKEN_KEY } from '@/lib/constants';
 import { routes } from '@/lib/routes';
 import { useTRPC } from '@/trpc/client';
 import { getClientErrorMessage } from '@/trpc/get-client-error-message';
@@ -21,15 +22,21 @@ function SignInForm() {
             onSubmit: signInSchema,
             onSubmitAsync: async ({ value }) => {
                 try {
-                    await signInMutation.mutateAsync(value);
+                    const result = await signInMutation.mutateAsync(value);
+                    if ('mustChangePassword' in result && result.mustChangePassword) {
+                        sessionStorage.setItem(
+                            CHANGE_PASSWORD_TOKEN_KEY,
+                            result.changePasswordToken,
+                        );
+                        router.push(routes.changePassword);
+                        return null;
+                    }
+                    router.push(routes.dashboard);
                     return null;
                 } catch (error) {
                     return { form: getClientErrorMessage(error) };
                 }
             },
-        },
-        onSubmit: async () => {
-            router.push(routes.dashboard);
         },
     });
 
