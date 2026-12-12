@@ -25,17 +25,14 @@ function UserForm({ userId, canUpdate, canChangeRole, initialValues }: UserFormP
     const trpc = useTRPC();
     const updateMutation = useMutation(trpc.users.update.mutationOptions());
     const { data: roleOptions = [] } = useQuery(
-        trpc.roles.list.queryOptions(
-            { page: 1, pageSize: 50 },
-            {
-                enabled: canChangeRole,
-                select: (data) =>
-                    data.roles.filter(
-                        (role) =>
-                            isInviteAssignableRole(role.name) || role.id === initialValues.roleId,
-                    ),
-            },
-        ),
+        trpc.roles.listAll.queryOptions(undefined, {
+            enabled: canChangeRole,
+            select: (data) =>
+                data.roles.filter(
+                    (role) =>
+                        isInviteAssignableRole(role.name) || role.id === initialValues.roleId,
+                ),
+        }),
     );
 
     const form = useAppForm({

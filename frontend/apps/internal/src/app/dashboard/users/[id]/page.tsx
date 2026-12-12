@@ -27,7 +27,7 @@ async function EditUserPage(props: PageProps<'/dashboard/users/[id]'>) {
     }
 
     if (hasPermission(me.permissions, Permission.USERS_UPDATE)) {
-        await queryClient.query(trpc.roles.list.queryOptions({ page: 1, pageSize: 50 }));
+        await queryClient.query(trpc.roles.listAll.queryOptions());
     }
 
     return (

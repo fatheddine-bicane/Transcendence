@@ -19,12 +19,9 @@ function InviteUserForm() {
     const trpc = useTRPC();
     const inviteMutation = useMutation(trpc.users.invite.mutationOptions());
     const { data: roleOptions } = useSuspenseQuery(
-        trpc.roles.list.queryOptions(
-            { page: 1, pageSize: 50 },
-            {
-                select: (data) => data.roles.filter((role) => isInviteAssignableRole(role.name)),
-            },
-        ),
+        trpc.roles.listAll.queryOptions(undefined, {
+            select: (data) => data.roles.filter((role) => isInviteAssignableRole(role.name)),
+        }),
     );
 
     const form = useAppForm({

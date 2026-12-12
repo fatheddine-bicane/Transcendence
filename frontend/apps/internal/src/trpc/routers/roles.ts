@@ -1,6 +1,13 @@
 import { z } from 'zod';
-import { createRole, deleteRole, getRole, listRoles, updateRole } from '@/lib/api/roles';
-import { paginationInputSchema } from '@/validation/pagination';
+import {
+    createRole,
+    deleteRole,
+    getRole,
+    listRoles,
+    updateRole,
+    type RoleDto,
+} from '@/lib/api/roles';
+import { MAX_PAGE_SIZE, paginationInputSchema } from '@/validation/pagination';
 import { createRoleSchema, updateRoleSchema } from '@/validation/role';
 import { authenticatedProcedure, createTRPCRouter } from '@/trpc/init';
 import { mapApiError } from '@/trpc/map-api-error';
@@ -12,6 +19,28 @@ export const rolesRouter = createTRPCRouter({
             mapApiError(error);
         }
         return data;
+    }),
+
+    // Temp: page through roles.list until infinite-scroll options exist for invite/edit dropdowns.
+    listAll: authenticatedProcedure.query(async ({ ctx }) => {
+        const roles: RoleDto[] = [];
+        let page = 1;
+        let totalPages = 1;
+
+        do {
+            const { data, error } = await listRoles(ctx.accessToken, {
+                page,
+                pageSize: MAX_PAGE_SIZE,
+            });
+            if (error) {
+                mapApiError(error);
+            }
+            roles.push(...data.roles);
+            totalPages = data.totalPages;
+            page += 1;
+        } while (page <= totalPages);
+
+        return { roles };
     }),
 
     get: authenticatedProcedure

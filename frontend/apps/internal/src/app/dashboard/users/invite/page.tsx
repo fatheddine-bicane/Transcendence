@@ -12,7 +12,7 @@ async function InviteUserPage() {
         redirect(routes.users);
     }
 
-    await queryClient.query(trpc.roles.list.queryOptions({ page: 1, pageSize: 50 }));
+    await queryClient.query(trpc.roles.listAll.queryOptions());
 
     return (
         <HydrateClient>
