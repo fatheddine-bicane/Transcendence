@@ -219,6 +219,20 @@ export const ERROR_MESSAGES = {
             es: 'No se puede quitar o eliminar el último administrador.',
             fr: 'Impossible de retirer ou de supprimer le dernier administrateur.',
         } satisfies LocalizedMessage,
+
+        INVITE_NOT_PENDING: {
+            ar: 'لا يمكن إعادة إرسال الدعوة إلا للمستخدمين الذين لم يغيروا كلمة المرور بعد.',
+            en: 'Invite can only be resent for users who still must change their password.',
+            es: 'Solo se puede reenviar la invitación a usuarios que aún deben cambiar su contraseña.',
+            fr: "L'invitation ne peut être renvoyée que pour les utilisateurs qui doivent encore changer leur mot de passe.",
+        } satisfies LocalizedMessage,
+
+        NOT_INTERNAL: {
+            ar: 'لا يمكن إعادة إرسال الدعوة إلا للمستخدمين الداخليين.',
+            en: 'Invite can only be resent for internal users.',
+            es: 'Solo se puede reenviar la invitación a usuarios internos.',
+            fr: "L'invitation ne peut être renvoyée que pour les utilisateurs internes.",
+        } satisfies LocalizedMessage,
     },
 
     DOCUMENT: {

@@ -13,6 +13,7 @@ import {
     TableRow,
 } from '@repo/ui/components/ui/table';
 import { DeleteUserButton } from '@/components/Users/DeleteUserButton';
+import { ResendInviteButton } from '@/components/Users/ResendInviteButton';
 import { Pagination } from '@/components/Pagination';
 import { formatDate } from '@/lib/format-date';
 import { hasPermission, Permission } from '@/lib/permissions';
@@ -31,6 +32,7 @@ function UsersList({ page, pageSize }: Props) {
     const { data: usersData } = useSuspenseQuery(trpc.users.list.queryOptions({ page, pageSize }));
 
     const canUpdate = hasPermission(me.permissions, Permission.USERS_UPDATE);
+    const canInvite = hasPermission(me.permissions, Permission.USERS_INVITE);
     const canDelete = hasPermission(me.permissions, Permission.USERS_DELETE);
 
     return (
@@ -62,6 +64,10 @@ function UsersList({ page, pageSize }: Props) {
                         {usersData.users.map((user) => {
                             const isSelf = user.id === me.id;
                             const showEdit = canUpdate;
+                            const showResend =
+                                canInvite &&
+                                user.mustChangePassword &&
+                                user.userType === 'internal';
                             const showDelete = canDelete && !isSelf;
 
                             return (
@@ -93,6 +99,11 @@ function UsersList({ page, pageSize }: Props) {
                                                 )}
                                                 {showEdit ? 'Edit' : 'View'}
                                             </Button>
+                                            {showResend && (
+                                                <ResendInviteButton
+                                                    user={{ id: user.id, email: user.email }}
+                                                />
+                                            )}
                                             {showDelete && (
                                                 <DeleteUserButton
                                                     user={{

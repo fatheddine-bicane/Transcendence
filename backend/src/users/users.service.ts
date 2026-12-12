@@ -1,4 +1,5 @@
 import {
+    BadRequestException,
     ConflictException,
     ForbiddenException,
     Injectable,
@@ -63,21 +64,60 @@ export class UsersService {
 
         await this.roles.onUserRoleChanged(created.id, previousRoleId);
 
-        try {
-            await this.mail.sendInviteEmail({
-                to: dto.email,
-                firstName: dto.firstName,
-                temporaryPassword,
-            });
-        } catch (error) {
-            this.logger.error(
-                { err: error, userId: created.id, email: dto.email },
-                'Invite created but email failed',
-            );
-            throw error;
-        }
+        await this.sendInviteEmailOrThrow({
+            userId: created.id,
+            to: dto.email,
+            firstName: dto.firstName,
+            temporaryPassword,
+            failureMessage: 'Invite created but email failed',
+        });
 
         return this.toUserDto(created);
+    }
+
+    async resendInvite(userId: number) {
+        const existing = await this.prisma.users.findUnique({
+            where: { id: userId },
+            select: {
+                id: true,
+                email: true,
+                first_name: true,
+                must_change_password: true,
+                internals: { select: { id: true } },
+            },
+        });
+        if (!existing) {
+            throw new NotFoundException(ERROR_MESSAGES.USER.NOT_FOUND);
+        }
+        if (!existing.internals) {
+            throw new BadRequestException(ERROR_MESSAGES.USER.NOT_INTERNAL);
+        }
+        if (!existing.must_change_password) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.USER.INVITE_NOT_PENDING,
+            );
+        }
+
+        const temporaryPassword = generateTemporaryPassword();
+        const hashedPassword = await hash(temporaryPassword);
+
+        await this.prisma.users.update({
+            where: { id: userId },
+            data: {
+                hashed_password: hashedPassword,
+                must_change_password: true,
+            },
+        });
+
+        await this.sendInviteEmailOrThrow({
+            userId,
+            to: existing.email,
+            firstName: existing.first_name,
+            temporaryPassword,
+            failureMessage: 'Invite password rotated but email failed',
+        });
+
+        return this.getUser(userId);
     }
 
     async listUsers(query: ListUsersQueryDto = {}): Promise<ListUsersResult> {
@@ -200,6 +240,28 @@ export class UsersService {
         });
 
         await this.roles.onUserRoleChanged(userId, previousRoleId);
+    }
+
+    private async sendInviteEmailOrThrow(params: {
+        userId: number;
+        to: string;
+        firstName: string;
+        temporaryPassword: string;
+        failureMessage: string;
+    }) {
+        try {
+            await this.mail.sendInviteEmail({
+                to: params.to,
+                firstName: params.firstName,
+                temporaryPassword: params.temporaryPassword,
+            });
+        } catch (error) {
+            this.logger.error(
+                { err: error, userId: params.userId, email: params.to },
+                params.failureMessage,
+            );
+            throw error;
+        }
     }
 
     private async createInvitedInternalUser(

@@ -61,6 +61,13 @@ export class UsersController {
         return { user };
     }
 
+    @Post(':id/resend-invite')
+    @RequiredPermissions(Permission.USERS_INVITE)
+    async resendInvite(@Param('id', ParseIntPipe) id: number) {
+        const user = await this.usersService.resendInvite(id);
+        return { user };
+    }
+
     @Patch(':id')
     @RequiredPermissions(Permission.USERS_UPDATE)
     async updateUser(

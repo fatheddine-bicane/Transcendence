@@ -90,4 +90,12 @@ async function deleteUser(accessToken: string, userId: number) {
     );
 }
 
-export { listUsers, getUser, inviteUser, updateUser, deleteUser };
+async function resendInvite(accessToken: string, userId: number) {
+    return apiFetchAuth<{ user: UserDto }>(
+        `${USERS_BASE}/${userId}/resend-invite`,
+        { method: 'POST', logger, caller: `${component}.resendInvite` },
+        accessToken,
+    );
+}
+
+export { listUsers, getUser, inviteUser, updateUser, deleteUser, resendInvite };

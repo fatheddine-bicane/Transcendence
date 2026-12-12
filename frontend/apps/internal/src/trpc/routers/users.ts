@@ -4,6 +4,7 @@ import {
     getUser,
     inviteUser,
     listUsers,
+    resendInvite,
     updateUser,
 } from '@/lib/api/users';
 import { paginationInputSchema } from '@/validation/pagination';
@@ -37,6 +38,16 @@ export const usersRouter = createTRPCRouter({
         }
         return data;
     }),
+
+    resendInvite: authenticatedProcedure
+        .input(z.object({ id: z.number().int().positive() }))
+        .mutation(async ({ ctx, input }) => {
+            const { data, error } = await resendInvite(ctx.accessToken, input.id);
+            if (error) {
+                mapApiError(error);
+            }
+            return data;
+        }),
 
     update: authenticatedProcedure
         .input(z.object({ id: z.number().int().positive() }).and(updateUserSchema))

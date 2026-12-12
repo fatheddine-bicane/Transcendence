@@ -29,8 +29,7 @@ function UserForm({ userId, canUpdate, canChangeRole, initialValues }: UserFormP
             enabled: canChangeRole,
             select: (data) =>
                 data.roles.filter(
-                    (role) =>
-                        isInviteAssignableRole(role.name) || role.id === initialValues.roleId,
+                    (role) => isInviteAssignableRole(role.name) || role.id === initialValues.roleId,
                 ),
         }),
     );
