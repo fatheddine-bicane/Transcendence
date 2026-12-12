@@ -22,6 +22,7 @@ import { DocuemntsModule } from './docuemnts/docuemnts.module.js';
 import { S3Module } from './s3/s3.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { HealthController } from './health/health.controller.js';
+import { ChatModule } from './chat/chat.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -62,6 +63,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         SlotsModule,
         DocuemntsModule,
         S3Module,
+        ChatModule,
     ],
     controllers: [HealthController],
     providers: [
