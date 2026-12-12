@@ -50,6 +50,8 @@ model users {
 
     // one on one with the Patient table
     patients patients?
+
+    messages message[]
 }
 
 model profiles {
@@ -172,6 +174,7 @@ model appointments {
     patients   patients @relation(fields: [patient_id], references: [id])
 
     documents documents[]
+    messages  message[]
 }
 
 enum slot_state {
@@ -221,4 +224,18 @@ model documents {
 
     appointment_id Int?
     appointments   appointments? @relation(fields: [appointment_id], references: [id], onDelete: SetNull)
+}
+
+model message {
+    id             Int      @id @default(autoincrement())
+    appointment_id Int
+    sender_id      Int
+    content        String   @db.Text
+    read_at        DateTime
+    created_at     DateTime @default(now())
+
+    appointment appointments @relation(fields: [appointment_id], references: [id], onDelete: Cascade)
+    sender      users        @relation(fields: [sender_id], references: [id], onDelete: Cascade)
+
+    @@index([appointment_id, created_at])
 }
