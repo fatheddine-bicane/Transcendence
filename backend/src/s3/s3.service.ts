@@ -5,6 +5,7 @@ import {
     NotFound,
     PutObjectCommand,
     S3Client,
+    type S3ClientConfig,
     S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -19,20 +20,40 @@ import {
 @Injectable()
 export class S3Service {
     private readonly s3Client: S3Client;
+    private readonly presignClient: S3Client;
     private readonly bucketName: string;
 
-    constructor(private readonly config: ConfigService) {
-        this.bucketName = this.config.getOrThrow('AWS_BUCKET_NAME');
+    constructor(config: ConfigService) {
+        this.bucketName = config.getOrThrow('AWS_BUCKET_NAME');
 
-        this.s3Client = new S3Client({
-            region: this.config.getOrThrow('AWS_S3_REGION'),
+        const endpoint = config.get<string>('AWS_S3_ENDPOINT') || undefined;
+        const publicEndpoint =
+            config.get<string>('AWS_S3_PUBLIC_ENDPOINT') || endpoint;
+        const clientConfig: S3ClientConfig = {
+            region: config.getOrThrow<string>('AWS_S3_REGION'),
             credentials: {
-                accessKeyId: this.config.getOrThrow('AWS_ACCESS_KEY_ID'),
-                secretAccessKey: this.config.getOrThrow(
+                accessKeyId: config.getOrThrow<string>('AWS_ACCESS_KEY_ID'),
+                secretAccessKey: config.getOrThrow<string>(
                     'AWS_SECRET_ACCESS_KEY',
                 ),
             },
+            // The uploader supplies the body after the URL is signed.
+            requestChecksumCalculation: 'WHEN_REQUIRED',
+        };
+
+        this.s3Client = new S3Client({
+            ...clientConfig,
+            endpoint,
+            forcePathStyle: Boolean(endpoint),
         });
+        this.presignClient =
+            publicEndpoint === endpoint
+                ? this.s3Client
+                : new S3Client({
+                      ...clientConfig,
+                      endpoint: publicEndpoint,
+                      forcePathStyle: true,
+                  });
     }
 
     /**
@@ -52,7 +73,7 @@ export class S3Service {
             ContentLength: fileSize,
         });
 
-        return await getSignedUrl(this.s3Client, command, { expiresIn });
+        return await getSignedUrl(this.presignClient, command, { expiresIn });
     }
 
     /**
@@ -67,7 +88,7 @@ export class S3Service {
             Key: objectKey,
         });
 
-        return await getSignedUrl(this.s3Client, command, { expiresIn });
+        return await getSignedUrl(this.presignClient, command, { expiresIn });
     }
 
     /**

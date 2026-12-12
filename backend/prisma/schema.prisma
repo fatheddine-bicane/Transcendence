@@ -18,6 +18,13 @@ enum refresh_token_status {
     REVOKED
 }
 
+enum counselors_review_status {
+    PENDING
+    APPROVED
+    REJECTED
+    RESUBMIT
+}
+
 enum gender {
     FEMALE
     MALE
@@ -124,6 +131,10 @@ model counselors {
     // profile fields
     exp_years Int?
     price     Decimal? @db.Decimal(10, 2)
+
+    // approval review fields
+    review_status   counselors_review_status @default(PENDING)
+    review_feedback String[]                 @default([])
 
     specialties  counselor_specialties[]
     appointments appointments[]

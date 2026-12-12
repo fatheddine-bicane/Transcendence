@@ -10,8 +10,9 @@ import { PUBLIC_ROUTE_KEY } from '../decorators/auth.decorator.js';
 import type { Request } from 'express';
 import { JwtService } from '@nestjs/jwt';
 import {
-    RequestUserObject,
     SUPPORTED_LANGUAGES,
+    type AccessTokenPayload,
+    type RequestUserObject,
     type SupportedLanguage,
 } from '../dto/auth.dto.js';
 import { ERROR_MESSAGES } from '../../common/constants/error-messages.js';
@@ -55,7 +56,8 @@ export class AuthenticationGuard implements CanActivate {
         let userType: RequestUserObject['user']['userType'];
 
         try {
-            const token = this.jwtService.verify(accessToken);
+            const token =
+                this.jwtService.verify<AccessTokenPayload>(accessToken);
             userId = Number(token.sub);
             if (!Number.isInteger(userId)) {
                 throw new UnauthorizedException(

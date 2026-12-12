@@ -9,6 +9,7 @@ import { AuthenticationGuard } from './auth/guards/authentication.guard.js';
 import { AuthorizationGuard } from './auth/guards/authorization.guard.js';
 import { ScheduleModule } from '@nestjs/schedule';
 import { RefreshTokenSchedule } from './auth/tasks/refresh-tokens.schedule.js';
+import { ApprovedModule } from './approved/approved.module.js';
 import { CounselorsModule } from './counselors/counselors.module.js';
 import { MatchingModule } from './matching/matching.module.js';
 import { AppointmentsModule } from './appointments/appointments.module.js';
@@ -63,6 +64,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         RolesModule,
         PermissionsModule,
         UsersModule,
+        ApprovedModule,
         CounselorsModule,
         MatchingModule,
         AppointmentsModule,
