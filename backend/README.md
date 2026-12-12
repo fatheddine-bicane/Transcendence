@@ -115,11 +115,12 @@ New counselor accounts start in `PENDING` with an empty feedback history. Intern
 
 ### Endpoints
 
-All four routes require an access token from `POST /auth/sign-in` in the `Authorization: Bearer <accessToken>` header.
+All routes require an access token from `POST /auth/sign-in` in the `Authorization: Bearer <accessToken>` header.
 
 | Method and route | Required role | Behavior |
 | --- | --- | --- |
 | `GET /approved/pending` | Internal | Lists pending applications in signup order, oldest first. Each record includes `review_status` and `review_feedback`. |
+| `GET /approved/me` | Counselor | Returns the signed-in counselor’s `review_status` and `review_feedback`, oldest first. Before the first review, feedback is an empty array. |
 | `GET /approved/:id` | Internal | Returns a counselor record with `review_status`, the `review_feedback` array, and basic account details. |
 | `PATCH /approved/:id/review` | Internal | Reviews a `PENDING` application. Requires `status` and `feedback` in the JSON body. |
 | `PATCH /approved/resubmit` | Counselor | Moves the signed-in counselor's application from `RESUBMIT` to `PENDING`. Send an empty body. |
@@ -159,8 +160,9 @@ Start the backend using the local setup above. The examples use `http://localhos
 
    Expect `200 OK` with `counselorId`, `status: "RESUBMIT"`, and the saved `feedback`.
 
-4. Send `PATCH http://localhost:3000/approved/resubmit` with **Auth → Bearer Token** and the counselor token. Select **Body → none**. Expect `200 OK` with `status: "PENDING"`.
-5. Send `GET http://localhost:3000/approved/:id` with the internal token. Confirm that `review_status` is `PENDING` and `review_feedback` still contains the license feedback. Send another review with different feedback, then check the record again to confirm that both entries are present in order.
+4. Send `GET http://localhost:3000/approved/me` with the counselor token and **Body → none**. Expect `200 OK`, `review_status` set to `RESUBMIT`, and the saved feedback at the end of `review_feedback`. The first review is at index `0`. Repeat with a patient token to check for `403 Forbidden`, then remove the token to check for `401 Unauthorized`.
+5. Send `PATCH http://localhost:3000/approved/resubmit` with **Auth → Bearer Token** and the counselor token. Select **Body → none**. Expect `200 OK` with `status: "PENDING"`.
+6. Send `GET http://localhost:3000/approved/:id` with the internal token. Confirm that `review_status` is `PENDING` and `review_feedback` still contains the license feedback. Send another review with different feedback, then check the record again to confirm that both entries are present in order.
 
 | Response | Cause |
 | --- | --- |

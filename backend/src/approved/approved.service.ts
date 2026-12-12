@@ -30,6 +30,15 @@ export class ApprovedService {
         });
     }
 
+    async getMyReview(userId: number) {
+        const review = await this.prisma.counselors.findUnique({
+            where: { user_id: userId },
+            select: { review_status: true, review_feedback: true },
+        });
+        if (!review) throw new NotFoundException('Counselor not found');
+        return review;
+    }
+
     async getCounselor(counselorId: number) {
         const counselor = await this.prisma.counselors.findUnique({
             where: { id: counselorId },
