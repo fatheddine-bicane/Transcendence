@@ -10,6 +10,12 @@ services:
     volumes:
       - db_volume:/var/lib/postgesql
 
+  redis:
+    image: redis:7.4-alpine
+    restart: always
+    ports: [6379:6379]
+    volumes:
+      - redis_volume:/data
 
   adminer:
     image: adminer
@@ -36,7 +42,7 @@ services:
       timeout: 2s
       retries: 30
 
-
 volumes:
   db_volume:
   s3_volume:
+  redis_volume:

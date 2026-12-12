@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
-import { counselors_approved_status } from '../generated/prisma/enums.js';
+import { counselors_review_status } from '../generated/prisma/enums.js';
 
 const COUNSELOR_USER_SELECT = {
     select: {
@@ -24,10 +24,19 @@ export class ApprovedService {
 
     async getPendingCounselors() {
         return this.prisma.counselors.findMany({
-            where: { status: counselors_approved_status.PENDING },
+            where: { review_status: counselors_review_status.PENDING },
             include: { users: COUNSELOR_USER_SELECT },
             orderBy: { users: { created_at: 'asc' } },
         });
+    }
+
+    async getMyReview(userId: number) {
+        const review = await this.prisma.counselors.findUnique({
+            where: { user_id: userId },
+            select: { review_status: true, review_feedback: true },
+        });
+        if (!review) throw new NotFoundException('Counselor not found');
+        return review;
     }
 
     async getCounselor(counselorId: number) {
@@ -41,15 +50,19 @@ export class ApprovedService {
 
     async reviewCounselor(
         counselorId: number,
-        status: counselors_approved_status,
+        status: counselors_review_status,
         feedback: string,
     ) {
+        const trimmedFeedback = feedback.trim();
         const result = await this.prisma.counselors.updateMany({
             where: {
                 id: counselorId,
-                status: counselors_approved_status.PENDING,
+                review_status: counselors_review_status.PENDING,
             },
-            data: { status, feedback: feedback.trim() },
+            data: {
+                review_status: status,
+                review_feedback: { push: trimmedFeedback },
+            },
         });
 
         if (result.count === 0) {
@@ -64,7 +77,7 @@ export class ApprovedService {
             message: 'Counselor reviewed successfully',
             counselorId,
             status,
-            feedback: feedback.trim(),
+            feedback: trimmedFeedback,
         };
     }
 
@@ -72,11 +85,10 @@ export class ApprovedService {
         const result = await this.prisma.counselors.updateMany({
             where: {
                 user_id: userId,
-                status: counselors_approved_status.RESUBMIT,
+                review_status: counselors_review_status.RESUBMIT,
             },
             data: {
-                status: counselors_approved_status.PENDING,
-                feedback: null,
+                review_status: counselors_review_status.PENDING,
             },
         });
 
@@ -87,7 +99,7 @@ export class ApprovedService {
             if (!counselor) {
                 throw new NotFoundException('Counselor not found');
             }
-            if (counselor.status === counselors_approved_status.REJECTED) {
+            if (counselor.review_status === counselors_review_status.REJECTED) {
                 throw new ForbiddenException(
                     'Rejected counselors are permanently suspended and cannot resubmit',
                 );
@@ -99,7 +111,7 @@ export class ApprovedService {
 
         return {
             message: 'Counselor resubmitted successfully',
-            status: counselors_approved_status.PENDING,
+            status: counselors_review_status.PENDING,
         };
     }
 }
