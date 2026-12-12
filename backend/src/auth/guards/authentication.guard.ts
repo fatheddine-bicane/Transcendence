@@ -31,7 +31,6 @@ export class AuthenticationGuard implements CanActivate {
         private readonly roles: RolesService,
     ) {}
 
-
     async canActivate(context: ExecutionContext): Promise<boolean> {
         const isPublicRoute = this.reflector.getAllAndOverride(
             PUBLIC_ROUTE_KEY,
@@ -57,7 +56,8 @@ export class AuthenticationGuard implements CanActivate {
         let userType: RequestUserObject['user']['userType'];
 
         try {
-            const token = this.jwtService.verify<AccessTokenPayload>(accessToken);
+            const token =
+                this.jwtService.verify<AccessTokenPayload>(accessToken);
             userId = Number(token.sub);
             if (!Number.isInteger(userId)) {
                 throw new UnauthorizedException(
