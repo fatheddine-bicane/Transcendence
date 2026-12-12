@@ -227,12 +227,12 @@ model documents {
 }
 
 model message {
-    id             Int      @id @default(autoincrement())
+    id             Int       @id @default(autoincrement())
     appointment_id Int
     sender_id      Int
-    content        String   @db.Text
-    read_at        DateTime
-    created_at     DateTime @default(now())
+    content        String    @db.Text
+    read_at        DateTime?
+    created_at     DateTime  @default(now())
 
     appointment appointments @relation(fields: [appointment_id], references: [id], onDelete: Cascade)
     sender      users        @relation(fields: [sender_id], references: [id], onDelete: Cascade)
