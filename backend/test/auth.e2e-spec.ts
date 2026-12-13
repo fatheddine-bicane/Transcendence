@@ -1,9 +1,10 @@
-import { HttpStatus, INestApplication } from '@nestjs/common';
+import { Controller, Get, HttpStatus, INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AuthModule } from '../src/auth/auth.module.js';
+import { RequiredUserTypes } from '../src/auth/decorators/auth.decorator.js';
 import { AuthenticationGuard } from '../src/auth/guards/authentication.guard.js';
 import { AuthorizationGuard } from '../src/auth/guards/authorization.guard.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
@@ -14,6 +15,15 @@ import { hash } from 'argon2';
 import { UserType } from '../src/users/enums/user-type.enum.js';
 import { MailService } from '../src/mail/mail.service.js';
 import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
+
+@Controller('probe')
+@RequiredUserTypes()
+class EmailGateProbeController {
+    @Get()
+    probe() {
+        return { ok: true };
+    }
+}
 
 describe('Auth', () => {
     let authController: INestApplication;
@@ -41,6 +51,7 @@ describe('Auth', () => {
                     signOptions: { expiresIn: '15m' },
                 }),
             ],
+            controllers: [EmailGateProbeController],
             providers: [
                 { provide: APP_GUARD, useClass: AuthenticationGuard },
                 { provide: APP_GUARD, useClass: AuthorizationGuard },
@@ -558,6 +569,191 @@ describe('Auth', () => {
                 token: 'not-a-real-token',
                 newPassword: 'NewPassword@2026',
             })
+            .expect(HttpStatus.BAD_REQUEST);
+    });
+
+    it('keeps me available and blocks other routes until the email is confirmed', async () => {
+        const signUpRes = await request(authController.getHttpServer())
+            .post(`/auth/sign-up/${UserType.PATIENT}`)
+            .send({
+                type: UserType.PATIENT,
+                firstName: 'Gated',
+                lastName: 'User',
+                email: 'gated-patient@test.com',
+                password: 'TestPassword@2026',
+            })
+            .expect(HttpStatus.CREATED);
+
+        const accessToken = signUpRes.body.accessToken as string;
+
+        const me = await request(authController.getHttpServer())
+            .get('/auth/me')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.OK);
+        expect(me.body.emailVerified).toBe(false);
+
+        await request(authController.getHttpServer())
+            .get('/probe')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.FORBIDDEN);
+
+        await request(authController.getHttpServer())
+            .post('/auth/confirm-email')
+            .send({ token: confirmTokenFromLastSignup() })
+            .expect(HttpStatus.NO_CONTENT);
+
+        const confirmed = await request(authController.getHttpServer())
+            .get('/auth/me')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.OK);
+        expect(confirmed.body.emailVerified).toBe(true);
+
+        await request(authController.getHttpServer())
+            .get('/probe')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.OK)
+            .expect({ ok: true });
+    });
+
+    it('does not send another confirmation email during the resend cooldown', async () => {
+        const signUpRes = await request(authController.getHttpServer())
+            .post(`/auth/sign-up/${UserType.PATIENT}`)
+            .send({
+                type: UserType.PATIENT,
+                firstName: 'Cooldown',
+                lastName: 'User',
+                email: 'cooldown-patient@test.com',
+                password: 'TestPassword@2026',
+            })
+            .expect(HttpStatus.CREATED);
+
+        expect(sendConfirmEmail).toHaveBeenCalledTimes(1);
+
+        await request(authController.getHttpServer())
+            .post('/auth/resend-confirmation')
+            .set('Authorization', `Bearer ${signUpRes.body.accessToken}`)
+            .expect(HttpStatus.NO_CONTENT);
+
+        expect(sendConfirmEmail).toHaveBeenCalledTimes(1);
+        expect(await prisma.mail_tokens.count()).toBe(1);
+    });
+
+    it('rejects a confirmation token that was already used or has expired', async () => {
+        await request(authController.getHttpServer())
+            .post(`/auth/sign-up/${UserType.PATIENT}`)
+            .send({
+                type: UserType.PATIENT,
+                firstName: 'Reuse',
+                lastName: 'User',
+                email: 'reuse-confirm@test.com',
+                password: 'TestPassword@2026',
+            })
+            .expect(HttpStatus.CREATED);
+
+        const token = confirmTokenFromLastSignup();
+
+        await request(authController.getHttpServer())
+            .post('/auth/confirm-email')
+            .send({ token })
+            .expect(HttpStatus.NO_CONTENT);
+
+        await request(authController.getHttpServer())
+            .post('/auth/confirm-email')
+            .send({ token })
+            .expect(HttpStatus.BAD_REQUEST);
+
+        sendConfirmEmail.mockClear();
+        buildWebMailLink.mockClear();
+
+        await request(authController.getHttpServer())
+            .post(`/auth/sign-up/${UserType.COUNSELOR}`)
+            .send({
+                type: UserType.COUNSELOR,
+                firstName: 'Expired',
+                lastName: 'User',
+                email: 'expired-confirm@test.com',
+                password: 'TestPassword@2026',
+            })
+            .expect(HttpStatus.CREATED);
+
+        const expiredToken = confirmTokenFromLastSignup();
+        await prisma.mail_tokens.updateMany({
+            where: { used_at: null },
+            data: { expires_at: new Date(Date.now() - 1000) },
+        });
+
+        await request(authController.getHttpServer())
+            .post('/auth/confirm-email')
+            .send({ token: expiredToken })
+            .expect(HttpStatus.BAD_REQUEST);
+
+        const row = await prisma.users.findUnique({
+            where: { email: 'expired-confirm@test.com' },
+            select: { email_verified_at: true },
+        });
+        expect(row?.email_verified_at).toBeNull();
+    });
+
+    it('resets a counselor password and rejects a reused or expired reset token', async () => {
+        await request(authController.getHttpServer())
+            .post(`/auth/sign-up/${UserType.COUNSELOR}`)
+            .send({
+                type: UserType.COUNSELOR,
+                firstName: 'Reset',
+                lastName: 'Counselor',
+                email: 'reset-counselor@test.com',
+                password: 'TestPassword@2026',
+            })
+            .expect(HttpStatus.CREATED);
+
+        buildWebMailLink.mockImplementation(
+            (_locale: string, _path: string, token: string) =>
+                `http://localhost:3001/en/reset-password?token=${token}`,
+        );
+
+        await request(authController.getHttpServer())
+            .post('/auth/forgot-password')
+            .send({ email: 'reset-counselor@test.com', locale: 'fr' })
+            .expect(HttpStatus.NO_CONTENT);
+
+        const token = buildWebMailLink.mock.calls.find(
+            ([, path]) => path === 'reset-password',
+        )![2] as string;
+
+        await request(authController.getHttpServer())
+            .post('/auth/reset-password')
+            .send({ token, newPassword: 'NewPassword@2026' })
+            .expect(HttpStatus.NO_CONTENT);
+
+        await request(authController.getHttpServer())
+            .post('/auth/reset-password')
+            .send({ token, newPassword: 'NewerPassword@2026' })
+            .expect(HttpStatus.BAD_REQUEST);
+
+        await request(authController.getHttpServer())
+            .post('/auth/sign-in')
+            .send({
+                email: 'reset-counselor@test.com',
+                password: 'NewPassword@2026',
+            })
+            .expect(HttpStatus.OK);
+
+        await request(authController.getHttpServer())
+            .post('/auth/forgot-password')
+            .send({ email: 'reset-counselor@test.com' })
+            .expect(HttpStatus.NO_CONTENT);
+
+        const expiredToken = buildWebMailLink.mock.calls.findLast(
+            ([, path]) => path === 'reset-password',
+        )![2] as string;
+        await prisma.mail_tokens.updateMany({
+            where: { used_at: null, purpose: 'reset_password' },
+            data: { expires_at: new Date(Date.now() - 1000) },
+        });
+
+        await request(authController.getHttpServer())
+            .post('/auth/reset-password')
+            .send({ token: expiredToken, newPassword: 'ExpiredPassword@2026' })
             .expect(HttpStatus.BAD_REQUEST);
     });
     // -------------------------------------------------------

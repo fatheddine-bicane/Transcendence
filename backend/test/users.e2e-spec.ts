@@ -24,6 +24,7 @@ describe('Users (e2e)', () => {
     let rolesService: RolesService;
 
     const sendInviteEmail = vi.fn().mockResolvedValue(undefined);
+    const sendConfirmEmail = vi.fn().mockResolvedValue(undefined);
 
     async function signUp(
         userType: UserType,
@@ -96,7 +97,7 @@ describe('Users (e2e)', () => {
             ],
         })
             .overrideProvider(MailService)
-            .useValue({ sendInviteEmail })
+            .useValue({ sendInviteEmail, sendConfirmEmail })
             .compile();
 
         prisma = moduleRef.get(PrismaService);
@@ -112,6 +113,7 @@ describe('Users (e2e)', () => {
 
     beforeEach(async () => {
         sendInviteEmail.mockClear();
+        sendConfirmEmail.mockClear();
         await prisma.user_roles.deleteMany({});
         await prisma.role_permissions.deleteMany({
             where: { roles: { is_system: false } },
@@ -154,6 +156,7 @@ describe('Users (e2e)', () => {
             }),
         );
         expect(sendInviteEmail).toHaveBeenCalledTimes(1);
+        expect(sendConfirmEmail).not.toHaveBeenCalled();
 
         const invitedRow = await prisma.users.findUnique({
             where: { email: inviteEmail },
