@@ -39,14 +39,15 @@ model refresh_tokens {
 }
 
 model users {
-    id                Int       @id @default(autoincrement())
-    first_name        String    @db.VarChar(150)
-    last_name         String    @db.VarChar(150)
-    created_at        DateTime  @default(now())
-    updated_at        DateTime  @updatedAt
-    email             String    @unique @db.VarChar(255)
-    email_verified_at DateTime?
-    hashed_password   String?   @db.VarChar(255)
+    id                   Int       @id @default(autoincrement())
+    first_name           String    @db.VarChar(150)
+    last_name            String    @db.VarChar(150)
+    created_at           DateTime  @default(now())
+    updated_at           DateTime  @updatedAt
+    email                String    @unique @db.VarChar(255)
+    email_verified_at    DateTime?
+    hashed_password      String?   @db.VarChar(255)
+    must_change_password Boolean   @default(false)
 
     profile   profiles?
     // one on one with the Internal table

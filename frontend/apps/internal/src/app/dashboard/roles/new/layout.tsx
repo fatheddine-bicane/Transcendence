@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Button } from '@repo/ui/components/ui/button';
 import { routes } from '@/lib/routes';
 
-function NewRoleLayout({ children }: { children: React.ReactNode }) {
+function NewRoleLayout({ children }: LayoutProps<'/dashboard/roles/new'>) {
     return (
         <div className="space-y-4">
             <Button

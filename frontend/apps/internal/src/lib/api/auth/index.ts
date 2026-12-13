@@ -22,15 +22,49 @@ class ApiMissingRefreshTokenError extends Error {
     }
 }
 
+type SignInSessionData = {
+    mustChangePassword?: false;
+    accessToken: string;
+    refreshToken: string;
+};
+
+type SignInPasswordChangeData = {
+    mustChangePassword: true;
+    changePasswordToken: string;
+};
+
+type SignInData = SignInSessionData | SignInPasswordChangeData;
+
+type SignInApiResponse = {
+    accessToken?: string;
+    mustChangePassword?: boolean;
+    changePasswordToken?: string;
+};
+
+const component = 'internal.auth';
+
 async function authSignIn(email: string, password: string) {
-    const { data, error, meta } = await apiFetch<{ accessToken?: string }>('/auth/sign-in', {
+    const { data, error, meta } = await apiFetch<SignInApiResponse>('/auth/sign-in', {
         logger,
-        caller: 'internal.auth.signIn',
+        caller: `${component}.signIn`,
         body: { email, password },
     });
 
     if (error) {
         return { data: null, error };
+    }
+
+    if (data.mustChangePassword === true) {
+        if (!data.changePasswordToken) {
+            return { data: null, error: new ApiRequestError(500) };
+        }
+        return {
+            data: {
+                mustChangePassword: true as const,
+                changePasswordToken: data.changePasswordToken,
+            } satisfies SignInPasswordChangeData,
+            error: null,
+        };
     }
 
     if (!data.accessToken) {
@@ -46,9 +80,34 @@ async function authSignIn(email: string, password: string) {
         data: {
             accessToken: data.accessToken,
             refreshToken,
-        },
+        } satisfies SignInSessionData,
         error: null,
     };
 }
 
-export { authSignIn, ApiMissingRefreshTokenError, ApiUnauthorizedError, ApiRequestError };
+async function authChangePassword(changePasswordToken: string, newPassword: string) {
+    const { error } = await apiFetch('/auth/change-password', {
+        method: 'POST',
+        logger,
+        caller: `${component}.changePassword`,
+        headers: {
+            Authorization: `Bearer ${changePasswordToken}`,
+        },
+        body: { newPassword },
+    });
+
+    if (error) {
+        return { data: null, error };
+    }
+
+    return { data: { ok: true as const }, error: null };
+}
+
+export {
+    authSignIn,
+    authChangePassword,
+    ApiMissingRefreshTokenError,
+    ApiUnauthorizedError,
+    ApiRequestError,
+};
+export type { SignInData };

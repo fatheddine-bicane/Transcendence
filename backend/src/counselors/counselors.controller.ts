@@ -1,9 +1,6 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { CounselorsService } from './counselors.service.js';
-import {
-    Public,
-    RequiredUserTypes,
-} from '../auth/decorators/auth.decorator.js';
+import { RequiredUserTypes } from '../auth/decorators/auth.decorator.js';
 import { UserType } from '../auth/enums/user-type.enum.js';
 
 @RequiredUserTypes(UserType.PATIENT)

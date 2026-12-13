@@ -14,6 +14,7 @@ import {
     ValidationPipe,
 } from '@nestjs/common';
 import {
+    ChangePasswordDto,
     EmptyBodyDto,
     SignInDto,
     type RequestUserObject,
@@ -25,6 +26,7 @@ import { SignUpValidationPipe } from './pipes/user-signup.pipe.js';
 import { Public, RequiredUserTypes } from './decorators/auth.decorator.js';
 import type { Request, Response } from 'express';
 import { StrictValidationPipe } from '../common/pipes/strict-validation.pipe.js';
+import { extractBearerToken } from './utils/jwt.js';
 
 @RequiredUserTypes()
 @Controller('auth')
@@ -40,18 +42,42 @@ export class AuthController {
         )
         body: SignInDto,
         @Res({ passthrough: true }) res: Response,
-    ): Promise<{ accessToken: string }> {
-        const { id, userType } = await this.authService.signIn(
-            body.email,
-            body.password,
+    ): Promise<
+        | { accessToken: string }
+        | { mustChangePassword: true; changePasswordToken: string }
+    > {
+        const result = await this.authService.signIn(body.email, body.password);
+
+        if (result.mustChangePassword) {
+            return {
+                mustChangePassword: true,
+                changePasswordToken: result.changePasswordToken,
+            };
+        }
+
+        const tokens = await this.authService.issueJwtTokenPair(
+            result.id,
+            result.userType,
         );
 
-        const { accessToken, refreshToken } =
-            await this.authService.issueJwtTokenPair(id, userType);
+        this.authService.setRefreshTokenCookie(res, tokens.refreshToken);
 
-        this.authService.setRefreshTokenCookie(res, refreshToken);
+        return { accessToken: tokens.accessToken };
+    }
 
-        return { accessToken };
+    @Public()
+    @Post('change-password')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async changePassword(
+        @Body(StrictValidationPipe) body: ChangePasswordDto,
+        @Req() req: Request,
+    ): Promise<void> {
+        const token = extractBearerToken(req.headers.authorization);
+        if (!token) {
+            throw new UnauthorizedException();
+        }
+
+        await this.authService.changePassword(token, body.newPassword);
     }
 
     @Public()

@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import {
     DEFAULT_ROLE_BY_USER_TYPE,
     isAdminOnlyPermissionKey,
+    SystemRole,
 } from '../auth/constants/permissions.js';
 import { RolesCacheService } from '../auth/roles-cache/roles-cache.service.js';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
@@ -21,6 +22,11 @@ import type { CreateRoleDto } from './dto/create-role.dto.js';
 import type { ListRolesQueryDto } from './dto/list-roles-query.dto.js';
 import type { UpdateRoleDto } from './dto/update-role.dto.js';
 import type { ListRolesResult, RoleDto, UserRole } from './roles.types.js';
+
+const INVITE_BLOCKED_ROLE_NAMES = new Set<string>([
+    SystemRole.COUNSELOR,
+    SystemRole.PATIENT,
+]);
 
 const roleListSelect = {
     id: true,
@@ -152,18 +158,73 @@ export class RolesService {
                 throw new Error(`Default role not found: ${roleName}`);
             }
 
-            await client.user_roles.create({
-                data: {
-                    user_id: userId,
-                    role_id: role.id,
-                },
-            });
+            await this.assignRole(client, userId, role.id);
         } catch (error) {
             this.logger.error(
                 { err: error, userId, userType, roleName },
                 'Failed to assign default role',
             );
             throw error;
+        }
+    }
+
+    /**
+     * Upsert the user's role. Call `onUserRoleChanged` after the surrounding
+     * transaction commits (with the returned `previousRoleId`).
+     */
+    async assignRole(
+        client: Prisma.TransactionClient | PrismaService,
+        userId: number,
+        roleId: number,
+    ) {
+        const role = await client.roles.findUnique({
+            where: { id: roleId },
+            select: { id: true },
+        });
+        if (!role) {
+            throw new NotFoundException(ERROR_MESSAGES.ROLE.NOT_FOUND);
+        }
+
+        const existing = await client.user_roles.findUnique({
+            where: { user_id: userId },
+            select: { role_id: true },
+        });
+        const previousRoleId = existing?.role_id ?? null;
+
+        await client.user_roles.upsert({
+            where: { user_id: userId },
+            create: { user_id: userId, role_id: roleId },
+            update: { role_id: roleId },
+        });
+
+        return { previousRoleId };
+    }
+
+    async countUsersWithRoleName(roleName: string): Promise<number> {
+        return this.prisma.user_roles.count({
+            where: { roles: { name: roleName } },
+        });
+    }
+
+    async assertInviteAssignableRole(roleId: number): Promise<void> {
+        const role = await this.prisma.roles.findUnique({
+            where: { id: roleId },
+            select: { id: true, name: true },
+        });
+        if (!role) {
+            throw new NotFoundException(ERROR_MESSAGES.ROLE.NOT_FOUND);
+        }
+        if (INVITE_BLOCKED_ROLE_NAMES.has(role.name)) {
+            throw new ForbiddenException(
+                ERROR_MESSAGES.USER.ROLE_NOT_ASSIGNABLE,
+            );
+        }
+    }
+
+    async assertNotLastAdmin(): Promise<void> {
+        const adminCount = await this.countUsersWithRoleName(SystemRole.ADMIN);
+        if (adminCount <= 1) {
+            throw new ConflictException(ERROR_MESSAGES.USER.LAST_ADMIN);
         }
     }
 

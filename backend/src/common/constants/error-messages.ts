@@ -177,6 +177,64 @@ export const ERROR_MESSAGES = {
         } satisfies LocalizedMessage,
     },
 
+    USER: {
+        NOT_FOUND: {
+            ar: 'المستخدم المطلوب غير موجود.',
+            en: 'The requested user does not exist.',
+            es: 'El usuario solicitado no existe.',
+            fr: "L'utilisateur demandé n'existe pas.",
+        } satisfies LocalizedMessage,
+
+        EMAIL_TAKEN: {
+            ar: 'عنوان البريد الإلكتروني مستخدم بالفعل.',
+            en: 'A user with this email already exists.',
+            es: 'Ya existe un usuario con este correo electrónico.',
+            fr: 'Un utilisateur avec cet e-mail existe déjà.',
+        } satisfies LocalizedMessage,
+
+        ROLE_NOT_ASSIGNABLE: {
+            ar: 'لا يمكن تعيين هذا الدور لمستخدم داخلي.',
+            en: 'This role cannot be assigned to an internal user.',
+            es: 'Este rol no se puede asignar a un usuario interno.',
+            fr: 'Ce rôle ne peut pas être attribué à un utilisateur interne.',
+        } satisfies LocalizedMessage,
+
+        SELF_DELETE: {
+            ar: 'لا يمكنك حذف حسابك الخاص.',
+            en: 'You cannot delete your own account.',
+            es: 'No puedes eliminar tu propia cuenta.',
+            fr: 'Vous ne pouvez pas supprimer votre propre compte.',
+        } satisfies LocalizedMessage,
+
+        SELF_ROLE_CHANGE: {
+            ar: 'لا يمكنك تغيير دورك الخاص.',
+            en: 'You cannot change your own role.',
+            es: 'No puedes cambiar tu propio rol.',
+            fr: 'Vous ne pouvez pas modifier votre propre rôle.',
+        } satisfies LocalizedMessage,
+
+        LAST_ADMIN: {
+            ar: 'لا يمكن إزالة أو حذف آخر مسؤول.',
+            en: 'Cannot remove or delete the last admin.',
+            es: 'No se puede quitar o eliminar el último administrador.',
+            fr: 'Impossible de retirer ou de supprimer le dernier administrateur.',
+        } satisfies LocalizedMessage,
+
+        INVITE_NOT_PENDING: {
+            ar: 'لا يمكن إعادة إرسال الدعوة إلا للمستخدمين الذين لم يغيروا كلمة المرور بعد.',
+            en: 'Invite can only be resent for users who still must change their password.',
+            es: 'Solo se puede reenviar la invitación a usuarios que aún deben cambiar su contraseña.',
+            fr: "L'invitation ne peut être renvoyée que pour les utilisateurs qui doivent encore changer leur mot de passe.",
+        } satisfies LocalizedMessage,
+
+        NOT_INTERNAL: {
+            ar: 'لا يمكن إعادة إرسال الدعوة إلا للمستخدمين الداخليين.',
+            en: 'Invite can only be resent for internal users.',
+            es: 'Solo se puede reenviar la invitación a usuarios internos.',
+            fr: "L'invitation ne peut être renvoyée que pour les utilisateurs internes.",
+        } satisfies LocalizedMessage,
+    },
+
     DOCUMENT: {
         NOT_FOUND: 'The requested document does not exist.',
 
