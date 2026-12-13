@@ -1,5 +1,5 @@
 -- CreateEnum
-CREATE TYPE "gender" AS ENUM ('FEMALE', 'MALE');
+CREATE TYPE "gender" AS ENUM ('FEMALE', 'MALE', 'OTHER');
 
 -- AlterTable
 ALTER TABLE "counselors" ADD COLUMN     "bio" TEXT,
