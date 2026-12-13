@@ -80,6 +80,13 @@ describe('Appointments (e2e)', () => {
             throw new Error(`Failed to create test user with email ${email}`);
         }
 
+        if (userType !== UserType.INTERNAL) {
+            await prisma.users.update({
+                where: { id: user.id },
+                data: { email_verified_at: new Date() },
+            });
+        }
+
         return {
             accessToken,
             userId: user.id,

@@ -1,12 +1,16 @@
 import {
     CanActivate,
     ExecutionContext,
+    ForbiddenException,
     Injectable,
     Logger,
     UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { PUBLIC_ROUTE_KEY } from '../decorators/auth.decorator.js';
+import {
+    ALLOW_UNVERIFIED_KEY,
+    PUBLIC_ROUTE_KEY,
+} from '../decorators/auth.decorator.js';
 import type { Request } from 'express';
 import { JwtService } from '@nestjs/jwt';
 import {
@@ -15,7 +19,9 @@ import {
 } from '../dto/auth.dto.js';
 import { ERROR_MESSAGES } from '../../common/constants/error-messages.js';
 import { markLogged } from '../../common/logger/logger.config.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
 import { RolesService } from '../../roles/roles.service.js';
+import { UserType } from '../../users/enums/user-type.enum.js';
 import { extractBearerToken, parseUserIdFromSub } from '../utils/jwt.js';
 import { resolveLanguage } from '../utils/locale.js';
 
@@ -27,6 +33,7 @@ export class AuthenticationGuard implements CanActivate {
         private readonly reflector: Reflector,
         private readonly jwtService: JwtService,
         private readonly roles: RolesService,
+        private readonly prisma: PrismaService,
     ) {}
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -71,7 +78,24 @@ export class AuthenticationGuard implements CanActivate {
             );
         }
 
+        if (userType === UserType.PATIENT || userType === UserType.COUNSELOR) {
+            const allowUnverified = this.reflector.getAllAndOverride(
+                ALLOW_UNVERIFIED_KEY,
+                [context.getHandler(), context.getClass()],
+            );
+
+            if (!allowUnverified) {
+                const emailVerified = await this.isEmailVerified(userId);
+                if (!emailVerified) {
+                    throw new ForbiddenException(
+                        ERROR_MESSAGES.AUTH.EMAIL_UNVERIFIED,
+                    );
+                }
+            }
+        }
+
         const userRole = await this.roles.getUserRole(userId);
+
         request['user'] = {
             id: userId,
             userType,
@@ -81,5 +105,16 @@ export class AuthenticationGuard implements CanActivate {
             permissions: userRole.permissions,
         };
         return true;
+    }
+
+    private async isEmailVerified(userId: number): Promise<boolean> {
+        const userRow = await this.prisma.users.findUnique({
+            where: { id: userId },
+            select: { email_verified_at: true },
+        });
+        if (!userRow) {
+            throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
+        }
+        return userRow.email_verified_at !== null;
     }
 }

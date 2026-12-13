@@ -46,6 +46,13 @@ describe('Roles (e2e)', () => {
             select: { id: true },
         });
 
+        if (userType !== UserType.INTERNAL) {
+            await prisma.users.update({
+                where: { id: user.id },
+                data: { email_verified_at: new Date() },
+            });
+        }
+
         return {
             accessToken: res.body.accessToken as string,
             userId: user.id,

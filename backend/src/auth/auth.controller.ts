@@ -26,7 +26,11 @@ import {
 import { AuthService } from './auth.service.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import { SignUpValidationPipe } from './pipes/user-signup.pipe.js';
-import { Public, RequiredUserTypes } from './decorators/auth.decorator.js';
+import {
+    AllowUnverified,
+    Public,
+    RequiredUserTypes,
+} from './decorators/auth.decorator.js';
 import type { Request, Response } from 'express';
 import { StrictValidationPipe } from '../common/pipes/strict-validation.pipe.js';
 import { extractBearerToken } from './utils/jwt.js';
@@ -112,6 +116,7 @@ export class AuthController {
 
     @Post('resend-confirmation')
     @HttpCode(HttpStatus.NO_CONTENT)
+    @AllowUnverified()
     @RequiredUserTypes(UserType.PATIENT, UserType.COUNSELOR)
     async resendConfirmation(
         @Body(StrictValidationPipe) _body: EmptyBodyDto,
@@ -171,17 +176,23 @@ export class AuthController {
 
     @Get('me')
     @HttpCode(HttpStatus.OK)
-    me(@Req() req: Request & RequestUserObject) {
+    @AllowUnverified()
+    async me(@Req() req: Request & RequestUserObject) {
         return {
             id: req.user.id,
             userType: req.user.userType,
             role: req.user.role,
             permissions: req.user.permissions,
+            emailVerified: await this.authService.isEmailVerified(
+                req.user.id,
+                req.user.userType,
+            ),
         };
     }
 
     @Post('logout')
     @HttpCode(HttpStatus.NO_CONTENT)
+    @AllowUnverified()
     async logout(
         @Body(StrictValidationPipe) _body: EmptyBodyDto,
         @Res({ passthrough: true }) res: Response,

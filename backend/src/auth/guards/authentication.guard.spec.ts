@@ -1,11 +1,19 @@
-import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import {
+    ExecutionContext,
+    ForbiddenException,
+    UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ERROR_MESSAGES } from '../../common/constants/error-messages.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
 import { RolesService } from '../../roles/roles.service.js';
-import { PUBLIC_ROUTE_KEY } from '../decorators/auth.decorator.js';
-import { UserType } from '../enums/user-type.enum.js';
+import { UserType } from '../../users/enums/user-type.enum.js';
+import {
+    ALLOW_UNVERIFIED_KEY,
+    PUBLIC_ROUTE_KEY,
+} from '../decorators/auth.decorator.js';
 import { AuthenticationGuard } from './authentication.guard.js';
 
 function createExecutionContext(
@@ -37,6 +45,7 @@ describe('AuthenticationGuard', () => {
     let reflector: Reflector;
     let jwtService: JwtService;
     let roles: RolesService;
+    let usersFindUniqueMock: ReturnType<typeof vi.fn>;
 
     beforeEach(() => {
         reflector = {
@@ -52,7 +61,13 @@ describe('AuthenticationGuard', () => {
                 permissions: ['slots:read'],
             }),
         } as unknown as RolesService;
-        guard = new AuthenticationGuard(reflector, jwtService, roles);
+        usersFindUniqueMock = vi.fn().mockResolvedValue({
+            email_verified_at: new Date('2026-01-01T00:00:00.000Z'),
+        });
+        const prisma = {
+            users: { findUnique: usersFindUniqueMock },
+        } as unknown as PrismaService;
+        guard = new AuthenticationGuard(reflector, jwtService, roles, prisma);
     });
 
     it('allows public routes without a token', async () => {
@@ -123,6 +138,10 @@ describe('AuthenticationGuard', () => {
         ).resolves.toBe(true);
         expect(jwtService.verify).toHaveBeenCalledWith('valid-token');
         expect(roles.getUserRole).toHaveBeenCalledWith(42);
+        expect(usersFindUniqueMock).toHaveBeenCalledWith({
+            where: { id: 42 },
+            select: { email_verified_at: true },
+        });
         expect(request.user).toEqual({
             id: 42,
             userType: UserType.PATIENT,
@@ -224,4 +243,87 @@ describe('AuthenticationGuard', () => {
             });
         },
     );
+
+    it('rejects unverified patients and counselors on protected routes', async () => {
+        vi.mocked(reflector.getAllAndOverride).mockImplementation((key) => {
+            if (key === PUBLIC_ROUTE_KEY) return false;
+            if (key === ALLOW_UNVERIFIED_KEY) return false;
+            return undefined;
+        });
+        vi.mocked(jwtService.verify).mockReturnValue({
+            sub: '42',
+            user_type: UserType.PATIENT,
+        } as never);
+        usersFindUniqueMock.mockResolvedValue({ email_verified_at: null });
+
+        try {
+            await guard.canActivate(
+                createExecutionContext({
+                    headers: { authorization: 'Bearer valid-token' },
+                }),
+            );
+            expect.unreachable('expected ForbiddenException');
+        } catch (error) {
+            expect(error).toBeInstanceOf(ForbiddenException);
+            expect((error as ForbiddenException).getResponse()).toEqual(
+                ERROR_MESSAGES.AUTH.EMAIL_UNVERIFIED,
+            );
+        }
+    });
+
+    it('allows unverified patients on AllowUnverified routes', async () => {
+        vi.mocked(reflector.getAllAndOverride).mockImplementation((key) => {
+            if (key === PUBLIC_ROUTE_KEY) return false;
+            if (key === ALLOW_UNVERIFIED_KEY) return true;
+            return undefined;
+        });
+        vi.mocked(jwtService.verify).mockReturnValue({
+            sub: '42',
+            user_type: UserType.PATIENT,
+        } as never);
+        usersFindUniqueMock.mockResolvedValue({ email_verified_at: null });
+
+        const request: Record<string, unknown> = {
+            headers: { authorization: 'Bearer valid-token' },
+        };
+
+        await expect(
+            guard.canActivate(createExecutionContext(request)),
+        ).resolves.toBe(true);
+        expect(usersFindUniqueMock).not.toHaveBeenCalled();
+        expect(request.user).toEqual({
+            id: 42,
+            userType: UserType.PATIENT,
+            lang: 'en',
+            role: 'patient',
+            roleId: 5,
+            permissions: ['slots:read'],
+        });
+    });
+
+    it('does not look up email verification for internal users', async () => {
+        vi.mocked(reflector.getAllAndOverride).mockReturnValue(false);
+        vi.mocked(jwtService.verify).mockReturnValue({
+            sub: '7',
+            user_type: UserType.INTERNAL,
+        } as never);
+        vi.mocked(roles.getUserRole).mockResolvedValue({
+            role: 'staff',
+            roleId: 1,
+            permissions: [],
+        });
+
+        const request: Record<string, unknown> = {
+            headers: { authorization: 'Bearer valid-token' },
+        };
+
+        await expect(
+            guard.canActivate(createExecutionContext(request)),
+        ).resolves.toBe(true);
+        expect(usersFindUniqueMock).not.toHaveBeenCalled();
+        expect(request.user).toMatchObject({
+            id: 7,
+            userType: UserType.INTERNAL,
+        });
+    });
 });

@@ -199,6 +199,7 @@ describe('Auth', () => {
             userType: UserType.PATIENT,
             role: 'patient',
             permissions: expect.arrayContaining(['slots:read']),
+            emailVerified: false,
         });
     });
 
@@ -296,6 +297,7 @@ describe('Auth', () => {
         // Logout with the latest refresh token
         const logoutRes = await request(authController.getHttpServer())
             .post('/auth/logout')
+            .set('Authorization', `Bearer ${signInRes.body.accessToken}`)
             .set('Cookie', `refreshToken=${latestRefreshToken}`)
             .expect(HttpStatus.NO_CONTENT);
 
@@ -318,12 +320,37 @@ describe('Auth', () => {
     });
 
     it('should reject logout when refreshToken cookie is missing or body is non-empty', async () => {
+        const email = 'logout-validation@service.com';
+        const plainPassword = 'Testing@2026';
+        const hashedPassword = await hash(plainPassword);
+
+        await prisma.users.create({
+            data: {
+                first_name: 'testFirstName',
+                last_name: 'testLastName',
+                email,
+                hashed_password: hashedPassword,
+                patients: { create: {} },
+            },
+        });
+
+        const signInRes = await request(authController.getHttpServer())
+            .post('/auth/sign-in')
+            .send({ email, password: plainPassword })
+            .expect(HttpStatus.OK);
+
         await request(authController.getHttpServer())
             .post('/auth/logout')
             .expect(HttpStatus.UNAUTHORIZED);
 
         await request(authController.getHttpServer())
             .post('/auth/logout')
+            .set('Authorization', `Bearer ${signInRes.body.accessToken}`)
+            .expect(HttpStatus.UNAUTHORIZED);
+
+        await request(authController.getHttpServer())
+            .post('/auth/logout')
+            .set('Authorization', `Bearer ${signInRes.body.accessToken}`)
             .send({ unexpected: true })
             .expect(HttpStatus.BAD_REQUEST);
     });
@@ -415,6 +442,11 @@ describe('Auth', () => {
 
         sendConfirmEmail.mockClear();
         buildWebMailLink.mockClear();
+
+        await prisma.mail_tokens.updateMany({
+            where: { purpose: 'confirm_email' },
+            data: { created_at: new Date(Date.now() - 61_000) },
+        });
 
         await request(authController.getHttpServer())
             .post('/auth/resend-confirmation')

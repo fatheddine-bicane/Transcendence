@@ -360,6 +360,21 @@ export class AuthService {
         await this.sendConfirmationEmailSafely(userId, locale);
     }
 
+    async isEmailVerified(
+        userId: number,
+        userType: UserType,
+    ): Promise<boolean> {
+        if (userType === UserType.INTERNAL) {
+            return true;
+        }
+
+        const user = await this.prisma.users.findUnique({
+            where: { id: userId },
+            select: { email_verified_at: true },
+        });
+        return user?.email_verified_at != null;
+    }
+
     async refreshAccessToken(refreshTokenEncoded: string): Promise<JWTPair> {
         const refreshToken = this.verifyRefreshToken(
             refreshTokenEncoded,

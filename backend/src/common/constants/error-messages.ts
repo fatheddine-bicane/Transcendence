@@ -138,6 +138,13 @@ export const ERROR_MESSAGES = {
             es: 'Este enlace no es válido o ha expirado.',
             fr: 'Ce lien est invalide ou a expiré.',
         } satisfies LocalizedMessage,
+
+        EMAIL_UNVERIFIED: {
+            ar: 'أكد بريدك الإلكتروني للمتابعة.',
+            en: 'Confirm your email to continue.',
+            es: 'Confirma tu correo para continuar.',
+            fr: 'Confirmez votre e-mail pour continuer.',
+        } satisfies LocalizedMessage,
     },
 
     ROLE: {

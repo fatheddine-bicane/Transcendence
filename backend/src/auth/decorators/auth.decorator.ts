@@ -5,6 +5,7 @@ import type { PermissionKey } from '../constants/permissions.js';
 export const USER_TYPE_KEY = 'user_type';
 export const PERMISSIONS_KEY = 'permissions';
 export const PUBLIC_ROUTE_KEY = 'public_key';
+export const ALLOW_UNVERIFIED_KEY = 'allow_unverified';
 
 /*
 INFO: This decorator can be used to mark the authorized
@@ -27,3 +28,9 @@ INFO: This decorator can be user to expose an endpoint
 to non authonticated users!
 */
 export const Public = () => SetMetadata(PUBLIC_ROUTE_KEY, true);
+
+/*
+INFO: Authenticated patient/counselor routes still allowed before
+email confirmation. Internal accounts skip the email-verified gate.
+*/
+export const AllowUnverified = () => SetMetadata(ALLOW_UNVERIFIED_KEY, true);
