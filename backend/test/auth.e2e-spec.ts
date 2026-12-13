@@ -517,7 +517,7 @@ describe('Auth', () => {
     });
 
     it('resets password with a valid reset token', async () => {
-        await request(authController.getHttpServer())
+        const signUpRes = await request(authController.getHttpServer())
             .post(`/auth/sign-up/${UserType.PATIENT}`)
             .send({
                 type: UserType.PATIENT,
@@ -527,6 +527,14 @@ describe('Auth', () => {
                 password: 'TestPassword@2026',
             })
             .expect(HttpStatus.CREATED);
+
+        const signUpCookies = signUpRes.headers[
+            'set-cookie'
+        ] as unknown as string[];
+        const preResetRefreshToken = signUpCookies
+            .find((cookie) => cookie.startsWith('refreshToken='))
+            ?.split(';')[0]
+            .split('=')[1];
 
         buildWebMailLink.mockImplementation(
             (_locale: string, _path: string, token: string) =>
@@ -547,6 +555,21 @@ describe('Auth', () => {
             .post('/auth/reset-password')
             .send({ token, newPassword: 'NewPassword@2026' })
             .expect(HttpStatus.NO_CONTENT);
+
+        await request(authController.getHttpServer())
+            .post('/auth/refresh')
+            .set('Cookie', `refreshToken=${preResetRefreshToken}`)
+            .expect(HttpStatus.UNAUTHORIZED);
+
+        const user = await prisma.users.findUniqueOrThrow({
+            where: { email: 'reset-patient@test.com' },
+            select: { id: true },
+        });
+        const revoked = await prisma.refresh_tokens.findMany({
+            where: { user_id: user.id },
+        });
+        expect(revoked.length).toBeGreaterThan(0);
+        expect(revoked.every((row) => row.status === 'REVOKED')).toBe(true);
 
         await request(authController.getHttpServer())
             .post('/auth/sign-in')

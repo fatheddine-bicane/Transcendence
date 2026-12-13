@@ -116,13 +116,22 @@ export class AuthService {
         }
 
         const hashedPassword = await hash(newPassword);
-        await this.prisma.users.update({
-            where: { id: userId },
-            data: {
-                hashed_password: hashedPassword,
-                must_change_password: false,
-            },
-        });
+        await this.prisma.$transaction([
+            this.prisma.users.update({
+                where: { id: userId },
+                data: {
+                    hashed_password: hashedPassword,
+                    must_change_password: false,
+                },
+            }),
+            this.prisma.refresh_tokens.updateMany({
+                where: {
+                    user_id: userId,
+                    status: { not: refresh_token_status.REVOKED },
+                },
+                data: { status: refresh_token_status.REVOKED },
+            }),
+        ]);
     }
 
     async issuePasswordChangeToken(userId: number): Promise<string> {
@@ -329,6 +338,13 @@ export class AuthService {
                 where: { id: verified.id },
                 data: { used_at: new Date() },
             }),
+            this.prisma.refresh_tokens.updateMany({
+                where: {
+                    user_id: verified.userId,
+                    status: { not: refresh_token_status.REVOKED },
+                },
+                data: { status: refresh_token_status.REVOKED },
+            }),
         ]);
     }
 
@@ -481,6 +497,7 @@ export class AuthService {
         await this.prisma.refresh_tokens.create({
             data: {
                 jti: jwtId,
+                user_id: id,
                 family,
                 expires_at: new Date(expirationDate * 1000),
             },

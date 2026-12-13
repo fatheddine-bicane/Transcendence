@@ -38,9 +38,14 @@ enum mail_token_purpose {
 
 model refresh_tokens {
     jti        String               @id @db.Uuid
+    user_id    Int
     family     String               @db.Uuid
     expires_at DateTime
     status     refresh_token_status @default(ACTIVE)
+
+    users users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+    @@index([user_id, status])
 }
 
 model mail_tokens {
@@ -68,8 +73,9 @@ model users {
     hashed_password      String?   @db.VarChar(255)
     must_change_password Boolean   @default(false)
 
-    mail_tokens mail_tokens[]
-    profile     profiles?
+    mail_tokens    mail_tokens[]
+    refresh_tokens refresh_tokens[]
+    profile        profiles?
 
     // one on one with the Internal table
     internals internals?

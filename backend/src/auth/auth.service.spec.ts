@@ -19,6 +19,7 @@ describe('AuthService', () => {
     let updateManyMock: ReturnType<typeof vi.fn>;
     let updateMock: ReturnType<typeof vi.fn>;
     let createMock: ReturnType<typeof vi.fn>;
+    let transactionMock: ReturnType<typeof vi.fn>;
     let verifyMock: ReturnType<typeof vi.fn>;
     let signAsyncMock: ReturnType<typeof vi.fn>;
 
@@ -29,10 +30,12 @@ describe('AuthService', () => {
         updateManyMock = vi.fn();
         updateMock = vi.fn();
         createMock = vi.fn();
+        transactionMock = vi.fn(async (ops: unknown[]) => ops);
         verifyMock = vi.fn();
         signAsyncMock = vi.fn();
 
         const prisma = {
+            $transaction: transactionMock,
             refresh_tokens: {
                 findUnique: findUniqueMock,
                 updateMany: updateManyMock,
@@ -135,12 +138,20 @@ describe('AuthService', () => {
             await service.changePassword('change-token', 'NewPassword@2026');
 
             expect(verifyMock).toHaveBeenCalledWith('change-token');
+            expect(transactionMock).toHaveBeenCalled();
             expect(usersUpdateMock).toHaveBeenCalledWith({
                 where: { id: 42 },
                 data: {
                     hashed_password: expect.any(String),
                     must_change_password: false,
                 },
+            });
+            expect(updateManyMock).toHaveBeenCalledWith({
+                where: {
+                    user_id: 42,
+                    status: { not: refresh_token_status.REVOKED },
+                },
+                data: { status: refresh_token_status.REVOKED },
             });
         });
 
