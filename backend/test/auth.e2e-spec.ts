@@ -12,11 +12,21 @@ import { JwtModule } from '@nestjs/jwt';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { hash } from 'argon2';
 import { UserType } from '../src/users/enums/user-type.enum.js';
+import { MailService } from '../src/mail/mail.service.js';
 import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
 
 describe('Auth', () => {
     let authController: INestApplication;
     let prisma: PrismaService;
+
+    const sendConfirmEmail = vi.fn().mockResolvedValue(undefined);
+    const sendPasswordResetEmail = vi.fn().mockResolvedValue(undefined);
+    const buildWebMailLink = vi
+        .fn()
+        .mockImplementation(
+            (_locale: string, _path: string, token: string) =>
+                `http://localhost:3001/en/confirm-email?token=${token}`,
+        );
 
     beforeAll(async () => {
         const moduleRef = await Test.createTestingModule({
@@ -35,7 +45,14 @@ describe('Auth', () => {
                 { provide: APP_GUARD, useClass: AuthenticationGuard },
                 { provide: APP_GUARD, useClass: AuthorizationGuard },
             ],
-        }).compile();
+        })
+            .overrideProvider(MailService)
+            .useValue({
+                sendConfirmEmail,
+                sendPasswordResetEmail,
+                buildWebMailLink,
+            })
+            .compile();
 
         prisma = moduleRef.get(PrismaService);
         await seedSystemRoles(prisma);
@@ -48,6 +65,10 @@ describe('Auth', () => {
     });
 
     beforeEach(async () => {
+        sendConfirmEmail.mockClear();
+        sendPasswordResetEmail.mockClear();
+        buildWebMailLink.mockClear();
+        await prisma.mail_tokens.deleteMany({});
         await prisma.users.deleteMany({});
         await prisma.refresh_tokens.deleteMany({});
     });
@@ -304,6 +325,207 @@ describe('Auth', () => {
         await request(authController.getHttpServer())
             .post('/auth/logout')
             .send({ unexpected: true })
+            .expect(HttpStatus.BAD_REQUEST);
+    });
+    // -------------------------------------------------------
+
+    // TEST: email confirmation and password reset mail flows
+    // -------------------------------------------------------
+    function confirmTokenFromLastSignup(): string {
+        const call = buildWebMailLink.mock.calls.find(
+            ([, path]) => path === 'confirm-email',
+        );
+        expect(call).toBeDefined();
+        return call![2] as string;
+    }
+
+    it('sends confirmation mail on patient signup and leaves email unverified', async () => {
+        await request(authController.getHttpServer())
+            .post(`/auth/sign-up/${UserType.PATIENT}`)
+            .send({
+                type: UserType.PATIENT,
+                firstName: 'Pat',
+                lastName: 'User',
+                email: 'confirm-patient@test.com',
+                password: 'TestPassword@2026',
+            })
+            .expect(HttpStatus.CREATED);
+
+        expect(sendConfirmEmail).toHaveBeenCalledTimes(1);
+
+        const row = await prisma.users.findUnique({
+            where: { email: 'confirm-patient@test.com' },
+            select: { email_verified_at: true },
+        });
+        expect(row?.email_verified_at).toBeNull();
+    });
+
+    it('does not send confirmation mail on internal signup', async () => {
+        await request(authController.getHttpServer())
+            .post(`/auth/sign-up/${UserType.INTERNAL}`)
+            .send({
+                type: UserType.INTERNAL,
+                firstName: 'Internal',
+                lastName: 'User',
+                email: 'confirm-internal@test.com',
+                password: 'TestPassword@2026',
+            })
+            .expect(HttpStatus.CREATED);
+
+        expect(sendConfirmEmail).not.toHaveBeenCalled();
+    });
+
+    it('confirms email with a valid mail token', async () => {
+        await request(authController.getHttpServer())
+            .post(`/auth/sign-up/${UserType.COUNSELOR}`)
+            .send({
+                type: UserType.COUNSELOR,
+                firstName: 'Counselor',
+                lastName: 'User',
+                email: 'confirm-counselor@test.com',
+                password: 'TestPassword@2026',
+            })
+            .expect(HttpStatus.CREATED);
+
+        const token = confirmTokenFromLastSignup();
+
+        await request(authController.getHttpServer())
+            .post('/auth/confirm-email')
+            .send({ token })
+            .expect(HttpStatus.NO_CONTENT);
+
+        const row = await prisma.users.findUnique({
+            where: { email: 'confirm-counselor@test.com' },
+            select: { email_verified_at: true },
+        });
+        expect(row?.email_verified_at).toEqual(expect.any(Date));
+    });
+
+    it('resends confirmation for an authenticated unverified patient', async () => {
+        const signUpRes = await request(authController.getHttpServer())
+            .post(`/auth/sign-up/${UserType.PATIENT}`)
+            .send({
+                type: UserType.PATIENT,
+                firstName: 'Resend',
+                lastName: 'User',
+                email: 'resend-patient@test.com',
+                password: 'TestPassword@2026',
+            })
+            .expect(HttpStatus.CREATED);
+
+        sendConfirmEmail.mockClear();
+        buildWebMailLink.mockClear();
+
+        await request(authController.getHttpServer())
+            .post('/auth/resend-confirmation')
+            .set('Authorization', `Bearer ${signUpRes.body.accessToken}`)
+            .expect(HttpStatus.NO_CONTENT);
+
+        expect(sendConfirmEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it('forgot-password always returns 204 and emails only patients and counselors', async () => {
+        const { hash } = await import('argon2');
+        await prisma.users.create({
+            data: {
+                first_name: 'Internal',
+                last_name: 'Staff',
+                email: 'forgot-internal@test.com',
+                hashed_password: await hash('TestPassword@2026'),
+                email_verified_at: new Date(),
+                internals: { create: {} },
+            },
+        });
+
+        await request(authController.getHttpServer())
+            .post('/auth/forgot-password')
+            .send({ email: 'forgot-internal@test.com' })
+            .expect(HttpStatus.NO_CONTENT);
+        expect(sendPasswordResetEmail).not.toHaveBeenCalled();
+
+        await request(authController.getHttpServer())
+            .post(`/auth/sign-up/${UserType.PATIENT}`)
+            .send({
+                type: UserType.PATIENT,
+                firstName: 'Forgot',
+                lastName: 'User',
+                email: 'forgot-patient@test.com',
+                password: 'TestPassword@2026',
+            })
+            .expect(HttpStatus.CREATED);
+
+        sendPasswordResetEmail.mockClear();
+        buildWebMailLink.mockImplementation(
+            (_locale: string, _path: string, token: string) =>
+                `http://localhost:3001/en/reset-password?token=${token}`,
+        );
+
+        await request(authController.getHttpServer())
+            .post('/auth/forgot-password')
+            .send({ email: 'forgot-patient@test.com', locale: 'en' })
+            .expect(HttpStatus.NO_CONTENT);
+
+        expect(sendPasswordResetEmail).toHaveBeenCalledTimes(1);
+
+        await request(authController.getHttpServer())
+            .post('/auth/forgot-password')
+            .send({ email: 'unknown@test.com' })
+            .expect(HttpStatus.NO_CONTENT);
+    });
+
+    it('resets password with a valid reset token', async () => {
+        await request(authController.getHttpServer())
+            .post(`/auth/sign-up/${UserType.PATIENT}`)
+            .send({
+                type: UserType.PATIENT,
+                firstName: 'Reset',
+                lastName: 'User',
+                email: 'reset-patient@test.com',
+                password: 'TestPassword@2026',
+            })
+            .expect(HttpStatus.CREATED);
+
+        buildWebMailLink.mockImplementation(
+            (_locale: string, _path: string, token: string) =>
+                `http://localhost:3001/en/reset-password?token=${token}`,
+        );
+
+        await request(authController.getHttpServer())
+            .post('/auth/forgot-password')
+            .send({ email: 'reset-patient@test.com' })
+            .expect(HttpStatus.NO_CONTENT);
+
+        const resetCall = buildWebMailLink.mock.calls.find(
+            ([, path]) => path === 'reset-password',
+        );
+        const token = resetCall![2] as string;
+
+        await request(authController.getHttpServer())
+            .post('/auth/reset-password')
+            .send({ token, newPassword: 'NewPassword@2026' })
+            .expect(HttpStatus.NO_CONTENT);
+
+        await request(authController.getHttpServer())
+            .post('/auth/sign-in')
+            .send({
+                email: 'reset-patient@test.com',
+                password: 'NewPassword@2026',
+            })
+            .expect(HttpStatus.OK);
+    });
+
+    it('rejects confirm and reset with invalid tokens', async () => {
+        await request(authController.getHttpServer())
+            .post('/auth/confirm-email')
+            .send({ token: 'not-a-real-token' })
+            .expect(HttpStatus.BAD_REQUEST);
+
+        await request(authController.getHttpServer())
+            .post('/auth/reset-password')
+            .send({
+                token: 'not-a-real-token',
+                newPassword: 'NewPassword@2026',
+            })
             .expect(HttpStatus.BAD_REQUEST);
     });
     // -------------------------------------------------------

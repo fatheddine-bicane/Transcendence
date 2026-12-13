@@ -15,7 +15,10 @@ import {
 } from '@nestjs/common';
 import {
     ChangePasswordDto,
+    ConfirmEmailDto,
     EmptyBodyDto,
+    ForgotPasswordDto,
+    ResetPasswordWithTokenDto,
     SignInDto,
     type RequestUserObject,
     type SignUpDto,
@@ -27,6 +30,7 @@ import { Public, RequiredUserTypes } from './decorators/auth.decorator.js';
 import type { Request, Response } from 'express';
 import { StrictValidationPipe } from '../common/pipes/strict-validation.pipe.js';
 import { extractBearerToken } from './utils/jwt.js';
+import { resolveLanguage } from './utils/locale.js';
 
 @RequiredUserTypes()
 @Controller('auth')
@@ -81,13 +85,58 @@ export class AuthController {
     }
 
     @Public()
+    @Post('confirm-email')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async confirmEmail(@Body(StrictValidationPipe) body: ConfirmEmailDto) {
+        await this.authService.confirmEmail(body.token);
+    }
+
+    @Public()
+    @Post('forgot-password')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async forgotPassword(@Body(StrictValidationPipe) body: ForgotPasswordDto) {
+        await this.authService.forgotPassword(body.email, body.locale ?? 'en');
+    }
+
+    @Public()
+    @Post('reset-password')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async resetPassword(
+        @Body(StrictValidationPipe) body: ResetPasswordWithTokenDto,
+    ) {
+        await this.authService.resetPasswordWithToken(
+            body.token,
+            body.newPassword,
+        );
+    }
+
+    @Post('resend-confirmation')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    @RequiredUserTypes(UserType.PATIENT, UserType.COUNSELOR)
+    async resendConfirmation(
+        @Body(StrictValidationPipe) _body: EmptyBodyDto,
+        @Req() req: Request & RequestUserObject,
+    ) {
+        await this.authService.resendConfirmation(
+            req.user.id,
+            req.user.userType,
+            req.user.lang,
+        );
+    }
+
+    @Public()
     @Post('sign-up/:user_type')
     async signUp(
         @Body(new SignUpValidationPipe()) body: SignUpDto,
         @Param('user_type', new ParseEnumPipe(UserType)) userType: UserType,
         @Res({ passthrough: true }) res: Response,
+        @Cookies('lang') langCookie?: string,
     ): Promise<{ accessToken: string }> {
-        const id = await this.authService.signUp(body, userType);
+        const id = await this.authService.signUp(
+            body,
+            userType,
+            resolveLanguage(langCookie),
+        );
 
         const { accessToken, refreshToken } =
             await this.authService.issueJwtTokenPair(id, userType);

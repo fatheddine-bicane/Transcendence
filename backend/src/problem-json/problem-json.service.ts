@@ -1,5 +1,5 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
-import type { SupportedLanguage } from '../auth/dto/auth.dto.js';
+import type { SupportedLanguage } from '../auth/utils/locale.js';
 import {
     ERROR_MESSAGES,
     isLocalizedMessage,

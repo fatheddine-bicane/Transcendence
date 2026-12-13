@@ -1,7 +1,7 @@
 import {
     SUPPORTED_LANGUAGES,
     type SupportedLanguage,
-} from '../../auth/dto/auth.dto.js';
+} from '../../auth/utils/locale.js';
 
 export type LocalizedMessage = Record<SupportedLanguage, string>;
 
@@ -130,6 +130,13 @@ export const ERROR_MESSAGES = {
             en: 'Access to this resource is forbidden.',
             es: 'El acceso a este recurso está prohibido.',
             fr: "L'accès à cette ressource est interdit.",
+        } satisfies LocalizedMessage,
+
+        INVALID_MAIL_TOKEN: {
+            ar: 'هذا الرابط غير صالح أو منتهي الصلاحية.',
+            en: 'This link is invalid or expired.',
+            es: 'Este enlace no es válido o ha expirado.',
+            fr: 'Ce lien est invalide ou a expiré.',
         } satisfies LocalizedMessage,
     },
 

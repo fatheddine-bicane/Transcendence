@@ -1,4 +1,5 @@
 import {
+    BadRequestException,
     Injectable,
     InternalServerErrorException,
     Logger,
@@ -12,7 +13,13 @@ import { CreateCounselorDto } from '../users/dto/counselor-user.dto.js';
 import { CreatePatientDto } from '../users/dto/patient-user.dto.js';
 import { CreateInternalDto } from '../users/dto/internal-user.dto.js';
 import { UserType } from '../users/enums/user-type.enum.js';
-import { refresh_token_status } from '../generated/prisma/enums.js';
+import {
+    mail_token_purpose,
+    refresh_token_status,
+} from '../generated/prisma/enums.js';
+import { MailService } from '../mail/mail.service.js';
+import { MailTokensService } from '../mail/mail-tokens.service.js';
+import { WEB_MAIL_LINK_PATHS } from '../mail/mail.types.js';
 import { markLogged } from '../common/logger/logger.config.js';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 import {
@@ -26,6 +33,7 @@ import { RolesService } from '../roles/roles.service.js';
 import { UUID } from 'node:crypto';
 import type { CookieOptions, Response } from 'express';
 import { parseUserIdFromSub } from './utils/jwt.js';
+import type { SupportedLanguage } from './utils/locale.js';
 
 @Injectable()
 export class AuthService {
@@ -35,6 +43,8 @@ export class AuthService {
         private readonly prisma: PrismaService,
         private readonly jwtService: JwtService,
         private readonly roles: RolesService,
+        private readonly mailTokens: MailTokensService,
+        private readonly mail: MailService,
     ) {}
 
     async signIn(email: string, password: string): Promise<SignInResult> {
@@ -152,11 +162,12 @@ export class AuthService {
     async signUp(
         data: CreateInternalDto | CreateCounselorDto | CreatePatientDto,
         userType: UserType,
+        locale: SupportedLanguage = 'en',
     ): Promise<number> {
         try {
             const hashedPassword = await hash(data.password);
 
-            return await this.prisma.$transaction(async (tx) => {
+            const userId = await this.prisma.$transaction(async (tx) => {
                 const user = await tx.users.create({
                     data: {
                         first_name: data.firstName,
@@ -172,6 +183,15 @@ export class AuthService {
 
                 return user.id;
             });
+
+            if (
+                userType === UserType.PATIENT ||
+                userType === UserType.COUNSELOR
+            ) {
+                await this.sendConfirmationEmailSafely(userId, locale);
+            }
+
+            return userId;
         } catch (error) {
             this.logger.error(
                 { err: error, user_type: userType },
@@ -189,6 +209,155 @@ export class AuthService {
                 throw markLogged(new InternalServerErrorException());
             }
         }
+    }
+
+    async confirmEmail(rawToken: string): Promise<void> {
+        const verified = await this.mailTokens.verify(
+            rawToken,
+            mail_token_purpose.confirm_email,
+        );
+
+        const user = await this.prisma.users.findUnique({
+            where: { id: verified.userId },
+            select: {
+                email_verified_at: true,
+                patients: { select: { id: true } },
+                counselors: { select: { id: true } },
+            },
+        });
+
+        if (!user || (!user.patients && !user.counselors)) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.AUTH.INVALID_MAIL_TOKEN,
+            );
+        }
+
+        await this.prisma.$transaction([
+            this.prisma.users.update({
+                where: { id: verified.userId },
+                data: { email_verified_at: new Date() },
+            }),
+            this.prisma.mail_tokens.update({
+                where: { id: verified.id },
+                data: { used_at: new Date() },
+            }),
+        ]);
+    }
+
+    async forgotPassword(
+        email: string,
+        locale: SupportedLanguage = 'en',
+    ): Promise<void> {
+        const user = await this.prisma.users.findUnique({
+            where: { email },
+            select: {
+                id: true,
+                first_name: true,
+                email: true,
+                hashed_password: true,
+                internals: { select: { id: true } },
+                patients: { select: { id: true } },
+                counselors: { select: { id: true } },
+            },
+        });
+
+        if (
+            !user?.hashed_password ||
+            user.internals ||
+            (!user.patients && !user.counselors)
+        ) {
+            return;
+        }
+
+        try {
+            const rawToken = await this.mailTokens.issueResetPasswordToken(
+                user.id,
+            );
+            const resetUrl = this.mail.buildWebMailLink(
+                locale,
+                WEB_MAIL_LINK_PATHS.resetPassword,
+                rawToken,
+            );
+            await this.mail.sendPasswordResetEmail({
+                to: user.email,
+                firstName: user.first_name,
+                resetUrl,
+                locale,
+            });
+        } catch (error) {
+            this.logger.error(
+                { err: error, userId: user.id, email: user.email },
+                'Forgot password email failed',
+            );
+        }
+    }
+
+    async resetPasswordWithToken(
+        rawToken: string,
+        newPassword: string,
+    ): Promise<void> {
+        const verified = await this.mailTokens.verify(
+            rawToken,
+            mail_token_purpose.reset_password,
+        );
+
+        const user = await this.prisma.users.findUnique({
+            where: { id: verified.userId },
+            select: {
+                patients: { select: { id: true } },
+                counselors: { select: { id: true } },
+            },
+        });
+
+        if (!user || (!user.patients && !user.counselors)) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.AUTH.INVALID_MAIL_TOKEN,
+            );
+        }
+
+        const hashedPassword = await hash(newPassword);
+
+        await this.prisma.$transaction([
+            this.prisma.users.update({
+                where: { id: verified.userId },
+                data: {
+                    hashed_password: hashedPassword,
+                    must_change_password: false,
+                },
+            }),
+            this.prisma.mail_tokens.update({
+                where: { id: verified.id },
+                data: { used_at: new Date() },
+            }),
+        ]);
+    }
+
+    async resendConfirmation(
+        userId: number,
+        userType: UserType,
+        locale: SupportedLanguage = 'en',
+    ): Promise<void> {
+        if (userType !== UserType.PATIENT && userType !== UserType.COUNSELOR) {
+            return;
+        }
+
+        const user = await this.prisma.users.findUnique({
+            where: { id: userId },
+            select: { email_verified_at: true },
+        });
+        if (!user || user.email_verified_at) {
+            return;
+        }
+
+        const onCooldown = await this.mailTokens.isWithinResendCooldown(
+            userId,
+            mail_token_purpose.confirm_email,
+        );
+        if (onCooldown) {
+            return;
+        }
+
+        await this.sendConfirmationEmailSafely(userId, locale);
     }
 
     async refreshAccessToken(refreshTokenEncoded: string): Promise<JWTPair> {
@@ -381,6 +550,50 @@ export class AuthService {
 
             case UserType.PATIENT:
                 return { patients: { create: {} } };
+        }
+    }
+
+    private async sendConfirmationEmailSafely(
+        userId: number,
+        locale: SupportedLanguage,
+    ): Promise<void> {
+        try {
+            const user = await this.prisma.users.findUnique({
+                where: { id: userId },
+                select: {
+                    email: true,
+                    first_name: true,
+                    email_verified_at: true,
+                    patients: { select: { id: true } },
+                    counselors: { select: { id: true } },
+                },
+            });
+            if (
+                !user ||
+                user.email_verified_at ||
+                (!user.patients && !user.counselors)
+            ) {
+                return;
+            }
+
+            const rawToken =
+                await this.mailTokens.issueConfirmEmailToken(userId);
+            const confirmUrl = this.mail.buildWebMailLink(
+                locale,
+                WEB_MAIL_LINK_PATHS.confirmEmail,
+                rawToken,
+            );
+            await this.mail.sendConfirmEmail({
+                to: user.email,
+                firstName: user.first_name,
+                confirmUrl,
+                locale,
+            });
+        } catch (error) {
+            this.logger.error(
+                { err: error, userId },
+                'Confirmation email failed',
+            );
         }
     }
 }

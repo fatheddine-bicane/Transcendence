@@ -7,6 +7,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import { RolesService } from '../roles/roles.service.js';
 import { PASSWORD_CHANGE_PURPOSE } from './dto/auth.dto.js';
+import { MailService } from '../mail/mail.service.js';
+import { MailTokensService } from '../mail/mail-tokens.service.js';
 import { AuthService } from './auth.service.js';
 
 describe('AuthService', () => {
@@ -49,8 +51,10 @@ describe('AuthService', () => {
         } as unknown as JwtService;
 
         const roles = {} as unknown as RolesService;
+        const mailTokens = {} as unknown as MailTokensService;
+        const mail = {} as unknown as MailService;
 
-        service = new AuthService(prisma, jwtService, roles);
+        service = new AuthService(prisma, jwtService, roles, mailTokens, mail);
     });
 
     describe('logout', () => {

@@ -1,4 +1,10 @@
-import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import {
+    IsEmail,
+    IsIn,
+    IsNotEmpty,
+    IsOptional,
+    IsString,
+} from 'class-validator';
 import { CreateInternalDto } from '../../users/dto/internal-user.dto.js';
 import { CreateCounselorDto } from '../../users/dto/counselor-user.dto.js';
 import { CreatePatientDto } from '../../users/dto/patient-user.dto.js';
@@ -7,6 +13,10 @@ import { UserType } from '../../users/enums/user-type.enum.js';
 import { Type } from '@nestjs/common';
 import type { UUID } from 'node:crypto';
 import { IsStrongPassword } from '../../common/validation/password.decorators.js';
+import {
+    SUPPORTED_LANGUAGES,
+    type SupportedLanguage,
+} from '../utils/locale.js';
 
 export const PASSWORD_CHANGE_PURPOSE = 'password_change' as const;
 
@@ -20,6 +30,30 @@ export class SignInDto {
 }
 
 export class ChangePasswordDto {
+    @IsStrongPassword()
+    newPassword: string;
+}
+
+export class ConfirmEmailDto {
+    @IsString()
+    @IsNotEmpty()
+    token: string;
+}
+
+export class ForgotPasswordDto {
+    @IsEmail()
+    email: string;
+
+    @IsOptional()
+    @IsIn(SUPPORTED_LANGUAGES)
+    locale?: SupportedLanguage;
+}
+
+export class ResetPasswordWithTokenDto {
+    @IsString()
+    @IsNotEmpty()
+    token: string;
+
     @IsStrongPassword()
     newPassword: string;
 }
@@ -67,10 +101,6 @@ export const SIGNUP_DTO_MAP: Record<UserType, Type<SignUpDto>> = {
     [UserType.COUNSELOR]: CreateCounselorDto,
     [UserType.PATIENT]: CreatePatientDto,
 };
-
-export const SUPPORTED_LANGUAGES = ['ar', 'en', 'es', 'fr'] as const;
-
-export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
 export type RequestUserObject = {
     user: {
