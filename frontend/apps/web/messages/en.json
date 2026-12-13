@@ -246,6 +246,8 @@
     },
     "confirmEmailPage": {
         "title": "Confirm your email",
+        "description": "Click the button below to confirm this email address for your account.",
+        "submit": "Confirm email",
         "confirming": "Confirming your email…",
         "success": "Your email is confirmed. You can continue to your dashboard.",
         "continue": "Continue",

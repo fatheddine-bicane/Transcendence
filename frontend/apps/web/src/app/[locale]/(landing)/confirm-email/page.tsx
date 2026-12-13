@@ -1,45 +1,35 @@
-import { cache } from 'react';
-import { TRPCError } from '@trpc/server';
 import { getTranslations } from 'next-intl/server';
+import { Link } from '@/i18n/navigation';
 import { AuthPageShell } from '@/components/Auth/AuthPageShell';
-import { ConfirmEmailResult } from '@/components/Auth/ConfirmEmailResult';
-import { caller } from '@/trpc/server';
+import ConfirmEmailForm from '@/components/Auth/ConfirmEmailForm';
 
-/** One confirm attempt per request (dedupes Strict Mode / RSC double render). */
-const confirmEmailOnce = cache(async (token: string) => {
-    try {
-        await caller.auth.confirmEmail({ token });
-        return { ok: true as const, message: null };
-    } catch (error) {
-        const message = error instanceof TRPCError && error.message ? error.message : null;
-        return { ok: false as const, message };
-    }
-});
-
-export default async function ConfirmEmailPage({
-    searchParams,
-}: {
-    searchParams: Promise<{ token?: string }>;
-}) {
+export default async function ConfirmEmailPage(
+    props: PageProps<'/[locale]/confirm-email'>,
+) {
     const t = await getTranslations('confirmEmailPage');
-    const { token } = await searchParams;
+    const searchParams = await props.searchParams;
+    const token =
+        typeof searchParams.token === 'string' ? searchParams.token : undefined;
 
     if (!token) {
         return (
             <AuthPageShell title={t('title')}>
-                <ConfirmEmailResult status="error" message={t('missingToken')} />
+                <div className="space-y-6">
+                    <p className="text-foreground text-sm leading-6">{t('missingToken')}</p>
+                    <Link
+                        href="/signin"
+                        className="text-primary-light text-sm font-medium hover:underline"
+                    >
+                        {t('signIn')}
+                    </Link>
+                </div>
             </AuthPageShell>
         );
     }
 
-    const result = await confirmEmailOnce(token);
-
     return (
         <AuthPageShell title={t('title')}>
-            <ConfirmEmailResult
-                status={result.ok ? 'ok' : 'error'}
-                message={result.ok ? t('success') : (result.message ?? t('genericError'))}
-            />
+            <ConfirmEmailForm token={token} />
         </AuthPageShell>
     );
 }

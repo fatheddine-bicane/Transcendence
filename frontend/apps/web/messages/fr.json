@@ -246,6 +246,8 @@
     },
     "confirmEmailPage": {
         "title": "Confirmer votre e-mail",
+        "description": "Cliquez sur le bouton ci-dessous pour confirmer cette adresse e-mail pour votre compte.",
+        "submit": "Confirmer l'e-mail",
         "confirming": "Confirmation de votre e-mail…",
         "success": "Votre e-mail est confirmé. Vous pouvez accéder à votre tableau de bord.",
         "continue": "Continuer",

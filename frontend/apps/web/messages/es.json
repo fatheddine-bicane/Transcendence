@@ -246,6 +246,8 @@
     },
     "confirmEmailPage": {
         "title": "Confirma tu correo",
+        "description": "Haz clic en el botón de abajo para confirmar este correo electrónico de tu cuenta.",
+        "submit": "Confirmar correo",
         "confirming": "Confirmando tu correo…",
         "success": "Tu correo está confirmado. Puedes continuar al panel.",
         "continue": "Continuar",
