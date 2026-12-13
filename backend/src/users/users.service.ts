@@ -19,6 +19,7 @@ import { RolesService } from '../roles/roles.service.js';
 import type { InviteUserDto } from './dto/invite-user.dto.js';
 import type { ListUsersQueryDto } from './dto/list-users-query.dto.js';
 import type { UpdateUserDto } from './dto/update-user.dto.js';
+import { SortOrder, UserSortBy } from './enums/user-sort.enum.js';
 import { UserType } from './enums/user-type.enum.js';
 import type { ListUsersResult, UserDto } from './users.types.js';
 
@@ -132,7 +133,7 @@ export class UsersService {
         const rows = await this.prisma.users.findMany({
             where,
             select: userSelect,
-            orderBy: [{ last_name: 'asc' }, { first_name: 'asc' }],
+            orderBy: this.buildListOrderBy(query),
             skip: pagination.skip,
             take: pagination.take,
         });
@@ -311,6 +312,15 @@ export class UsersService {
 
     private buildListWhere(query: ListUsersQueryDto) {
         const where: Prisma.usersWhereInput = {};
+        const search = query.q?.trim();
+
+        if (search) {
+            where.OR = [
+                { first_name: { contains: search, mode: 'insensitive' } },
+                { last_name: { contains: search, mode: 'insensitive' } },
+                { email: { contains: search, mode: 'insensitive' } },
+            ];
+        }
 
         if (query.roleId !== undefined) {
             where.user_roles = { role_id: query.roleId };
@@ -325,6 +335,24 @@ export class UsersService {
         }
 
         return where;
+    }
+
+    private buildListOrderBy(
+        query: ListUsersQueryDto,
+    ): Prisma.usersOrderByWithRelationInput[] {
+        const direction = query.sortOrder === SortOrder.DESC ? 'desc' : 'asc';
+
+        switch (query.sortBy) {
+            case UserSortBy.EMAIL:
+                return [{ email: direction }];
+            case UserSortBy.UPDATED_AT:
+                return [{ updated_at: direction }];
+            case UserSortBy.CREATED_AT:
+                return [{ created_at: direction }];
+            case UserSortBy.NAME:
+            default:
+                return [{ last_name: direction }, { first_name: direction }];
+        }
     }
 
     private async applyUserUpdate(dto: UpdateUserDto, userId: number) {

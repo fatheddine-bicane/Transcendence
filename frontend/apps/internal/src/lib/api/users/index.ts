@@ -36,8 +36,11 @@ export type UpdateUserInput = {
 export type ListUsersParams = {
     page?: number;
     pageSize?: number;
+    q?: string;
     userType?: UserDto['userType'];
     roleId?: number;
+    sortBy?: 'name' | 'email' | 'updatedAt' | 'createdAt';
+    sortOrder?: 'asc' | 'desc';
 };
 
 export type ListUsersResult = {

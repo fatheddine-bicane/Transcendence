@@ -7,13 +7,13 @@ import {
     resendInvite,
     updateUser,
 } from '@/lib/api/users';
-import { paginationInputSchema } from '@/validation/pagination';
+import { listUsersInputSchema } from '@/validation/list-users';
 import { inviteUserSchema, updateUserSchema } from '@/validation/user';
 import { authenticatedProcedure, createTRPCRouter } from '@/trpc/init';
 import { mapApiError } from '@/trpc/map-api-error';
 
 export const usersRouter = createTRPCRouter({
-    list: authenticatedProcedure.input(paginationInputSchema).query(async ({ ctx, input }) => {
+    list: authenticatedProcedure.input(listUsersInputSchema).query(async ({ ctx, input }) => {
         const { data, error } = await listUsers(ctx.accessToken, input);
         if (error) {
             mapApiError(error);

@@ -14,22 +14,23 @@ import {
 } from '@repo/ui/components/ui/table';
 import { DeleteUserButton } from '@/components/Users/DeleteUserButton';
 import { ResendInviteButton } from '@/components/Users/ResendInviteButton';
+import { UsersFilters } from '@/components/Users/UsersFilters';
 import { Pagination } from '@/components/Pagination';
 import { formatDate } from '@/lib/format-date';
 import { hasPermission, Permission } from '@/lib/permissions';
 import { routes } from '@/lib/routes';
 import { useTRPC } from '@/trpc/client';
+import type { ListUsersInput } from '@/validation/list-users';
 
 type Props = {
-    page: number;
-    pageSize: number;
+    filters: ListUsersInput;
 };
 
-function UsersList({ page, pageSize }: Props) {
+function UsersList({ filters }: Props) {
     const trpc = useTRPC();
 
     const { data: me } = useSuspenseQuery(trpc.auth.me.queryOptions());
-    const { data: usersData } = useSuspenseQuery(trpc.users.list.queryOptions({ page, pageSize }));
+    const { data: usersData } = useSuspenseQuery(trpc.users.list.queryOptions(filters));
 
     const canUpdate = hasPermission(me.permissions, Permission.USERS_UPDATE);
     const canInvite = hasPermission(me.permissions, Permission.USERS_INVITE);
@@ -37,6 +38,8 @@ function UsersList({ page, pageSize }: Props) {
 
     return (
         <div className="space-y-4">
+            <UsersFilters filters={filters} />
+
             <div className="bg-background overflow-hidden rounded-2xl border shadow-sm">
                 <Table>
                     <TableHeader>
@@ -126,7 +129,16 @@ function UsersList({ page, pageSize }: Props) {
                 totalPages={usersData.totalPages}
                 total={usersData.total}
                 itemLabel="users"
-                hrefForPage={routes.usersPage}
+                hrefForPage={(page) =>
+                    routes.usersList({
+                        page,
+                        q: filters.q,
+                        userType: filters.userType,
+                        roleId: filters.roleId,
+                        sortBy: filters.sortBy,
+                        sortOrder: filters.sortOrder,
+                    })
+                }
             />
         </div>
     );

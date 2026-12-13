@@ -225,6 +225,29 @@ describe('Users (e2e)', () => {
         );
     });
 
+    it('filters users by search query', async () => {
+        const { accessToken, userId } = await signUp(
+            UserType.INTERNAL,
+            'users-admin-search@test.com',
+        );
+        await promoteToAdmin(userId);
+
+        await signUp(UserType.INTERNAL, 'users-search-alpha@test.com');
+        await signUp(UserType.INTERNAL, 'users-search-beta@test.com');
+
+        const filtered = await request(app.getHttpServer())
+            .get('/api/v1/users')
+            .query({ q: 'search-alpha', sortBy: 'email', sortOrder: 'asc' })
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.OK);
+
+        expect(filtered.body.users).toHaveLength(1);
+        expect(filtered.body.users[0].email).toBe(
+            'users-search-alpha@test.com',
+        );
+        expect(filtered.body.total).toBe(1);
+    });
+
     it('forbids self-delete and blocks deleting the last admin', async () => {
         const adminA = await signUp(
             UserType.INTERNAL,

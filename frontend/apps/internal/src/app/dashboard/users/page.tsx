@@ -6,9 +6,7 @@ import { UsersList } from '@/components/Users/UsersList';
 import { hasPermission, Permission } from '@/lib/permissions';
 import { routes } from '@/lib/routes';
 import { getQueryClient, HydrateClient, trpc } from '@/trpc/server';
-import { paginationInputSchema } from '@/validation/pagination';
-
-const USERS_PAGE_SIZE = 20;
+import { listUsersInputSchema } from '@/validation/list-users';
 
 async function UsersPage(props: PageProps<'/dashboard/users'>) {
     const queryClient = getQueryClient();
@@ -21,9 +19,12 @@ async function UsersPage(props: PageProps<'/dashboard/users'>) {
     }
 
     const searchParams = await props.searchParams;
-    const { page } = paginationInputSchema.parse(searchParams);
+    const filters = listUsersInputSchema.parse(searchParams);
 
-    await queryClient.query(trpc.users.list.queryOptions({ page, pageSize: USERS_PAGE_SIZE }));
+    await Promise.all([
+        queryClient.query(trpc.users.list.queryOptions(filters)),
+        queryClient.query(trpc.roles.listAll.queryOptions()),
+    ]);
 
     return (
         <HydrateClient>
@@ -45,7 +46,7 @@ async function UsersPage(props: PageProps<'/dashboard/users'>) {
                     )}
                 </div>
 
-                <UsersList page={page} pageSize={USERS_PAGE_SIZE} />
+                <UsersList filters={filters} />
             </main>
         </HydrateClient>
     );
