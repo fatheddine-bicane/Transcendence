@@ -661,7 +661,7 @@ describe('Auth', () => {
         expect(await prisma.mail_tokens.count()).toBe(1);
     });
 
-    it('rejects a confirmation token that was already used or has expired', async () => {
+    it('treats a second confirm of an already-verified account as success', async () => {
         await request(authController.getHttpServer())
             .post(`/auth/sign-up/${UserType.PATIENT}`)
             .send({
@@ -683,11 +683,10 @@ describe('Auth', () => {
         await request(authController.getHttpServer())
             .post('/auth/confirm-email')
             .send({ token })
-            .expect(HttpStatus.BAD_REQUEST);
+            .expect(HttpStatus.NO_CONTENT);
+    });
 
-        sendConfirmEmail.mockClear();
-        buildWebMailLink.mockClear();
-
+    it('rejects an expired confirmation token for an unverified account', async () => {
         await request(authController.getHttpServer())
             .post(`/auth/sign-up/${UserType.COUNSELOR}`)
             .send({

@@ -221,13 +221,13 @@ export class AuthService {
     }
 
     async confirmEmail(rawToken: string): Promise<void> {
-        const verified = await this.mailTokens.verify(
+        const token = await this.mailTokens.findByRawToken(
             rawToken,
             mail_token_purpose.confirm_email,
         );
 
         const user = await this.prisma.users.findUnique({
-            where: { id: verified.userId },
+            where: { id: token.userId },
             select: {
                 email_verified_at: true,
                 patients: { select: { id: true } },
@@ -241,10 +241,39 @@ export class AuthService {
             );
         }
 
+        // Refresh / reopen of an already-confirmed link should succeed.
+        if (user.email_verified_at) {
+            return;
+        }
+
+        if (
+            token.usedAt !== null ||
+            token.expiresAt.getTime() <= Date.now()
+        ) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.AUTH.INVALID_MAIL_TOKEN,
+            );
+        }
+
         await this.prisma.$transaction(async (tx) => {
-            await this.mailTokens.claim(verified.id, tx);
+            try {
+                await this.mailTokens.claim(token.id, tx);
+            } catch (error) {
+                if (!(error instanceof BadRequestException)) {
+                    throw error;
+                }
+                const current = await tx.users.findUnique({
+                    where: { id: token.userId },
+                    select: { email_verified_at: true },
+                });
+                if (current?.email_verified_at) {
+                    return;
+                }
+                throw error;
+            }
+
             await tx.users.update({
-                where: { id: verified.userId },
+                where: { id: token.userId },
                 data: { email_verified_at: new Date() },
             });
         });

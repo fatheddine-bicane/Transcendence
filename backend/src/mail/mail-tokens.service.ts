@@ -15,6 +15,11 @@ type VerifiedMailToken = {
     purpose: mail_token_purpose;
 };
 
+type FoundMailToken = VerifiedMailToken & {
+    usedAt: Date | null;
+    expiresAt: Date;
+};
+
 type MailTokensClient = Prisma.TransactionClient | PrismaService;
 
 @Injectable()
@@ -38,11 +43,13 @@ export class MailTokensService {
     }
 
     /**
-     * Read-only check that the token exists, matches purpose, and is unused.
-     * Call {@link claim} in the same DB transaction as the side effect so
-     * concurrent requests cannot both apply the token.
+     * Resolve a raw token for a purpose without requiring it to be unused.
+     * Callers decide how to treat used/expired rows (e.g. confirm idempotency).
      */
-    async verify(rawToken: string, expectedPurpose: mail_token_purpose) {
+    async findByRawToken(
+        rawToken: string,
+        expectedPurpose: mail_token_purpose,
+    ): Promise<FoundMailToken> {
         const tokenHash = hashMailToken(rawToken);
         const row = await this.prisma.mail_tokens.findUnique({
             where: { token_hash: tokenHash },
@@ -55,12 +62,7 @@ export class MailTokensService {
             },
         });
 
-        if (
-            !row ||
-            row.purpose !== expectedPurpose ||
-            row.used_at !== null ||
-            row.expires_at.getTime() <= Date.now()
-        ) {
+        if (!row || row.purpose !== expectedPurpose) {
             throw new BadRequestException(
                 ERROR_MESSAGES.AUTH.INVALID_MAIL_TOKEN,
             );
@@ -69,6 +71,32 @@ export class MailTokensService {
         return {
             id: row.id,
             userId: row.user_id,
+            purpose: row.purpose,
+            usedAt: row.used_at,
+            expiresAt: row.expires_at,
+        };
+    }
+
+    /**
+     * Read-only check that the token exists, matches purpose, and is unused.
+     * Call {@link claim} in the same DB transaction as the side effect so
+     * concurrent requests cannot both apply the token.
+     */
+    async verify(rawToken: string, expectedPurpose: mail_token_purpose) {
+        const row = await this.findByRawToken(rawToken, expectedPurpose);
+
+        if (
+            row.usedAt !== null ||
+            row.expiresAt.getTime() <= Date.now()
+        ) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.AUTH.INVALID_MAIL_TOKEN,
+            );
+        }
+
+        return {
+            id: row.id,
+            userId: row.userId,
             purpose: row.purpose,
         } satisfies VerifiedMailToken;
     }
@@ -149,5 +177,6 @@ export {
     CONFIRM_EMAIL_TTL_MS,
     RESET_PASSWORD_TTL_MS,
     RESEND_COOLDOWN_MS,
+    type FoundMailToken,
     type VerifiedMailToken,
 };
