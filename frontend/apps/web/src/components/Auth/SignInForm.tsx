@@ -64,7 +64,7 @@ function SignInForm() {
                             label={t('passwordLabel')}
                             labelAction={
                                 <Link
-                                    href="/signin"
+                                    href="/forgot-password"
                                     className="text-primary-light shrink-0 text-xs font-medium tracking-wide hover:underline"
                                 >
                                     {t('forgotPassword')}
@@ -98,6 +98,13 @@ function SignInForm() {
                         {t('submit')}
                     </form.SubmitButton>
                 </div>
+
+                <p className="text-muted-foreground pt-2 text-center text-sm">
+                    {t('noAccount')}{' '}
+                    <Link href="/signup" className="text-primary-light font-medium hover:underline">
+                        {t('createAccount')}
+                    </Link>
+                </p>
             </FieldGroup>
         </AppForm>
     );
