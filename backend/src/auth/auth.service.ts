@@ -241,16 +241,13 @@ export class AuthService {
             );
         }
 
-        await this.prisma.$transaction([
-            this.prisma.users.update({
+        await this.prisma.$transaction(async (tx) => {
+            await this.mailTokens.claim(verified.id, tx);
+            await tx.users.update({
                 where: { id: verified.userId },
                 data: { email_verified_at: new Date() },
-            }),
-            this.prisma.mail_tokens.update({
-                where: { id: verified.id },
-                data: { used_at: new Date() },
-            }),
-        ]);
+            });
+        });
     }
 
     async forgotPassword(
@@ -326,26 +323,23 @@ export class AuthService {
 
         const hashedPassword = await hash(newPassword);
 
-        await this.prisma.$transaction([
-            this.prisma.users.update({
+        await this.prisma.$transaction(async (tx) => {
+            await this.mailTokens.claim(verified.id, tx);
+            await tx.users.update({
                 where: { id: verified.userId },
                 data: {
                     hashed_password: hashedPassword,
                     must_change_password: false,
                 },
-            }),
-            this.prisma.mail_tokens.update({
-                where: { id: verified.id },
-                data: { used_at: new Date() },
-            }),
-            this.prisma.refresh_tokens.updateMany({
+            });
+            await tx.refresh_tokens.updateMany({
                 where: {
                     user_id: verified.userId,
                     status: { not: refresh_token_status.REVOKED },
                 },
                 data: { status: refresh_token_status.REVOKED },
-            }),
-        ]);
+            });
+        });
     }
 
     async resendConfirmation(

@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { mail_token_purpose } from '../generated/prisma/enums.js';
 import { generateMailToken, hashMailToken } from './utils.js';
@@ -13,6 +14,8 @@ type VerifiedMailToken = {
     userId: number;
     purpose: mail_token_purpose;
 };
+
+type MailTokensClient = Prisma.TransactionClient | PrismaService;
 
 @Injectable()
 export class MailTokensService {
@@ -34,6 +37,11 @@ export class MailTokensService {
         );
     }
 
+    /**
+     * Read-only check that the token exists, matches purpose, and is unused.
+     * Call {@link claim} in the same DB transaction as the side effect so
+     * concurrent requests cannot both apply the token.
+     */
     async verify(rawToken: string, expectedPurpose: mail_token_purpose) {
         const tokenHash = hashMailToken(rawToken);
         const row = await this.prisma.mail_tokens.findUnique({
@@ -65,11 +73,28 @@ export class MailTokensService {
         } satisfies VerifiedMailToken;
     }
 
-    async markUsed(tokenId: number): Promise<void> {
-        await this.prisma.mail_tokens.update({
-            where: { id: tokenId },
+    /**
+     * Atomically mark a verified token used (`used_at IS NULL` CAS).
+     * Only one concurrent caller succeeds; losers get INVALID_MAIL_TOKEN.
+     */
+    async claim(
+        tokenId: number,
+        client: MailTokensClient = this.prisma,
+    ): Promise<void> {
+        const result = await client.mail_tokens.updateMany({
+            where: {
+                id: tokenId,
+                used_at: null,
+                expires_at: { gt: new Date() },
+            },
             data: { used_at: new Date() },
         });
+
+        if (result.count !== 1) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.AUTH.INVALID_MAIL_TOKEN,
+            );
+        }
     }
 
     async isWithinResendCooldown(
