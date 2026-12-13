@@ -277,6 +277,7 @@ export class UsersService {
                         last_name: dto.lastName,
                         email: dto.email,
                         hashed_password: hashedPassword,
+                        email_verified_at: new Date(),
                         must_change_password: true,
                         internals: { create: {} },
                     },

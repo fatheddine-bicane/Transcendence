@@ -31,11 +31,30 @@ enum gender {
     OTHER
 }
 
+enum mail_token_purpose {
+    confirm_email
+    reset_password
+}
+
 model refresh_tokens {
     jti        String               @id @db.Uuid
     family     String               @db.Uuid
     expires_at DateTime
     status     refresh_token_status @default(ACTIVE)
+}
+
+model mail_tokens {
+    id         Int                @id @default(autoincrement())
+    user_id    Int
+    purpose    mail_token_purpose
+    token_hash String             @unique @db.VarChar(64)
+    expires_at DateTime
+    used_at    DateTime?
+    created_at DateTime           @default(now())
+
+    users users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+    @@index([user_id, purpose, used_at])
 }
 
 model users {
@@ -49,7 +68,9 @@ model users {
     hashed_password      String?   @db.VarChar(255)
     must_change_password Boolean   @default(false)
 
-    profile   profiles?
+    mail_tokens mail_tokens[]
+    profile     profiles?
+
     // one on one with the Internal table
     internals internals?
 

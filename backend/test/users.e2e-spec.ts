@@ -155,6 +155,12 @@ describe('Users (e2e)', () => {
         );
         expect(sendInviteEmail).toHaveBeenCalledTimes(1);
 
+        const invitedRow = await prisma.users.findUnique({
+            where: { email: inviteEmail },
+            select: { email_verified_at: true },
+        });
+        expect(invitedRow?.email_verified_at).toEqual(expect.any(Date));
+
         const temporaryPassword = sendInviteEmail.mock.calls[0]?.[0]
             ?.temporaryPassword as string;
         expect(temporaryPassword).toEqual(expect.any(String));
