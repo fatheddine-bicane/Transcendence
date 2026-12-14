@@ -18,7 +18,45 @@
         "brand": "NafsCare",
         "menu": "القائمة",
         "appointments": "المواعيد",
+        "counselors": "المستشارون",
         "logout": "تسجيل الخروج"
+    },
+    "counselorsPage": {
+        "title": "ابحث عن مستشار",
+        "description": "تصفح المستشارين المعتمدين وفلتر حسب اللغة أو التخصص أو الرسوم.",
+        "results": "عرض {shown} من أصل {total} مستشارًا",
+        "empty": "لا يوجد مستشارون يطابقون عوامل التصفية.",
+        "pageSummary": "الصفحة {page} من {totalPages} · {total} مستشارًا",
+        "filters": {
+            "search": "بحث",
+            "searchPlaceholder": "ابحث بالاسم أو التخصص أو اللغة...",
+            "sort": "ترتيب",
+            "sortBy": {
+                "name": "ترتيب: الاسم",
+                "price": "ترتيب: السعر",
+                "expYears": "ترتيب: الخبرة"
+            },
+            "apply": "تطبيق",
+            "clear": "مسح عوامل التصفية",
+            "languages": "اللغات",
+            "allLanguages": "كل اللغات",
+            "specialties": "التخصصات",
+            "allSpecialties": "كل التخصصات",
+            "fee": "الرسوم (درهم)",
+            "feeBands": {
+                "any": "الكل",
+                "250-350": "250–350 درهم",
+                "350-500": "350–500 درهم",
+                "500+": "500+ درهم"
+            }
+        },
+        "card": {
+            "experience": "{years} سنوات خبرة",
+            "price": "{price} درهم / جلسة",
+            "priceUnavailable": "السعر عند الطلب",
+            "viewProfile": "عرض الملف",
+            "bookSession": "حجز جلسة"
+        }
     },
     "homePage": {
         "hero": {

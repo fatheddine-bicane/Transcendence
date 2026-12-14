@@ -14,7 +14,11 @@ export const authRouter = createTRPCRouter({
         .use(localizedInput(createSignInSchema))
         .input(signInInputSchema)
         .mutation(async ({ ctx, input }) => {
-            const { data, error } = await authSignIn(input.email, input.password);
+            const { data, error } = await authSignIn(
+                input.email,
+                input.password,
+                ctx.locale,
+            );
 
             if (!error) {
                 await setAuthCookies(data);

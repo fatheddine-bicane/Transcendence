@@ -77,9 +77,11 @@ describe('Counselors (e2e)', () => {
                 ...(input.specialtyIds?.length
                     ? {
                           specialties: {
-                              create: input.specialtyIds.map((specialty_id) => ({
-                                  specialty_id,
-                              })),
+                              create: input.specialtyIds.map(
+                                  (specialty_id) => ({
+                                      specialty_id,
+                                  }),
+                              ),
                           },
                       }
                     : {}),
@@ -240,36 +242,44 @@ describe('Counselors (e2e)', () => {
             .query({ q: 'Salma' })
             .set('Authorization', `Bearer ${patient.accessToken}`)
             .expect(HttpStatus.OK);
-        expect(byName.body.counselors.map((c: { firstName: string }) => c.firstName)).toEqual([
-            'Salma',
-        ]);
+        expect(
+            byName.body.counselors.map(
+                (c: { firstName: string }) => c.firstName,
+            ),
+        ).toEqual(['Salma']);
 
         const bySpecialty = await request(app.getHttpServer())
             .get('/counselors')
             .query({ specialtyId: depression.id })
             .set('Authorization', `Bearer ${patient.accessToken}`)
             .expect(HttpStatus.OK);
-        expect(bySpecialty.body.counselors.map((c: { firstName: string }) => c.firstName)).toEqual([
-            'Karim',
-        ]);
+        expect(
+            bySpecialty.body.counselors.map(
+                (c: { firstName: string }) => c.firstName,
+            ),
+        ).toEqual(['Karim']);
 
         const byLanguage = await request(app.getHttpServer())
             .get('/counselors')
             .query({ languageId: arabic.id })
             .set('Authorization', `Bearer ${patient.accessToken}`)
             .expect(HttpStatus.OK);
-        expect(byLanguage.body.counselors.map((c: { firstName: string }) => c.firstName)).toEqual([
-            'Salma',
-        ]);
+        expect(
+            byLanguage.body.counselors.map(
+                (c: { firstName: string }) => c.firstName,
+            ),
+        ).toEqual(['Salma']);
 
         const byPrice = await request(app.getHttpServer())
             .get('/counselors')
             .query({ minPrice: 400, maxPrice: 500 })
             .set('Authorization', `Bearer ${patient.accessToken}`)
             .expect(HttpStatus.OK);
-        expect(byPrice.body.counselors.map((c: { firstName: string }) => c.firstName)).toEqual([
-            'Karim',
-        ]);
+        expect(
+            byPrice.body.counselors.map(
+                (c: { firstName: string }) => c.firstName,
+            ),
+        ).toEqual(['Karim']);
     });
 
     it('sorts by price and rejects non-patient callers', async () => {
@@ -301,10 +311,11 @@ describe('Counselors (e2e)', () => {
             .set('Authorization', `Bearer ${patient.accessToken}`)
             .expect(HttpStatus.OK);
 
-        expect(sorted.body.counselors.map((c: { firstName: string }) => c.firstName)).toEqual([
-            'Low',
-            'High',
-        ]);
+        expect(
+            sorted.body.counselors.map(
+                (c: { firstName: string }) => c.firstName,
+            ),
+        ).toEqual(['Low', 'High']);
 
         await request(app.getHttpServer())
             .get('/counselors')

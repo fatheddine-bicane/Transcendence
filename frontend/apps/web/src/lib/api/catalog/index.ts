@@ -20,18 +20,18 @@ export type ListLanguagesResult = {
 
 const component = 'web.catalog';
 
-async function listSpecialties(accessToken: string) {
+async function listSpecialties(accessToken: string, lang?: string) {
     return apiFetchAuth<ListSpecialtiesResult>(
         `${CATALOG_BASE}/specialties`,
-        { method: 'GET', logger, caller: `${component}.specialties` },
+        { method: 'GET', logger, caller: `${component}.specialties`, lang },
         accessToken,
     );
 }
 
-async function listLanguages(accessToken: string) {
+async function listLanguages(accessToken: string, lang?: string) {
     return apiFetchAuth<ListLanguagesResult>(
         `${CATALOG_BASE}/languages`,
-        { method: 'GET', logger, caller: `${component}.languages` },
+        { method: 'GET', logger, caller: `${component}.languages`, lang },
         accessToken,
     );
 }

@@ -102,7 +102,9 @@ describe('Catalog (e2e)', () => {
             { id: expect.any(Number), name: 'Anxiety' },
             { id: expect.any(Number), name: 'PTSD' },
         ]);
-        expect(counselorRes.body.specialties).toEqual(patientRes.body.specialties);
+        expect(counselorRes.body.specialties).toEqual(
+            patientRes.body.specialties,
+        );
     });
 
     it('lists languages for patients and counselors', async () => {

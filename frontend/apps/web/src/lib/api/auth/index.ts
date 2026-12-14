@@ -14,10 +14,11 @@ class ApiMissingRefreshTokenError extends Error {
     }
 }
 
-async function authSignIn(email: string, password: string) {
+async function authSignIn(email: string, password: string, lang?: string) {
     const { data, error, meta } = await apiFetch<{ accessToken?: string }>('/auth/sign-in', {
         logger,
         caller: 'web.auth.signIn',
+        lang,
         body: { email, password },
     });
 

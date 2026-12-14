@@ -4,7 +4,7 @@ import { mapApiError } from '@/trpc/map-api-error';
 
 export const catalogRouter = createTRPCRouter({
     specialties: authenticatedProcedure.query(async ({ ctx }) => {
-        const { data, error } = await listSpecialties(ctx.accessToken);
+        const { data, error } = await listSpecialties(ctx.accessToken, ctx.locale);
         if (error) {
             mapApiError(error);
         }
@@ -12,7 +12,7 @@ export const catalogRouter = createTRPCRouter({
     }),
 
     languages: authenticatedProcedure.query(async ({ ctx }) => {
-        const { data, error } = await listLanguages(ctx.accessToken);
+        const { data, error } = await listLanguages(ctx.accessToken, ctx.locale);
         if (error) {
             mapApiError(error);
         }

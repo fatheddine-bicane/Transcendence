@@ -34,10 +34,11 @@ const component = 'web.counselors';
 async function listCounselors(
     accessToken: string,
     params: Partial<ListCounselorsInput> = {},
+    lang?: string,
 ) {
     return apiFetchAuth<ListCounselorsResult>(
         withQuery(COUNSELORS_BASE, params),
-        { method: 'GET', logger, caller: `${component}.list` },
+        { method: 'GET', logger, caller: `${component}.list`, lang },
         accessToken,
     );
 }

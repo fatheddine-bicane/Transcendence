@@ -7,7 +7,11 @@ export const counselorsRouter = createTRPCRouter({
     list: authenticatedProcedure
         .input(listCounselorsInputSchema)
         .query(async ({ ctx, input }) => {
-            const { data, error } = await listCounselors(ctx.accessToken, input);
+            const { data, error } = await listCounselors(
+                ctx.accessToken,
+                input,
+                ctx.locale,
+            );
             if (error) {
                 mapApiError(error);
             }
