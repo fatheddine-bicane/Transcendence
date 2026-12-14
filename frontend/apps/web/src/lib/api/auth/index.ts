@@ -5,7 +5,15 @@ import { apiFetch, ApiRequestError, ApiUnauthorizedError } from '@repo/api/fetch
 import { REFRESH_TOKEN_COOKIE } from '@/lib/constants.server';
 import { logger } from '@/lib/logger.server';
 
-export { getAccessToken, getValidAccessToken, isAccessTokenExpired } from '@repo/api/auth/session';
+export {
+    PATIENT_USER_TYPE,
+    getAccessToken,
+    getAccessTokenUserType,
+    getValidAccessToken,
+    isAccessTokenExpired,
+    isPatientAccessToken,
+    requirePatientAccess,
+} from './session';
 
 class ApiMissingRefreshTokenError extends Error {
     constructor() {

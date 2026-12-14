@@ -2,6 +2,7 @@ import { CalendarDays, Users } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { SidebarSignOut } from '@/components/Dashboard/SidebarSignOut';
+import { getValidAccessToken, isPatientAccessToken } from '@/lib/api/auth';
 import {
     Sidebar,
     SidebarContent,
@@ -18,6 +19,8 @@ import {
 
 async function DashboardSidebar() {
     const t = await getTranslations('sidenav');
+    const accessToken = await getValidAccessToken();
+    const isPatient = accessToken != null && isPatientAccessToken(accessToken);
 
     return (
         <Sidebar collapsible="icon">
@@ -51,15 +54,17 @@ async function DashboardSidebar() {
                                     <span>{t('appointments')}</span>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
-                            <SidebarMenuItem>
-                                <SidebarMenuButton
-                                    render={<Link href="/dashboard/counselors" />}
-                                    tooltip={t('counselors')}
-                                >
-                                    <Users />
-                                    <span>{t('counselors')}</span>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
+                            {isPatient && (
+                                <SidebarMenuItem>
+                                    <SidebarMenuButton
+                                        render={<Link href="/dashboard/counselors" />}
+                                        tooltip={t('counselors')}
+                                    >
+                                        <Users />
+                                        <span>{t('counselors')}</span>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            )}
                         </SidebarMenu>
                     </SidebarGroupContent>
                 </SidebarGroup>

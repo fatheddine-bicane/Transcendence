@@ -1,7 +1,10 @@
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
+import { requirePatientAccess } from '@/lib/api/auth';
 
-async function CounselorsLayout({ children }: { children: React.ReactNode }) {
+async function CounselorsLayout({ children }: LayoutProps<'/[locale]/dashboard/counselors'>) {
+    await requirePatientAccess();
+
     const t = await getTranslations('counselorsPage');
 
     return (
