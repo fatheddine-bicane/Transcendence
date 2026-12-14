@@ -1,9 +1,11 @@
 import 'server-only';
 
 import { parseCookieFromSetCookie } from '@repo/api/auth/cookies';
-import { apiFetch, ApiRequestError, ApiUnauthorizedError } from '@repo/api/fetch';
+import { apiFetch, apiFetchAuth, ApiRequestError, ApiUnauthorizedError } from '@repo/api/fetch';
 import { REFRESH_TOKEN_COOKIE } from '@/lib/constants.server';
 import { logger } from '@/lib/logger.server';
+
+const component = 'web.auth';
 
 export {
     COUNSELOR_USER_TYPE,
@@ -27,7 +29,7 @@ class ApiMissingRefreshTokenError extends Error {
 async function authSignIn(email: string, password: string, lang?: string) {
     const { data, error, meta } = await apiFetch<{ accessToken?: string }>('/auth/sign-in', {
         logger,
-        caller: 'web.auth.signIn',
+        caller: `${component}.signIn`,
         lang,
         body: { email, password },
     });
@@ -54,4 +56,27 @@ async function authSignIn(email: string, password: string, lang?: string) {
     };
 }
 
-export { authSignIn, ApiMissingRefreshTokenError, ApiUnauthorizedError, ApiRequestError };
+/** Revoke Nest refresh-token family. Requires Bearer access + refresh cookie. */
+async function authSignOut(refreshToken: string, accessToken: string) {
+    return apiFetchAuth<void>(
+        '/auth/logout',
+        {
+            method: 'POST',
+            logger,
+            caller: `${component}.signOut`,
+            headers: {
+                Cookie: `${REFRESH_TOKEN_COOKIE}=${refreshToken}`,
+            },
+            body: {},
+        },
+        accessToken,
+    );
+}
+
+export {
+    authSignIn,
+    authSignOut,
+    ApiMissingRefreshTokenError,
+    ApiUnauthorizedError,
+    ApiRequestError,
+};

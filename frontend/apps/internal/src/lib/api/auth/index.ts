@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { parseCookieFromSetCookie } from '@repo/api/auth/cookies';
-import { apiFetch, ApiRequestError, ApiUnauthorizedError } from '@repo/api/fetch';
+import { apiFetch, apiFetchAuth, ApiRequestError, ApiUnauthorizedError } from '@repo/api/fetch';
 import { REFRESH_TOKEN_COOKIE } from '@/lib/constants.server';
 import { logger } from '@/lib/logger.server';
 
@@ -103,8 +103,26 @@ async function authChangePassword(changePasswordToken: string, newPassword: stri
     return { data: { ok: true as const }, error: null };
 }
 
+/** Revoke Nest refresh-token family. Requires Bearer access + refresh cookie. */
+async function authSignOut(refreshToken: string, accessToken: string) {
+    return apiFetchAuth<void>(
+        '/auth/logout',
+        {
+            method: 'POST',
+            logger,
+            caller: `${component}.signOut`,
+            headers: {
+                Cookie: `${REFRESH_TOKEN_COOKIE}=${refreshToken}`,
+            },
+            body: {},
+        },
+        accessToken,
+    );
+}
+
 export {
     authSignIn,
+    authSignOut,
     authChangePassword,
     ApiMissingRefreshTokenError,
     ApiUnauthorizedError,

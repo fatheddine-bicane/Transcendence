@@ -3,8 +3,19 @@ import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 import { REQUEST_ID_HEADER } from '@repo/logger/schema';
 import { logger } from '@/lib/logger.server';
-import { authSignIn, ApiUnauthorizedError, isWebAccessToken } from '@/lib/api/auth';
-import { clearAuthCookies, setAccessTokenCookie, setAuthCookies } from '@repo/api/auth/cookies';
+import {
+    authSignIn,
+    authSignOut,
+    ApiUnauthorizedError,
+    isWebAccessToken,
+} from '@/lib/api/auth';
+import {
+    clearAuthCookies,
+    getAccessTokenCookie,
+    getRefreshTokenCookie,
+    setAccessTokenCookie,
+    setAuthCookies,
+} from '@repo/api/auth/cookies';
 import { createSignInSchema, signInInputSchema } from '@/validation/sign-in';
 import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/init';
 import { localizedInput } from '@/trpc/localized-input';
@@ -82,7 +93,26 @@ export const authRouter = createTRPCRouter({
             return { ok: true as const };
         }),
 
-    signOut: baseProcedure.mutation(async () => {
+    signOut: baseProcedure.mutation(async ({ ctx }) => {
+        const [refreshToken, accessToken] = await Promise.all([
+            getRefreshTokenCookie(),
+            getAccessTokenCookie(),
+        ]);
+
+        if (refreshToken && accessToken) {
+            const { error } = await authSignOut(refreshToken, accessToken);
+            if (error) {
+                logger.warn(
+                    {
+                        request_id: ctx.headers.get(REQUEST_ID_HEADER) ?? undefined,
+                        err: error,
+                        reason: 'logout_api_failed',
+                    },
+                    'Nest logout failed; clearing local cookies anyway',
+                );
+            }
+        }
+
         await clearAuthCookies();
         return { ok: true as const };
     }),

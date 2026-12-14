@@ -271,10 +271,12 @@ describe('Auth', () => {
             .find((cookie) => cookie.startsWith('refreshToken='))
             ?.split(';')[0]
             .split('=')[1];
+        const accessToken = refreshRes.body.accessToken as string;
 
-        // Logout with the latest refresh token
+        // Logout requires Bearer access + refresh cookie
         const logoutRes = await request(authController.getHttpServer())
             .post('/auth/logout')
+            .set('Authorization', `Bearer ${accessToken}`)
             .set('Cookie', `refreshToken=${latestRefreshToken}`)
             .expect(HttpStatus.NO_CONTENT);
 
@@ -296,13 +298,47 @@ describe('Auth', () => {
             .expect(HttpStatus.UNAUTHORIZED);
     });
 
-    it('should reject logout when refreshToken cookie is missing or body is non-empty', async () => {
+    it('should reject logout when access token or refreshToken cookie is missing, or body is non-empty', async () => {
         await request(authController.getHttpServer())
             .post('/auth/logout')
             .expect(HttpStatus.UNAUTHORIZED);
 
+        const email = 'logout-reject@service.com';
+        const plainPassword = 'Testing@2026';
+        const hashedPassword = await hash(plainPassword);
+
+        await prisma.users.create({
+            data: {
+                first_name: 'testFirstName',
+                last_name: 'testLastName',
+                email,
+                hashed_password: hashedPassword,
+                patients: { create: {} },
+            },
+        });
+
+        const signInRes = await request(authController.getHttpServer())
+            .post('/auth/sign-in')
+            .send({ email, password: plainPassword })
+            .expect(HttpStatus.OK);
+
+        const accessToken = signInRes.body.accessToken as string;
+        const refreshToken = (
+            signInRes.headers['set-cookie'] as unknown as string[]
+        )
+            .find((cookie) => cookie.startsWith('refreshToken='))
+            ?.split(';')[0]
+            .split('=')[1];
+
         await request(authController.getHttpServer())
             .post('/auth/logout')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .expect(HttpStatus.UNAUTHORIZED);
+
+        await request(authController.getHttpServer())
+            .post('/auth/logout')
+            .set('Authorization', `Bearer ${accessToken}`)
+            .set('Cookie', `refreshToken=${refreshToken}`)
             .send({ unexpected: true })
             .expect(HttpStatus.BAD_REQUEST);
     });
