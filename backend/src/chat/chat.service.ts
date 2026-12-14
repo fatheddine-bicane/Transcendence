@@ -67,4 +67,39 @@ export class ChatService {
             },
         });
     }
+
+    async getMessages(
+        userId: number,
+        appointmentId: number,
+        cursor?: number,
+        limit = 30,
+    ) {
+        await this.validateAccess(userId, appointmentId, false);
+
+        const safeLimit = Math.min(Math.max(limit, 1), 100);
+
+        const rows = await this.prisma.message.findMany({
+            where: { appointment_id: appointmentId },
+            take: safeLimit + 1,
+            ...(cursor && { cursor: { id: cursor }, skip: 1 }),
+            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+            include: {
+                sender: {
+                    select: { id: true, first_name: true, last_name: true },
+                },
+            },
+        });
+
+        const hasMore = rows.length > safeLimit;
+        if (hasMore) {
+            rows.pop();
+        }
+
+        const messages = rows.reverse();
+        return {
+            messages,
+            nextCursor: hasMore && messages.length > 0 ? messages[0].id : null,
+            hasMore,
+        };
+    }
 }
