@@ -8,6 +8,7 @@ import { SuggestedMatches } from '@/components/Counselors/SuggestedMatches';
 import { Pagination } from '@/components/Pagination';
 import { SelectPageSize } from '@/components/ui/SelectPageSize';
 import { useRouter } from '@/i18n/navigation';
+import { shouldShowSuggestedMatches } from '@/lib/matching';
 import { routes } from '@/lib/routes';
 import { useTRPC } from '@/trpc/client';
 import type { ListCounselorsInput } from '@/validation/list-counselors';
@@ -22,12 +23,13 @@ function CounselorsList({ filters }: CounselorsListProps) {
     const router = useRouter();
     const trpc = useTRPC();
     const { data } = useSuspenseQuery(trpc.counselors.list.queryOptions(filters));
+    const showMatches = shouldShowSuggestedMatches(filters);
 
     return (
         <div className="space-y-6">
             <CounselorsFilters filters={filters} />
 
-            <SuggestedMatches />
+            {showMatches && <SuggestedMatches />}
 
             <p className="text-muted-foreground text-sm">
                 {t('results', {
