@@ -70,7 +70,7 @@ function SearchInputDebouncedInner({
             params.delete('page');
 
             const query = params.toString();
-            router.replace(query ? `${pathname}?${query}` : pathname);
+            router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
         }, delayMs);
 
         return () => window.clearTimeout(timeoutId);

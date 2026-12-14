@@ -62,6 +62,7 @@ function CounselorsList({ filters }: CounselorsListProps) {
                                 pageSize: value,
                                 page: 1,
                             }),
+                            { scroll: false },
                         );
                     }}
                 />

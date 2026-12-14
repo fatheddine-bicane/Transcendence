@@ -48,6 +48,7 @@ function CounselorsFilters({ filters }: CounselorsFiltersProps) {
                                 sortBy: value,
                                 page: 1,
                             }),
+                            { scroll: false },
                         );
                     }}
                 />
@@ -67,6 +68,7 @@ function CounselorsFilters({ filters }: CounselorsFiltersProps) {
                                 sortOrder: value,
                                 page: 1,
                             }),
+                            { scroll: false },
                         );
                     }}
                 />
