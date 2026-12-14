@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Button } from '@repo/ui/components/ui/button';
+import { cn } from '@repo/ui/lib/utils';
 import type { CounselorDto } from '@/lib/api/counselors';
 import { initials } from '@/lib/utils';
 
@@ -10,15 +11,30 @@ const SESSION_MINUTES = 50;
 
 type CounselorCardProps = {
     counselor: CounselorDto;
+    matchPercent?: number;
 };
 
-function CounselorCard({ counselor }: CounselorCardProps) {
+function CounselorCard({ counselor, matchPercent }: CounselorCardProps) {
     const t = useTranslations('counselorsPage.card');
     const fullName = `${counselor.firstName} ${counselor.lastName}`;
+    const isMatch = matchPercent != null;
 
     return (
-        <article className="border-sidebar-border flex h-full flex-col justify-between rounded-2xl border bg-white p-5 shadow-[0px_2px_8px_-2px_#1f29370a]">
+        <article
+            className={cn(
+                'flex h-full flex-col justify-between rounded-2xl border bg-white p-5 shadow-[0px_2px_8px_-2px_#1f29370a]',
+                isMatch ? 'border-primary/30' : 'border-sidebar-border',
+            )}
+        >
             <div className="flex flex-col gap-3 pb-5">
+                {isMatch && (
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="bg-primary rounded-full px-3 py-1 text-xs font-semibold tracking-[0.02em] text-white">
+                            {t('matchPercent', { percent: matchPercent })}
+                        </p>
+                    </div>
+                )}
+
                 <div className="flex items-center gap-3.5">
                     <div
                         className="border-sidebar-border bg-primary-lighter text-primary flex size-16 shrink-0 items-center justify-center rounded-full border text-base font-semibold"
@@ -46,7 +62,7 @@ function CounselorCard({ counselor }: CounselorCardProps) {
                     </div>
                 </div>
 
-                {counselor.expYears != null && (
+                {!isMatch && counselor.expYears != null && (
                     <p className="text-foreground text-xs font-medium tracking-[0.02em]">
                         {t('experience', { years: counselor.expYears })}
                     </p>
@@ -65,7 +81,7 @@ function CounselorCard({ counselor }: CounselorCardProps) {
                     </ul>
                 )}
 
-                {counselor.specialties.length > 0 && (
+                {!isMatch && counselor.specialties.length > 0 && (
                     <ul className="flex flex-wrap gap-1.5">
                         {counselor.specialties.map((specialty) => (
                             <li
@@ -78,7 +94,7 @@ function CounselorCard({ counselor }: CounselorCardProps) {
                     </ul>
                 )}
 
-                {counselor.bio && (
+                {!isMatch && counselor.bio && (
                     <p className="text-foreground line-clamp-2 text-sm leading-5 italic">
                         &ldquo;{counselor.bio}&rdquo;
                     </p>

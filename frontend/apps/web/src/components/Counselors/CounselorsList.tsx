@@ -4,6 +4,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { CounselorCard } from '@/components/Counselors/CounselorCard';
 import { CounselorsFilters } from '@/components/Counselors/CounselorsFilters';
+import { SuggestedMatches } from '@/components/Counselors/SuggestedMatches';
 import { Pagination } from '@/components/Pagination';
 import { SelectPageSize } from '@/components/ui/SelectPageSize';
 import { useRouter } from '@/i18n/navigation';
@@ -25,6 +26,8 @@ function CounselorsList({ filters }: CounselorsListProps) {
     return (
         <div className="space-y-6">
             <CounselorsFilters filters={filters} />
+
+            <SuggestedMatches />
 
             <p className="text-muted-foreground text-sm">
                 {t('results', {

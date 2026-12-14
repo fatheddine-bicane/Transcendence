@@ -28,6 +28,13 @@
         "results": "Showing {shown} of {total} counselors",
         "empty": "No counselors match your filters.",
         "pageSummary": "Page {page} of {totalPages} · {total} counselors",
+        "matches": {
+            "title": "Your Curated Matches",
+            "badge": "{count} Best Matches",
+            "matchedFor": "Matched for:",
+            "previous": "Previous matches",
+            "next": "Next matches"
+        },
         "error": {
             "title": "Unable to load counselors",
             "description": "We couldn't load the counselors list. You can try again.",
@@ -64,6 +71,7 @@
             }
         },
         "card": {
+            "matchPercent": "{percent}% Match",
             "verified": "SGG / National Order Verified",
             "role": "Clinical Psychologist",
             "experience": "{years} yrs exp",

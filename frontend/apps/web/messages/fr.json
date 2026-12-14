@@ -28,6 +28,13 @@
         "results": "Affichage de {shown} sur {total} conseillers",
         "empty": "Aucun conseiller ne correspond à vos filtres.",
         "pageSummary": "Page {page} sur {totalPages} · {total} conseillers",
+        "matches": {
+            "title": "Vos correspondances sélectionnées",
+            "badge": "{count} meilleures correspondances",
+            "matchedFor": "Correspondance pour :",
+            "previous": "Correspondances précédentes",
+            "next": "Correspondances suivantes"
+        },
         "error": {
             "title": "Impossible de charger les conseillers",
             "description": "Nous n'avons pas pu charger la liste des conseillers. Vous pouvez réessayer.",
@@ -64,6 +71,7 @@
             }
         },
         "card": {
+            "matchPercent": "{percent} % de correspondance",
             "verified": "SGG / Ordre National vérifié",
             "role": "Psychologue clinicien",
             "experience": "{years} ans d'expérience",

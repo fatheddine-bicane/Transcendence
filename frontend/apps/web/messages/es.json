@@ -28,6 +28,13 @@
         "results": "Mostrando {shown} de {total} consejeros",
         "empty": "Ningún consejero coincide con tus filtros.",
         "pageSummary": "Página {page} de {totalPages} · {total} consejeros",
+        "matches": {
+            "title": "Tus coincidencias seleccionadas",
+            "badge": "{count} mejores coincidencias",
+            "matchedFor": "Coincidencia para:",
+            "previous": "Coincidencias anteriores",
+            "next": "Coincidencias siguientes"
+        },
         "error": {
             "title": "No se pudieron cargar los consejeros",
             "description": "No pudimos cargar la lista de consejeros. Puedes intentarlo de nuevo.",
@@ -64,6 +71,7 @@
             }
         },
         "card": {
+            "matchPercent": "{percent}% de coincidencia",
             "verified": "SGG / Orden Nacional verificado",
             "role": "Psicólogo clínico",
             "experience": "{years} años de experiencia",
