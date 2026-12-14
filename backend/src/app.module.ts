@@ -11,6 +11,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { RefreshTokenSchedule } from './auth/tasks/refresh-tokens.schedule.js';
 import { ApprovedModule } from './approved/approved.module.js';
 import { CounselorsModule } from './counselors/counselors.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { MatchingModule } from './matching/matching.module.js';
 import { AppointmentsModule } from './appointments/appointments.module.js';
 import { SlotsModule } from './slots/slots.module.js';
@@ -67,6 +68,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         UsersModule,
         ApprovedModule,
         CounselorsModule,
+        CatalogModule,
         MatchingModule,
         AppointmentsModule,
         SlotsModule,
