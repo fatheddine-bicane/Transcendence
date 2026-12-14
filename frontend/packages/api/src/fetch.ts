@@ -129,14 +129,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promise<ApiResult<T>> {
-    const {
-        body,
-        headers: initHeaders,
-        caller,
-        logger: initLogger,
-        lang,
-        ...rest
-    } = init;
+    const { body, headers: initHeaders, caller, logger: initLogger, lang, ...rest } = init;
     const log = initLogger ?? defaultLogger;
 
     try {
@@ -148,10 +141,7 @@ async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promise<ApiRe
         });
         if (lang) {
             const existing = headers.get('Cookie');
-            headers.set(
-                'Cookie',
-                existing ? `${existing}; lang=${lang}` : `lang=${lang}`,
-            );
+            headers.set('Cookie', existing ? `${existing}; lang=${lang}` : `lang=${lang}`);
         }
 
         const response = await fetch(url, {
