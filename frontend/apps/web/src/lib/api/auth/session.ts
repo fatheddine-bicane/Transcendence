@@ -9,8 +9,9 @@ import {
 } from '@repo/api/auth/session';
 import { redirect } from '@/i18n/navigation';
 
-/** Nest JWT claim; matches `UserType.PATIENT`. */
+/** Nest JWT claims; matches `UserType.PATIENT` / `UserType.COUNSELOR`. */
 const PATIENT_USER_TYPE = 'patient';
+const COUNSELOR_USER_TYPE = 'counselor';
 
 /**
  * Read Nest `user_type` claim (decode only). Returns `null` if missing/malformed.
@@ -29,6 +30,12 @@ function isPatientAccessToken(token: string) {
     return getAccessTokenUserType(token) === PATIENT_USER_TYPE;
 }
 
+/** Web portal allows patients and counselors only (not internal). */
+function isWebAccessToken(token: string) {
+    const userType = getAccessTokenUserType(token);
+    return userType === PATIENT_USER_TYPE || userType === COUNSELOR_USER_TYPE;
+}
+
 /**
  * Redirect non-patients away from patient-only routes.
  * Missing/expired tokens are left for `RequireAccess` → SilentRefresh.
@@ -41,11 +48,13 @@ async function requirePatientAccess(href = '/dashboard') {
 }
 
 export {
+    COUNSELOR_USER_TYPE,
     PATIENT_USER_TYPE,
     getAccessToken,
     getAccessTokenUserType,
     getValidAccessToken,
     isAccessTokenExpired,
     isPatientAccessToken,
+    isWebAccessToken,
     requirePatientAccess,
 };

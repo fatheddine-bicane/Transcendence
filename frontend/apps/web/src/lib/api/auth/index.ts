@@ -6,12 +6,14 @@ import { REFRESH_TOKEN_COOKIE } from '@/lib/constants.server';
 import { logger } from '@/lib/logger.server';
 
 export {
+    COUNSELOR_USER_TYPE,
     PATIENT_USER_TYPE,
     getAccessToken,
     getAccessTokenUserType,
     getValidAccessToken,
     isAccessTokenExpired,
     isPatientAccessToken,
+    isWebAccessToken,
     requirePatientAccess,
 } from './session';
 

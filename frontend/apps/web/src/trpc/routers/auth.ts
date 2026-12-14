@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 import { REQUEST_ID_HEADER } from '@repo/logger/schema';
 import { logger } from '@/lib/logger.server';
-import { authSignIn, ApiUnauthorizedError } from '@/lib/api/auth';
+import { authSignIn, ApiUnauthorizedError, isWebAccessToken } from '@/lib/api/auth';
 import { clearAuthCookies, setAccessTokenCookie, setAuthCookies } from '@repo/api/auth/cookies';
 import { createSignInSchema, signInInputSchema } from '@/validation/sign-in';
 import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/init';
@@ -14,28 +14,44 @@ export const authRouter = createTRPCRouter({
         .use(localizedInput(createSignInSchema))
         .input(signInInputSchema)
         .mutation(async ({ ctx, input }) => {
+            const t = await getTranslations({
+                locale: ctx.locale,
+                namespace: 'signInPage',
+            });
+            const requestId = ctx.headers.get(REQUEST_ID_HEADER) ?? undefined;
+
             const { data, error } = await authSignIn(
                 input.email,
                 input.password,
                 ctx.locale,
             );
 
-            if (!error) {
-                await setAuthCookies(data);
-                return { ok: true };
+            if (error) {
+                if (error instanceof ApiUnauthorizedError) {
+                    logger.warn(
+                        { request_id: requestId, reason: 'invalid_credentials' },
+                        'Sign-in failed',
+                    );
+                    throw new TRPCError({
+                        code: 'UNAUTHORIZED',
+                        message: t('invalidCredentials'),
+                    });
+                }
+
+                logger.error(
+                    { request_id: requestId, err: error, reason: 'sign_in_failed' },
+                    'Sign-in failed',
+                );
+                throw new TRPCError({
+                    code: 'INTERNAL_SERVER_ERROR',
+                    message: t('genericError'),
+                });
             }
 
-            const t = await getTranslations({
-                locale: ctx.locale,
-                namespace: 'signInPage',
-            });
-
-            const requestId = ctx.headers.get(REQUEST_ID_HEADER) ?? undefined;
-
-            if (error instanceof ApiUnauthorizedError) {
+            if (!isWebAccessToken(data.accessToken)) {
                 logger.warn(
-                    { request_id: requestId, reason: 'invalid_credentials' },
-                    'Sign-in failed',
+                    { request_id: requestId, reason: 'non_web_token' },
+                    'Sign-in rejected: token is not patient or counselor',
                 );
                 throw new TRPCError({
                     code: 'UNAUTHORIZED',
@@ -43,19 +59,25 @@ export const authRouter = createTRPCRouter({
                 });
             }
 
-            logger.error(
-                { request_id: requestId, err: error, reason: 'sign_in_failed' },
-                'Sign-in failed',
-            );
-            throw new TRPCError({
-                code: 'INTERNAL_SERVER_ERROR',
-                message: t('genericError'),
-            });
+            await setAuthCookies(data);
+            return { ok: true };
         }),
 
     setAccessToken: authenticatedProcedure
         .input(z.object({ token: z.string().min(1) }))
-        .mutation(async ({ input }) => {
+        .mutation(async ({ ctx, input }) => {
+            if (!isWebAccessToken(input.token)) {
+                logger.warn(
+                    {
+                        request_id: ctx.headers.get(REQUEST_ID_HEADER) ?? undefined,
+                        reason: 'non_web_token',
+                    },
+                    'Set access token rejected: token is not patient or counselor',
+                );
+                await clearAuthCookies();
+                throw new TRPCError({ code: 'UNAUTHORIZED' });
+            }
+
             await setAccessTokenCookie(input.token);
             return { ok: true as const };
         }),

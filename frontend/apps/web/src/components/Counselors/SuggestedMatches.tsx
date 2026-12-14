@@ -77,7 +77,7 @@ function SuggestedMatches() {
 
             <ul
                 ref={scrollerRef}
-                className="scrollbar-none flex snap-x snap-mandatory gap-6 overflow-x-auto pb-1"
+                className="flex snap-x snap-mandatory scrollbar-none gap-6 overflow-x-auto pb-1"
             >
                 {data.counselors.map((counselor) => (
                     <li

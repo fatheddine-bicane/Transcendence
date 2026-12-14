@@ -13,9 +13,7 @@ async function CounselorsPage({ searchParams }: CounselorsPageProps) {
 
     await Promise.all([
         queryClient.query(trpc.counselors.list.queryOptions(filters)),
-        queryClient.query(
-            trpc.matching.suggestions.queryOptions({ limit: SUGGESTIONS_LIMIT }),
-        ),
+        queryClient.query(trpc.matching.suggestions.queryOptions({ limit: SUGGESTIONS_LIMIT })),
         queryClient.query(trpc.catalog.specialties.queryOptions()),
         queryClient.query(trpc.catalog.languages.queryOptions()),
     ]);

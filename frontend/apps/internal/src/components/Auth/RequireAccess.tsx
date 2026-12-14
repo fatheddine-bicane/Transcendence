@@ -1,9 +1,8 @@
-import { redirect } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { RequireAccessSkeleton } from '@/components/Auth/RequireAccessSkeleton';
+import { SilentLogout } from '@/components/Auth/SilentLogout';
 import { SilentRefresh } from '@/components/Auth/SilentRefresh';
 import { getValidAccessToken, isInternalAccessToken } from '@/lib/api/auth';
-import { clearAuthCookies } from '@repo/api/auth/cookies';
 
 type RequireAccessProps = {
     children: ReactNode;
@@ -18,8 +17,7 @@ async function RequireAccessGate({ children }: { children: ReactNode }) {
     }
 
     if (!isInternalAccessToken(accessToken)) {
-        await clearAuthCookies();
-        redirect('/');
+        return <SilentLogout />;
     }
 
     return children;
@@ -27,7 +25,7 @@ async function RequireAccessGate({ children }: { children: ReactNode }) {
 
 /**
  * RSC gate: valid internal access cookie → children; missing/expired → SilentRefresh;
- * wrong user_type → clear cookies and send to sign-in.
+ * wrong user_type → SilentLogout.
  */
 function RequireAccess({ children, fallback = <RequireAccessSkeleton /> }: RequireAccessProps) {
     return (
