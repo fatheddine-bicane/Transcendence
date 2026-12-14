@@ -173,41 +173,111 @@ async function seedMatchingFixtures(hashedPassword: string) {
 		}),
 	]);
 
-	const patientUser = await prisma.users.upsert({
-		where: { email: 'patient.test@example.com' },
-		update: {},
-		create: {
-			first_name: 'Taha',
-			last_name: 'Test',
-			email: 'patient.test@example.com',
-			hashed_password: hashedPassword,
-			email_verified_at: new Date(),
-			profile: {
-				create: {
-					gender: gender.MALE,
-					languages: {
-						create: [
-							{ language_id: english.id },
-							{ language_id: arabic.id },
-						],
+	async function ensurePatientMatchingProfile(input: {
+		email: string;
+		firstName: string;
+		lastName: string;
+		languageIds: number[];
+	}) {
+		const user = await prisma.users.upsert({
+			where: { email: input.email },
+			update: {
+				first_name: input.firstName,
+				last_name: input.lastName,
+			},
+			create: {
+				first_name: input.firstName,
+				last_name: input.lastName,
+				email: input.email,
+				hashed_password: hashedPassword,
+				email_verified_at: new Date(),
+				profile: {
+					create: {
+						gender: gender.MALE,
 					},
 				},
-			},
-			patients: {
-				create: {
-					preferences: {
-						create: {
-							primary_concern_id: anxiety.id,
-							preferred_gender: gender.FEMALE,
-							max_budget: 120,
-						},
-					},
+				patients: {
+					create: {},
 				},
 			},
-		},
-		include: { patients: true },
+			select: {
+				id: true,
+				profile: { select: { id: true } },
+				patients: { select: { id: true } },
+			},
+		});
+
+		if (!user.profile || !user.patients) {
+			throw new Error(`Missing profile/patient for ${input.email}`);
+		}
+
+		await prisma.profiles.update({
+			where: { id: user.profile.id },
+			data: { gender: gender.MALE },
+		});
+
+		await prisma.profile_languages.deleteMany({
+			where: { profile_id: user.profile.id },
+		});
+		await prisma.profile_languages.createMany({
+			data: input.languageIds.map((language_id) => ({
+				profile_id: user.profile!.id,
+				language_id,
+			})),
+		});
+
+		const existingPref = await prisma.patient_preferences.findFirst({
+			where: { patient_id: user.patients.id },
+			orderBy: { created_at: 'desc' },
+		});
+		if (existingPref) {
+			await prisma.patient_preferences.update({
+				where: { id: existingPref.id },
+				data: {
+					primary_concern_id: anxiety.id,
+					preferred_gender: gender.FEMALE,
+					max_budget: 600,
+				},
+			});
+		} else {
+			await prisma.patient_preferences.create({
+				data: {
+					patient_id: user.patients.id,
+					primary_concern_id: anxiety.id,
+					preferred_gender: gender.FEMALE,
+					max_budget: 600,
+				},
+			});
+		}
+
+		await assignUserRole(user.id, SystemRole.PATIENT);
+		return user;
+	}
+
+	const patientUser = await ensurePatientMatchingProfile({
+		email: 'patient.test@example.com',
+		firstName: 'Taha',
+		lastName: 'Test',
+		languageIds: [english.id, arabic.id],
 	});
-	await assignUserRole(patientUser.id, SystemRole.PATIENT);
+	await ensurePatientMatchingProfile({
+		email: 'patient1@example.com',
+		firstName: 'Grace',
+		lastName: 'Client',
+		languageIds: [english.id, arabic.id],
+	});
+	await ensurePatientMatchingProfile({
+		email: 'patient2@example.com',
+		firstName: 'Henry',
+		lastName: 'Member',
+		languageIds: [english.id],
+	});
+	await ensurePatientMatchingProfile({
+		email: 'patient3@example.com',
+		firstName: 'Ivy',
+		lastName: 'Visitor',
+		languageIds: [arabic.id],
+	});
 
 	// Listing fixtures: APPROVED counselors cover each specialty, language, and fee band.
 	// One PENDING counselor stays hidden from patient search.
