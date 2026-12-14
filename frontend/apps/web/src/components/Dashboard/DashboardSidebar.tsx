@@ -1,4 +1,4 @@
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Users } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { SidebarSignOut } from '@/components/Dashboard/SidebarSignOut';
@@ -49,6 +49,15 @@ async function DashboardSidebar() {
                                 >
                                     <CalendarDays />
                                     <span>{t('appointments')}</span>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton
+                                    render={<Link href="/dashboard/counselors" />}
+                                    tooltip={t('counselors')}
+                                >
+                                    <Users />
+                                    <span>{t('counselors')}</span>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                         </SidebarMenu>
