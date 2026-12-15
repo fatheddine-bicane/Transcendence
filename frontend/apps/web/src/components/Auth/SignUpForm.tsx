@@ -100,43 +100,31 @@ function SignUpForm() {
                         <div className="flex flex-col gap-3">
                             <form.FormSubmitError className="mb-1" />
 
-                            <form.AppField name="displayName">
-                                {(field) => {
-                                    const isInvalid =
-                                        field.state.meta.isTouched && !field.state.meta.isValid;
-                                    return (
-                                        <Field data-invalid={isInvalid || undefined}>
-                                            <div className="flex items-center justify-between gap-3">
-                                                <FieldLabel htmlFor="signup-display-name">
-                                                    {t('displayNameLabel')}
-                                                </FieldLabel>
-                                                <span className="bg-primary-lighter text-primary-light rounded-full px-2 py-0.5 text-xs font-medium tracking-wide">
-                                                    {t('aliasBadge')}
-                                                </span>
-                                            </div>
-                                            <Input
-                                                id="signup-display-name"
-                                                name={field.name}
-                                                value={field.state.value}
-                                                onBlur={field.handleBlur}
-                                                onChange={(event) =>
-                                                    field.handleChange(event.target.value)
-                                                }
-                                                aria-invalid={isInvalid}
-                                                autoComplete="name"
-                                                placeholder={t('displayNamePlaceholder')}
-                                                startIcon={<User />}
-                                            />
-                                            <p className="text-foreground text-sm leading-5">
-                                                {t('displayNameHint')}
-                                            </p>
-                                            {isInvalid && (
-                                                <FieldError errors={field.state.meta.errors} />
-                                            )}
-                                        </Field>
-                                    );
-                                }}
-                            </form.AppField>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <form.AppField name="firstName">
+                                    {(field) => (
+                                        <field.TextField
+                                            id="signup-first-name"
+                                            label={t('firstNameLabel')}
+                                            autoComplete="given-name"
+                                            placeholder={t('firstNamePlaceholder')}
+                                            startIcon={<User />}
+                                        />
+                                    )}
+                                </form.AppField>
+
+                                <form.AppField name="lastName">
+                                    {(field) => (
+                                        <field.TextField
+                                            id="signup-last-name"
+                                            label={t('lastNameLabel')}
+                                            autoComplete="family-name"
+                                            placeholder={t('lastNamePlaceholder')}
+                                            startIcon={<User />}
+                                        />
+                                    )}
+                                </form.AppField>
+                            </div>
 
                             <form.AppField name="email">
                                 {(field) => (

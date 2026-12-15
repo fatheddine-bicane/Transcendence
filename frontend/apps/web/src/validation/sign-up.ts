@@ -25,7 +25,8 @@ const CITY_VALUES = [
 type CityValue = (typeof CITY_VALUES)[number];
 
 const signUpInputSchema = z.object({
-    displayName: z.string().min(1),
+    firstName: z.string().min(1),
+    lastName: z.string().min(1),
     email: z.email(),
     phone: z.string().min(1),
     city: z.enum(CITY_VALUES),
@@ -39,7 +40,8 @@ type SignUpPayload = z.infer<typeof signUpInputSchema>;
 function createSignUpSchema(v: ValidationTranslator) {
     return z
         .object({
-            displayName: z.string().trim().min(1, v('required')),
+            firstName: z.string().trim().min(1, v('required')),
+            lastName: z.string().trim().min(1, v('required')),
             email: z
                 .string()
                 .min(1, v('required'))
@@ -69,7 +71,8 @@ function useSignUpSchema() {
 }
 
 const signUpDefaultValues: SignUpPayload = {
-    displayName: '',
+    firstName: '',
+    lastName: '',
     email: '',
     phone: '',
     city: 'casablanca',
@@ -77,18 +80,6 @@ const signUpDefaultValues: SignUpPayload = {
     confirmPassword: '',
     acceptTerms: false,
 };
-
-function splitDisplayName(displayName: string): { firstName: string; lastName: string } {
-    const trimmed = displayName.trim().replace(/\s+/g, ' ');
-    const spaceIndex = trimmed.indexOf(' ');
-    if (spaceIndex === -1) {
-        return { firstName: trimmed, lastName: trimmed };
-    }
-    return {
-        firstName: trimmed.slice(0, spaceIndex),
-        lastName: trimmed.slice(spaceIndex + 1),
-    };
-}
 
 function getPasswordStrength(password: string) {
     if (!password) {
@@ -109,7 +100,6 @@ export {
     getPasswordStrength,
     signUpDefaultValues,
     signUpInputSchema,
-    splitDisplayName,
     useSignUpSchema,
 };
 export type { CityValue, SignUpPayload };

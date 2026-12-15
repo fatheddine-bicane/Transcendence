@@ -18,11 +18,7 @@ import {
     setAuthCookies,
 } from '@repo/api/auth/cookies';
 import { createSignInSchema, signInInputSchema } from '@/validation/sign-in';
-import {
-    createSignUpSchema,
-    signUpInputSchema,
-    splitDisplayName,
-} from '@/validation/sign-up';
+import { createSignUpSchema, signUpInputSchema } from '@/validation/sign-up';
 import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/init';
 import { localizedInput } from '@/trpc/localized-input';
 
@@ -89,12 +85,11 @@ export const authRouter = createTRPCRouter({
                 namespace: 'signUpPage',
             });
             const requestId = ctx.headers.get(REQUEST_ID_HEADER) ?? undefined;
-            const { firstName, lastName } = splitDisplayName(input.displayName);
 
             const { data, error } = await authSignUp(
                 {
-                    firstName,
-                    lastName,
+                    firstName: input.firstName,
+                    lastName: input.lastName,
                     email: input.email,
                     password: input.password,
                 },

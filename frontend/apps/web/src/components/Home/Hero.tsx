@@ -41,7 +41,7 @@ async function Hero() {
 
                 <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:gap-3">
                     <Link
-                        href="/psychologists"
+                        href="/signin"
                         className={cn(
                             buttonVariants({ size: 'lg' }),
                             'h-auto gap-1.5 rounded-xl px-7 py-4 text-base font-semibold shadow-md',
@@ -52,7 +52,7 @@ async function Hero() {
                     </Link>
 
                     <Link
-                        href="/for-professionals"
+                        href="/signup/counselor"
                         className={cn(
                             buttonVariants({ size: 'lg' }),
                             'bg-secondary hover:bg-secondary/90 h-auto gap-1.5 rounded-xl px-7 py-4 text-base font-semibold text-white shadow-md',
