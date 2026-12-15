@@ -20,10 +20,36 @@ export {
 } from './session';
 
 class ApiMissingRefreshTokenError extends Error {
-    constructor() {
-        super('API sign-in response missing refreshToken cookie');
+    constructor(message = 'API auth response missing refreshToken cookie') {
+        super(message);
         this.name = 'ApiMissingRefreshTokenError';
     }
+}
+
+async function parseAuthTokenResponse(
+    data: { accessToken?: string },
+    headers: Headers,
+    missingRefreshMessage: string,
+) {
+    if (!data.accessToken) {
+        return { data: null, error: new ApiRequestError(500) };
+    }
+
+    const refreshToken = parseCookieFromSetCookie(headers, REFRESH_TOKEN_COOKIE);
+    if (!refreshToken) {
+        return {
+            data: null,
+            error: new ApiMissingRefreshTokenError(missingRefreshMessage),
+        };
+    }
+
+    return {
+        data: {
+            accessToken: data.accessToken,
+            refreshToken,
+        },
+        error: null,
+    };
 }
 
 async function authSignIn(email: string, password: string, lang?: string) {
@@ -38,22 +64,43 @@ async function authSignIn(email: string, password: string, lang?: string) {
         return { data: null, error };
     }
 
-    if (!data.accessToken) {
-        return { data: null, error: new ApiRequestError(500) };
-    }
+    return parseAuthTokenResponse(
+        data,
+        meta.headers,
+        'API sign-in response missing refreshToken cookie',
+    );
+}
 
-    const refreshToken = parseCookieFromSetCookie(meta.headers, REFRESH_TOKEN_COOKIE);
-    if (!refreshToken) {
-        return { data: null, error: new ApiMissingRefreshTokenError() };
-    }
+type AuthSignUpInput = {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+};
 
-    return {
-        data: {
-            accessToken: data.accessToken,
-            refreshToken,
+async function authSignUp(input: AuthSignUpInput, lang?: string) {
+    const { data, error, meta } = await apiFetch<{ accessToken?: string }>('/auth/sign-up/patient', {
+        logger,
+        caller: `${component}.signUp`,
+        lang,
+        body: {
+            type: 'patient',
+            firstName: input.firstName,
+            lastName: input.lastName,
+            email: input.email,
+            password: input.password,
         },
-        error: null,
-    };
+    });
+
+    if (error) {
+        return { data: null, error };
+    }
+
+    return parseAuthTokenResponse(
+        data,
+        meta.headers,
+        'API sign-up response missing refreshToken cookie',
+    );
 }
 
 /** Revoke Nest refresh-token family. Requires Bearer access + refresh cookie. */
@@ -75,8 +122,10 @@ async function authSignOut(refreshToken: string, accessToken: string) {
 
 export {
     authSignIn,
+    authSignUp,
     authSignOut,
     ApiMissingRefreshTokenError,
     ApiUnauthorizedError,
     ApiRequestError,
 };
+export type { AuthSignUpInput };

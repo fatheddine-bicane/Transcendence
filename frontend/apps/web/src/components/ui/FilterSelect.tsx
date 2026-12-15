@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { ListFilter } from 'lucide-react';
 import {
     Select,
@@ -20,8 +21,12 @@ type FilterSelectProps<T extends string> = {
     options: readonly FilterSelectOption<T>[];
     onValueChange: (value: T) => void;
     label: string;
+    id?: string;
     className?: string;
     triggerClassName?: string;
+    contentClassName?: string;
+    /** Pass `null` to hide the leading icon. Defaults to ListFilter. */
+    startIcon?: ReactNode | null;
 };
 
 function FilterSelect<T extends string>({
@@ -29,10 +34,20 @@ function FilterSelect<T extends string>({
     options,
     onValueChange,
     label,
+    id,
     className,
     triggerClassName,
+    contentClassName,
+    startIcon,
 }: FilterSelectProps<T>) {
     const selectedLabel = options.find((option) => option.value === value)?.label ?? value;
+
+    let resolvedIcon: ReactNode = <ListFilter className="text-muted-foreground size-5" />;
+    if (startIcon === null) {
+        resolvedIcon = null;
+    } else if (startIcon !== undefined) {
+        resolvedIcon = startIcon;
+    }
 
     return (
         <div className={cn('w-full shrink-0 sm:w-64', className)}>
@@ -45,18 +60,22 @@ function FilterSelect<T extends string>({
                 }}
             >
                 <SelectTrigger
+                    id={id}
                     className={cn(
                         'border-sidebar-border text-neutral-light focus-visible:ring-primary/30 h-12 w-full min-w-0 gap-2 rounded-xl border bg-white px-3.5 text-sm font-medium outline-none focus-visible:ring-3 data-[size=default]:h-12',
                         triggerClassName,
                     )}
                 >
-                    <ListFilter className="text-muted-foreground size-5" />
+                    {resolvedIcon}
                     <SelectValue>{selectedLabel}</SelectValue>
                 </SelectTrigger>
                 <SelectContent
                     align="start"
                     alignItemWithTrigger={false}
-                    className="border-sidebar-border text-neutral-light rounded-xl border bg-white p-1 shadow-[0px_2px_8px_-2px_#1f29370a] ring-0"
+                    className={cn(
+                        'border-sidebar-border text-neutral-light rounded-xl border bg-white p-1 shadow-[0px_2px_8px_-2px_#1f29370a] ring-0',
+                        contentClassName,
+                    )}
                 >
                     {options.map((option) => (
                         <SelectItem
