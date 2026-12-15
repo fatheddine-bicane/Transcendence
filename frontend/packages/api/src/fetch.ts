@@ -17,6 +17,8 @@ type ApiFetchInit = Omit<RequestInit, 'body' | 'headers'> & {
     logger?: Logger;
     /** Label for structured logs (e.g. `roles.list`). Not sent to Nest. */
     caller?: string;
+    /** UI locale forwarded to Nest as `Cookie: lang=` for localized errors. */
+    lang?: string;
 };
 
 class ApiUnauthorizedError extends Error {
@@ -127,7 +129,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promise<ApiResult<T>> {
-    const { body, headers: initHeaders, caller, logger: initLogger, ...rest } = init;
+    const { body, headers: initHeaders, caller, logger: initLogger, lang, ...rest } = init;
     const log = initLogger ?? defaultLogger;
 
     try {
@@ -137,6 +139,10 @@ async function apiFetch<T>(path: string, init: ApiFetchInit = {}): Promise<ApiRe
         new Headers(initHeaders).forEach((value, key) => {
             headers.set(key, value);
         });
+        if (lang) {
+            const existing = headers.get('Cookie');
+            headers.set('Cookie', existing ? `${existing}; lang=${lang}` : `lang=${lang}`);
+        }
 
         const response = await fetch(url, {
             ...rest,

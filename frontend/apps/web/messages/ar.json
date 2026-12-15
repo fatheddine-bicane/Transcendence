@@ -18,7 +18,69 @@
         "brand": "NafsCare",
         "menu": "القائمة",
         "appointments": "المواعيد",
+        "counselors": "المستشارون",
         "logout": "تسجيل الخروج"
+    },
+    "counselorsPage": {
+        "badge": "سرية تامة • متوافق مع قانون CNDP 09-08",
+        "title": "اعثر على أخصائي نفسي مغربي موثّق",
+        "description": "تواصل مع معالجين مغاربة مرخّصين لجلسات عبر الإنترنت سرية بنسبة 100٪—فيديو وصوت ورسائل من خصوصية منزلك في أي مكان في المغرب.",
+        "results": "عرض {shown} من أصل {total} مستشارًا",
+        "empty": "لا يوجد مستشارون يطابقون عوامل التصفية.",
+        "pageSummary": "الصفحة {page} من {totalPages} · {total} مستشارًا",
+        "matches": {
+            "title": "مطابقاتك المختارة",
+            "badge": "{count} أفضل مطابقات",
+            "matchedFor": "مطابقة لـ:",
+            "previous": "المطابقات السابقة",
+            "next": "المطابقات التالية"
+        },
+        "error": {
+            "title": "تعذر تحميل المستشارين",
+            "description": "تعذر تحميل قائمة المستشارين. يمكنك المحاولة مرة أخرى.",
+            "retry": "حاول مرة أخرى"
+        },
+        "filters": {
+            "search": "بحث",
+            "searchPlaceholder": "ابحث بالاسم أو التخصص أو الاهتمام (مثل القلق، الدارجة، EMDR)...",
+            "sort": "ترتيب",
+            "sortBy": {
+                "name": "ترتيب: الاسم",
+                "price": "ترتيب: السعر",
+                "expYears": "ترتيب: الخبرة"
+            },
+            "sortOrderLabel": "اتجاه الترتيب",
+            "sortOrder": {
+                "asc": "تصاعدي",
+                "desc": "تنازلي"
+            },
+            "pageSize": "لكل صفحة",
+            "pageSizeOption": "{count} / صفحة",
+            "apply": "تطبيق",
+            "clear": "مسح عوامل التصفية",
+            "languages": "اللغات",
+            "allLanguages": "كل اللغات",
+            "specialties": "التخصصات",
+            "allSpecialties": "كل التخصصات",
+            "fee": "الرسوم (درهم)",
+            "feeBands": {
+                "any": "الكل",
+                "250-350": "250–350 درهم",
+                "350-500": "350–500 درهم",
+                "500+": "500+ درهم"
+            }
+        },
+        "card": {
+            "matchPercent": "تطابق {percent}%",
+            "verified": "موثّق SGG / الهيئة الوطنية",
+            "role": "أخصائي نفسي سريري",
+            "experience": "{years} سنوات خبرة",
+            "priceAmount": "{price} درهم",
+            "priceDuration": "/ {minutes} دقيقة",
+            "priceUnavailable": "السعر عند الطلب",
+            "viewProfile": "عرض الملف",
+            "bookSession": "حجز جلسة"
+        }
     },
     "homePage": {
         "hero": {

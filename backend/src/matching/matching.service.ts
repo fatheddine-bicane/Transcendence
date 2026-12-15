@@ -1,6 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { counselors_review_status } from '../generated/prisma/enums.js';
 import { MATCH_WEIGHTS } from './matching.constants.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+
+const MAX_MATCH_SCORE =
+    MATCH_WEIGHTS.PRIMARY_CONCERN +
+    MATCH_WEIGHTS.GENDER_MATCH +
+    MATCH_WEIGHTS.EXPERIENCE_BONUS +
+    MATCH_WEIGHTS.BUDGET;
 
 @Injectable()
 export class MatchingService {
@@ -17,27 +24,37 @@ export class MatchingService {
                 users: {
                     include: {
                         profile: {
-                            include: { languages: true },
+                            include: {
+                                languages: { include: { language: true } },
+                            },
                         },
                     },
                 },
                 preferences: {
                     orderBy: { created_at: 'desc' },
                     take: 1,
+                    include: { primary_concern: true },
                 },
             },
         });
 
         if (!patient || patient.preferences.length === 0) {
-            throw new NotFoundException('Patient preferences not found');
+            return {
+                counselors: [],
+                total: 0,
+                matchedFor: null,
+            };
         }
 
         const patientPref = patient.preferences[0];
+        const patientLanguages =
+            patient.users.profile?.languages.map((l) => l.language.name) ?? [];
         const patientLanguageIds =
             patient.users.profile?.languages.map((l) => l.language_id) ?? [];
 
         const eligibleCounselors = await this.prisma.counselors.findMany({
             where: {
+                review_status: counselors_review_status.APPROVED,
                 price: {
                     not: null,
                     ...(patientPref.max_budget
@@ -126,6 +143,7 @@ export class MatchingService {
                 specialties: counselor.specialties.map((s) => s.specialty.name),
                 languages: profile?.languages.map((l) => l.language.name) ?? [],
                 matchScore: score,
+                matchPercent: Math.round((score / MAX_MATCH_SCORE) * 100),
                 matchReasons,
             };
         });
@@ -138,8 +156,12 @@ export class MatchingService {
                 return (b.expYears ?? 0) - (a.expYears ?? 0);
             });
         return {
-            data: validCounselors.slice(0, limit),
+            counselors: validCounselors.slice(0, limit),
             total: validCounselors.length,
+            matchedFor: {
+                concern: patientPref.primary_concern.name,
+                languages: patientLanguages,
+            },
         };
     }
 }

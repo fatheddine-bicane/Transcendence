@@ -5,11 +5,18 @@ import { logger } from '@/lib/logger.server';
 import {
     authChangePassword,
     authSignIn,
+    authSignOut,
     ApiUnauthorizedError,
     isInternalAccessToken,
 } from '@/lib/api/auth';
 import { authMe } from '@/lib/api/auth/me';
-import { clearAuthCookies, setAccessTokenCookie, setAuthCookies } from '@repo/api/auth/cookies';
+import {
+    clearAuthCookies,
+    getAccessTokenCookie,
+    getRefreshTokenCookie,
+    setAccessTokenCookie,
+    setAuthCookies,
+} from '@repo/api/auth/cookies';
 import { changePasswordSchema } from '@/validation/change-password';
 import { signInSchema } from '@/validation/sign-in';
 import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/init';
@@ -120,7 +127,26 @@ export const authRouter = createTRPCRouter({
             return { ok: true as const };
         }),
 
-    signOut: baseProcedure.mutation(async () => {
+    signOut: baseProcedure.mutation(async ({ ctx }) => {
+        const [refreshToken, accessToken] = await Promise.all([
+            getRefreshTokenCookie(),
+            getAccessTokenCookie(),
+        ]);
+
+        if (refreshToken && accessToken) {
+            const { error } = await authSignOut(refreshToken, accessToken);
+            if (error) {
+                logger.warn(
+                    {
+                        request_id: ctx.headers.get(REQUEST_ID_HEADER) ?? undefined,
+                        err: error,
+                        reason: 'logout_api_failed',
+                    },
+                    'Nest logout failed; clearing local cookies anyway',
+                );
+            }
+        }
+
         await clearAuthCookies();
         return { ok: true as const };
     }),

@@ -18,7 +18,69 @@
         "brand": "NafsCare",
         "menu": "Menu",
         "appointments": "Rendez-vous",
+        "counselors": "Conseillers",
         "logout": "Se déconnecter"
+    },
+    "counselorsPage": {
+        "badge": "100 % confidentiel • Conforme à la loi CNDP 09-08",
+        "title": "Trouvez votre psychologue marocain vérifié",
+        "description": "Connectez-vous avec des thérapeutes marocains agréés pour des séances en ligne 100 % confidentielles—vidéo, audio et messagerie depuis chez vous, partout au Maroc.",
+        "results": "Affichage de {shown} sur {total} conseillers",
+        "empty": "Aucun conseiller ne correspond à vos filtres.",
+        "pageSummary": "Page {page} sur {totalPages} · {total} conseillers",
+        "matches": {
+            "title": "Vos correspondances sélectionnées",
+            "badge": "{count} meilleures correspondances",
+            "matchedFor": "Correspondance pour :",
+            "previous": "Correspondances précédentes",
+            "next": "Correspondances suivantes"
+        },
+        "error": {
+            "title": "Impossible de charger les conseillers",
+            "description": "Nous n'avons pas pu charger la liste des conseillers. Vous pouvez réessayer.",
+            "retry": "Réessayer"
+        },
+        "filters": {
+            "search": "Recherche",
+            "searchPlaceholder": "Rechercher par nom, spécialité ou motif (ex. anxiété, Darija, EMDR)...",
+            "sort": "Trier",
+            "sortBy": {
+                "name": "Trier : Nom",
+                "price": "Trier : Prix",
+                "expYears": "Trier : Expérience"
+            },
+            "sortOrderLabel": "Ordre de tri",
+            "sortOrder": {
+                "asc": "Croissant",
+                "desc": "Décroissant"
+            },
+            "pageSize": "Par page",
+            "pageSizeOption": "{count} / page",
+            "apply": "Appliquer",
+            "clear": "Effacer les filtres",
+            "languages": "Langues",
+            "allLanguages": "Toutes les langues",
+            "specialties": "Spécialités",
+            "allSpecialties": "Toutes les spécialités",
+            "fee": "Tarif (MAD)",
+            "feeBands": {
+                "any": "Tous",
+                "250-350": "250–350 MAD",
+                "350-500": "350–500 MAD",
+                "500+": "500+ MAD"
+            }
+        },
+        "card": {
+            "matchPercent": "{percent} % de correspondance",
+            "verified": "SGG / Ordre National vérifié",
+            "role": "Psychologue clinicien",
+            "experience": "{years} ans d'expérience",
+            "priceAmount": "{price} MAD",
+            "priceDuration": "/ {minutes} min",
+            "priceUnavailable": "Prix sur demande",
+            "viewProfile": "Voir le profil",
+            "bookSession": "Réserver"
+        }
     },
     "homePage": {
         "hero": {

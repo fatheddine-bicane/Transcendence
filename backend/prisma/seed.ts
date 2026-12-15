@@ -2,7 +2,11 @@ import 'dotenv/config';
 import { hash } from 'argon2';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient, gender } from '../src/generated/prisma/client.js';
+import {
+	PrismaClient,
+	counselors_review_status,
+	gender,
+} from '../src/generated/prisma/client.js';
 import {
 	SystemRole,
 	type SystemRoleName,
@@ -169,42 +173,114 @@ async function seedMatchingFixtures(hashedPassword: string) {
 		}),
 	]);
 
-	const patientUser = await prisma.users.upsert({
-		where: { email: 'patient.test@example.com' },
-		update: {},
-		create: {
-			first_name: 'Taha',
-			last_name: 'Test',
-			email: 'patient.test@example.com',
-			hashed_password: hashedPassword,
-			email_verified_at: new Date(),
-			profile: {
-				create: {
-					gender: gender.MALE,
-					languages: {
-						create: [
-							{ language_id: english.id },
-							{ language_id: arabic.id },
-						],
+	async function ensurePatientMatchingProfile(input: {
+		email: string;
+		firstName: string;
+		lastName: string;
+		languageIds: number[];
+	}) {
+		const user = await prisma.users.upsert({
+			where: { email: input.email },
+			update: {
+				first_name: input.firstName,
+				last_name: input.lastName,
+			},
+			create: {
+				first_name: input.firstName,
+				last_name: input.lastName,
+				email: input.email,
+				hashed_password: hashedPassword,
+				email_verified_at: new Date(),
+				profile: {
+					create: {
+						gender: gender.MALE,
 					},
 				},
-			},
-			patients: {
-				create: {
-					preferences: {
-						create: {
-							primary_concern_id: anxiety.id,
-							preferred_gender: gender.FEMALE,
-							max_budget: 120,
-						},
-					},
+				patients: {
+					create: {},
 				},
 			},
-		},
-		include: { patients: true },
-	});
-	await assignUserRole(patientUser.id, SystemRole.PATIENT);
+			select: {
+				id: true,
+				profile: { select: { id: true } },
+				patients: { select: { id: true } },
+			},
+		});
 
+		if (!user.profile || !user.patients) {
+			throw new Error(`Missing profile/patient for ${input.email}`);
+		}
+
+		await prisma.profiles.update({
+			where: { id: user.profile.id },
+			data: { gender: gender.MALE },
+		});
+
+		await prisma.profile_languages.deleteMany({
+			where: { profile_id: user.profile.id },
+		});
+		await prisma.profile_languages.createMany({
+			data: input.languageIds.map((language_id) => ({
+				profile_id: user.profile!.id,
+				language_id,
+			})),
+		});
+
+		const existingPref = await prisma.patient_preferences.findFirst({
+			where: { patient_id: user.patients.id },
+			orderBy: { created_at: 'desc' },
+		});
+		if (existingPref) {
+			await prisma.patient_preferences.update({
+				where: { id: existingPref.id },
+				data: {
+					primary_concern_id: anxiety.id,
+					preferred_gender: gender.FEMALE,
+					max_budget: 600,
+				},
+			});
+		} else {
+			await prisma.patient_preferences.create({
+				data: {
+					patient_id: user.patients.id,
+					primary_concern_id: anxiety.id,
+					preferred_gender: gender.FEMALE,
+					max_budget: 600,
+				},
+			});
+		}
+
+		await assignUserRole(user.id, SystemRole.PATIENT);
+		return user;
+	}
+
+	const patientUser = await ensurePatientMatchingProfile({
+		email: 'patient.test@example.com',
+		firstName: 'Taha',
+		lastName: 'Test',
+		languageIds: [english.id, arabic.id],
+	});
+	await ensurePatientMatchingProfile({
+		email: 'patient1@example.com',
+		firstName: 'Grace',
+		lastName: 'Client',
+		languageIds: [english.id, arabic.id],
+	});
+	await ensurePatientMatchingProfile({
+		email: 'patient2@example.com',
+		firstName: 'Henry',
+		lastName: 'Member',
+		languageIds: [english.id],
+	});
+	await ensurePatientMatchingProfile({
+		email: 'patient3@example.com',
+		firstName: 'Ivy',
+		lastName: 'Visitor',
+		languageIds: [arabic.id],
+	});
+
+	// Listing fixtures: APPROVED counselors cover each specialty, language, and fee band.
+	// One PENDING counselor stays hidden from patient search.
 	const mockCounselors = [
 		{
 			email: 'sara@example.com',
@@ -212,8 +288,9 @@ async function seedMatchingFixtures(hashedPassword: string) {
 			last_name: 'Amrani',
 			gender: gender.FEMALE,
 			exp_years: 12,
-			price: 80,
-			bio: 'Senior anxiety specialist.',
+			price: 280,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Senior anxiety and depression specialist.',
 			specialtyIds: [anxiety.id, depression.id],
 			languageIds: [arabic.id],
 		},
@@ -223,7 +300,8 @@ async function seedMatchingFixtures(hashedPassword: string) {
 			last_name: 'Bennani',
 			gender: gender.FEMALE,
 			exp_years: 4,
-			price: 110,
+			price: 320,
+			reviewStatus: counselors_review_status.APPROVED,
 			bio: 'Focuses on anxiety and stress management.',
 			specialtyIds: [anxiety.id],
 			languageIds: [english.id],
@@ -234,20 +312,22 @@ async function seedMatchingFixtures(hashedPassword: string) {
 			last_name: 'Mansouri',
 			gender: gender.MALE,
 			exp_years: 15,
-			price: 100,
+			price: 400,
+			reviewStatus: counselors_review_status.APPROVED,
 			bio: 'Trauma and PTSD counselor.',
 			specialtyIds: [ptsd.id],
-			languageIds: [english.id],
+			languageIds: [english.id, arabic.id],
 		},
 		{
 			email: 'maya@example.com',
 			first_name: 'Maya',
-			last_name: 'Overbudget',
+			last_name: 'El Fassi',
 			gender: gender.FEMALE,
 			exp_years: 10,
-			price: 200, // Excluded (budget is 120)
-			bio: 'Executive therapist.',
-			specialtyIds: [anxiety.id],
+			price: 550,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Executive depression and anxiety therapist.',
+			specialtyIds: [depression.id, anxiety.id],
 			languageIds: [english.id],
 		},
 		{
@@ -255,18 +335,252 @@ async function seedMatchingFixtures(hashedPassword: string) {
 			first_name: 'Kenji',
 			last_name: 'Sato',
 			gender: gender.MALE,
-			exp_years: 10,
-			price: 70,
-			bio: 'Counselor in Tokyo.',
+			exp_years: 8,
+			price: 300,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Anxiety counselor practicing in Japanese.',
 			specialtyIds: [anxiety.id],
-			languageIds: [japanese.id], // Excluded (language mismatch)
+			languageIds: [japanese.id],
+		},
+		{
+			email: 'nadia@example.com',
+			first_name: 'Nadia',
+			last_name: 'Cherkaoui',
+			gender: gender.FEMALE,
+			exp_years: 9,
+			price: 480,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Bilingual PTSD and anxiety specialist.',
+			specialtyIds: [ptsd.id, anxiety.id],
+			languageIds: [arabic.id, english.id],
+		},
+		{
+			email: 'imane@example.com',
+			first_name: 'Imane',
+			last_name: 'Benjelloun',
+			gender: gender.FEMALE,
+			exp_years: 7,
+			price: 300,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Empowering sustainable recovery and emotional balance at your own pace.',
+			specialtyIds: [depression.id],
+			languageIds: [arabic.id, english.id],
+		},
+		{
+			email: 'omar@example.com',
+			first_name: 'Omar',
+			last_name: 'Alami',
+			gender: gender.MALE,
+			exp_years: 12,
+			price: 550,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Gentle, trauma-informed care to help you process the past safely.',
+			specialtyIds: [ptsd.id, anxiety.id],
+			languageIds: [english.id],
+		},
+		{
+			email: 'salma@example.com',
+			first_name: 'Salma',
+			last_name: 'Tazi',
+			gender: gender.FEMALE,
+			exp_years: 6,
+			price: 260,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Creating a calm space for anxiety and everyday overwhelm.',
+			specialtyIds: [anxiety.id],
+			languageIds: [arabic.id],
+		},
+		{
+			email: 'youssef.chaoui@example.com',
+			first_name: 'Youssef',
+			last_name: 'Chaoui',
+			gender: gender.MALE,
+			exp_years: 14,
+			price: 420,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Practical guidance for mood changes and life transitions.',
+			specialtyIds: [depression.id, anxiety.id],
+			languageIds: [english.id, arabic.id],
+		},
+		{
+			email: 'fatima@example.com',
+			first_name: 'Fatima',
+			last_name: 'Zahraoui',
+			gender: gender.FEMALE,
+			exp_years: 11,
+			price: 360,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Supportive therapy for depression with a culturally grounded approach.',
+			specialtyIds: [depression.id],
+			languageIds: [arabic.id, english.id],
+		},
+		{
+			email: 'amine@example.com',
+			first_name: 'Amine',
+			last_name: 'Kadiri',
+			gender: gender.MALE,
+			exp_years: 5,
+			price: 290,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Helping young adults navigate anxiety and academic pressure.',
+			specialtyIds: [anxiety.id],
+			languageIds: [english.id],
+		},
+		{
+			email: 'hiba@example.com',
+			first_name: 'Hiba',
+			last_name: 'Lahlou',
+			gender: gender.FEMALE,
+			exp_years: 13,
+			price: 500,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Trauma-focused counseling with an emphasis on safety and trust.',
+			specialtyIds: [ptsd.id],
+			languageIds: [arabic.id],
+		},
+		{
+			email: 'rachid@example.com',
+			first_name: 'Rachid',
+			last_name: 'Bennani',
+			gender: gender.MALE,
+			exp_years: 18,
+			price: 600,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Senior clinician for complex trauma and long-term recovery.',
+			specialtyIds: [ptsd.id, depression.id],
+			languageIds: [english.id, arabic.id],
+		},
+		{
+			email: 'aicha@example.com',
+			first_name: 'Aicha',
+			last_name: 'Idrissi',
+			gender: gender.FEMALE,
+			exp_years: 8,
+			price: 340,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Warm, structured sessions for panic and worry.',
+			specialtyIds: [anxiety.id, depression.id],
+			languageIds: [arabic.id, english.id],
+		},
+		{
+			email: 'mehdi@example.com',
+			first_name: 'Mehdi',
+			last_name: 'Sefrioui',
+			gender: gender.MALE,
+			exp_years: 9,
+			price: 380,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'CBT-informed support for mood and workplace stress.',
+			specialtyIds: [depression.id],
+			languageIds: [english.id],
+		},
+		{
+			email: 'soukaina@example.com',
+			first_name: 'Soukaina',
+			last_name: 'El Ouardi',
+			gender: gender.FEMALE,
+			exp_years: 4,
+			price: 270,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Accessible counseling for first-time therapy seekers.',
+			specialtyIds: [anxiety.id],
+			languageIds: [arabic.id],
+		},
+		{
+			email: 'tarik@example.com',
+			first_name: 'Tarik',
+			last_name: 'Naciri',
+			gender: gender.MALE,
+			exp_years: 16,
+			price: 470,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Integrative care for PTSD and anxiety in bilingual clients.',
+			specialtyIds: [ptsd.id, anxiety.id],
+			languageIds: [english.id, arabic.id],
+		},
+		{
+			email: 'zineb@example.com',
+			first_name: 'Zineb',
+			last_name: 'Alaoui',
+			gender: gender.FEMALE,
+			exp_years: 10,
+			price: 410,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Strength-based work around self-esteem and low mood.',
+			specialtyIds: [depression.id, anxiety.id],
+			languageIds: [english.id],
+		},
+		{
+			email: 'hassan@example.com',
+			first_name: 'Hassan',
+			last_name: 'Bouzidi',
+			gender: gender.MALE,
+			exp_years: 7,
+			price: 330,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Clear, collaborative sessions for anxiety management.',
+			specialtyIds: [anxiety.id],
+			languageIds: [arabic.id, english.id],
+		},
+		{
+			email: 'meriem@example.com',
+			first_name: 'Meriem',
+			last_name: 'Chraibi',
+			gender: gender.FEMALE,
+			exp_years: 15,
+			price: 520,
+			reviewStatus: counselors_review_status.APPROVED,
+			bio: 'Experienced support for trauma recovery and emotional regulation.',
+			specialtyIds: [ptsd.id, depression.id],
+			languageIds: [arabic.id, english.id, japanese.id],
+		},
+		{
+			email: 'youssef@example.com',
+			first_name: 'Youssef',
+			last_name: 'Pending',
+			gender: gender.MALE,
+			exp_years: 3,
+			price: 260,
+			reviewStatus: counselors_review_status.PENDING,
+			bio: 'Pending review — should not appear in patient listings.',
+			specialtyIds: [depression.id],
+			languageIds: [arabic.id],
 		},
 	];
 
 	for (const c of mockCounselors) {
 		const counselorUser = await prisma.users.upsert({
 			where: { email: c.email },
-			update: {},
+			update: {
+				first_name: c.first_name,
+				last_name: c.last_name,
+				profile: {
+					upsert: {
+						create: {
+							gender: c.gender,
+							bio: c.bio,
+						},
+						update: {
+							gender: c.gender,
+							bio: c.bio,
+						},
+					},
+				},
+				counselors: {
+					upsert: {
+						create: {
+							exp_years: c.exp_years,
+							price: c.price,
+							review_status: c.reviewStatus,
+						},
+						update: {
+							exp_years: c.exp_years,
+							price: c.price,
+							review_status: c.reviewStatus,
+						},
+					},
+				},
+			},
 			create: {
 				first_name: c.first_name,
 				last_name: c.last_name,
@@ -277,23 +591,47 @@ async function seedMatchingFixtures(hashedPassword: string) {
 					create: {
 						gender: c.gender,
 						bio: c.bio,
-						languages: {
-							create: c.languageIds.map((id) => ({ language_id: id })),
-						},
 					},
 				},
 				counselors: {
 					create: {
 						exp_years: c.exp_years,
 						price: c.price,
-						specialties: {
-							create: c.specialtyIds.map((id) => ({ specialty_id: id })),
-						},
+						review_status: c.reviewStatus,
 					},
 				},
 			},
-			select: { id: true },
+			select: {
+				id: true,
+				profile: { select: { id: true } },
+				counselors: { select: { id: true } },
+			},
 		});
+
+		if (!counselorUser.profile || !counselorUser.counselors) {
+			throw new Error(`Missing profile/counselor for ${c.email}`);
+		}
+
+		await prisma.profile_languages.deleteMany({
+			where: { profile_id: counselorUser.profile.id },
+		});
+		await prisma.profile_languages.createMany({
+			data: c.languageIds.map((language_id) => ({
+				profile_id: counselorUser.profile!.id,
+				language_id,
+			})),
+		});
+
+		await prisma.counselor_specialties.deleteMany({
+			where: { counselor_id: counselorUser.counselors.id },
+		});
+		await prisma.counselor_specialties.createMany({
+			data: c.specialtyIds.map((specialty_id) => ({
+				counselor_id: counselorUser.counselors!.id,
+				specialty_id,
+			})),
+		});
+
 		await assignUserRole(counselorUser.id, SystemRole.COUNSELOR);
 	}
 

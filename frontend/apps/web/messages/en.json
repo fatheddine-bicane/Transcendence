@@ -18,7 +18,69 @@
         "brand": "NafsCare",
         "menu": "Menu",
         "appointments": "Appointments",
+        "counselors": "Counselors",
         "logout": "Log out"
+    },
+    "counselorsPage": {
+        "badge": "100% Confidential • CNDP Law 09-08 Compliant",
+        "title": "Find Your Verified Moroccan Psychologist",
+        "description": "Connect with licensed Moroccan therapists for 100% confidential, browser-based online video, audio, and messaging sessions—from the privacy of your home anywhere in Morocco.",
+        "results": "Showing {shown} of {total} counselors",
+        "empty": "No counselors match your filters.",
+        "pageSummary": "Page {page} of {totalPages} · {total} counselors",
+        "matches": {
+            "title": "Your Curated Matches",
+            "badge": "{count} Best Matches",
+            "matchedFor": "Matched for:",
+            "previous": "Previous matches",
+            "next": "Next matches"
+        },
+        "error": {
+            "title": "Unable to load counselors",
+            "description": "We couldn't load the counselors list. You can try again.",
+            "retry": "Try again"
+        },
+        "filters": {
+            "search": "Search",
+            "searchPlaceholder": "Search by name, specialty, or concern (e.g., anxiety, Darija, EMDR)...",
+            "sort": "Sort",
+            "sortBy": {
+                "name": "Sort: Name",
+                "price": "Sort: Price",
+                "expYears": "Sort: Experience"
+            },
+            "sortOrderLabel": "Sort order",
+            "sortOrder": {
+                "asc": "Ascending",
+                "desc": "Descending"
+            },
+            "pageSize": "Per page",
+            "pageSizeOption": "{count} / page",
+            "apply": "Apply",
+            "clear": "Clear filters",
+            "languages": "Languages",
+            "allLanguages": "All Languages",
+            "specialties": "Specialties",
+            "allSpecialties": "All Specialties",
+            "fee": "Fee (MAD)",
+            "feeBands": {
+                "any": "Any",
+                "250-350": "250–350 MAD",
+                "350-500": "350–500 MAD",
+                "500+": "500+ MAD"
+            }
+        },
+        "card": {
+            "matchPercent": "{percent}% Match",
+            "verified": "SGG / National Order Verified",
+            "role": "Clinical Psychologist",
+            "experience": "{years} yrs exp",
+            "priceAmount": "{price} MAD",
+            "priceDuration": "/ {minutes} min",
+            "priceUnavailable": "Price on request",
+            "viewProfile": "View Profile",
+            "bookSession": "Book Session"
+        }
     },
     "homePage": {
         "hero": {
