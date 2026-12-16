@@ -50,7 +50,7 @@ const features: Feature[] = [
 function ApplyCta({ label }: { label: string }) {
     return (
         <Link
-            href="/for-professionals"
+            href="/signup/counselor"
             className={cn(
                 buttonVariants({ size: 'lg' }),
                 'bg-secondary hover:bg-secondary/90 h-auto w-full max-w-full gap-2 rounded-xl px-5 py-3 text-center text-sm font-semibold whitespace-normal text-white shadow-md sm:w-auto sm:px-7 sm:py-3.5 sm:text-base sm:whitespace-nowrap',

@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger.server';
 import {
     authSignIn,
     authSignOut,
+    authSignUp,
     ApiUnauthorizedError,
     isWebAccessToken,
 } from '@/lib/api/auth';
@@ -17,6 +18,7 @@ import {
     setAuthCookies,
 } from '@repo/api/auth/cookies';
 import { createSignInSchema, signInInputSchema } from '@/validation/sign-in';
+import { createSignUpSchema, signUpInputSchema } from '@/validation/sign-up';
 import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/init';
 import { localizedInput } from '@/trpc/localized-input';
 
@@ -67,6 +69,63 @@ export const authRouter = createTRPCRouter({
                 throw new TRPCError({
                     code: 'UNAUTHORIZED',
                     message: t('invalidCredentials'),
+                });
+            }
+
+            await setAuthCookies(data);
+            return { ok: true };
+        }),
+
+    signUp: baseProcedure
+        .use(localizedInput(createSignUpSchema))
+        .input(signUpInputSchema)
+        .mutation(async ({ ctx, input }) => {
+            const t = await getTranslations({
+                locale: ctx.locale,
+                namespace: 'signUpPage',
+            });
+            const requestId = ctx.headers.get(REQUEST_ID_HEADER) ?? undefined;
+
+            const { data, error } = await authSignUp(
+                {
+                    firstName: input.firstName,
+                    lastName: input.lastName,
+                    email: input.email,
+                    password: input.password,
+                },
+                ctx.locale,
+            );
+
+            if (error) {
+                if (error instanceof ApiUnauthorizedError) {
+                    logger.warn(
+                        { request_id: requestId, reason: 'email_in_use' },
+                        'Sign-up failed',
+                    );
+                    throw new TRPCError({
+                        code: 'CONFLICT',
+                        message: t('emailInUse'),
+                    });
+                }
+
+                logger.error(
+                    { request_id: requestId, err: error, reason: 'sign_up_failed' },
+                    'Sign-up failed',
+                );
+                throw new TRPCError({
+                    code: 'INTERNAL_SERVER_ERROR',
+                    message: t('genericError'),
+                });
+            }
+
+            if (!isWebAccessToken(data.accessToken)) {
+                logger.warn(
+                    { request_id: requestId, reason: 'non_web_token' },
+                    'Sign-up rejected: token is not patient or counselor',
+                );
+                throw new TRPCError({
+                    code: 'UNAUTHORIZED',
+                    message: t('genericError'),
                 });
             }
 
