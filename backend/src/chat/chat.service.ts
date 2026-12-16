@@ -4,6 +4,7 @@ import {
     NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 
 @Injectable()
 export class ChatService {
@@ -25,13 +26,13 @@ export class ChatService {
             },
         });
         if (!appointment) {
-            throw new NotFoundException('Appointment not found');
+            throw new NotFoundException(ERROR_MESSAGES.APPOINTMENT.NOT_FOUND);
         }
         const isParticipant =
             appointment.patients.user_id === userId ||
             appointment.counselors.user_id === userId;
         if (!isParticipant) {
-            throw new ForbiddenException('You are not part of this session');
+            throw new ForbiddenException(ERROR_MESSAGES.CHAT.NOT_PARTICIPANT);
         }
         if (requireActiveSession) {
             const now = new Date();
@@ -41,7 +42,7 @@ export class ChatService {
             const isLive = appointment.state === 'LIVE';
             if (!isWithinWindow || !isLive) {
                 throw new ForbiddenException(
-                    'Chat is only available when the session is live',
+                    ERROR_MESSAGES.CHAT.SESSION_NOT_LIVE,
                 );
             }
         }

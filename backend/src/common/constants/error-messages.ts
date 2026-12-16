@@ -140,4 +140,40 @@ export const ERROR_MESSAGES = {
     S3: {
         UNEXPECTED: 'An unexpected storage error occurred.',
     },
+    CHAT: {
+        NOT_PARTICIPANT: {
+            ar: 'أنت لست طرفاً في جلسة الموعد هذه.',
+            en: 'You are not a participant in this appointment session.',
+            es: 'No eres participante de esta sesión de cita.',
+            fr: "Vous n'êtes pas participant à cette session de rendez-vous.",
+        } satisfies LocalizedMessage,
+
+        SESSION_NOT_LIVE: {
+            ar: 'المحادثة متاحة فقط عندما تكون الجلسة مباشرة وفي وقتها المحدد.',
+            en: 'Chat is only available while the session is live and within its scheduled time.',
+            es: 'El chat solo está disponible mientras la sesión esté en vivo y dentro de su horario.',
+            fr: "Le chat n'est disponible que lorsque la session est en direct et pendant le créneau prévu.",
+        } satisfies LocalizedMessage,
+
+        EMPTY_MESSAGE: {
+            ar: 'لا يمكن إرسال رسالة فارغة.',
+            en: 'Message content cannot be empty.',
+            es: 'El contenido del mensaje no puede estar vacío.',
+            fr: 'Le contenu du message ne peut pas être vide.',
+        } satisfies LocalizedMessage,
+
+        INVALID_APPOINTMENT_ID: {
+            ar: 'معرّف الموعد غير صالح.',
+            en: 'Invalid appointment ID.',
+            es: 'ID de cita no válido.',
+            fr: 'Identifiant de rendez-vous invalide.',
+        } satisfies LocalizedMessage,
+
+        UNAUTHORIZED: {
+            ar: 'غير مصرح لك بالوصول.',
+            en: 'Unauthorized.',
+            es: 'No autorizado.',
+            fr: 'Non autorisé.',
+        } satisfies LocalizedMessage,
+    },
 } as const;
