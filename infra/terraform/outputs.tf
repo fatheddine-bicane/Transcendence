@@ -27,3 +27,28 @@ output "node_pool_id" {
 output "node_pool_count" {
   value = digitalocean_kubernetes_cluster.nafsapps.node_pool[0].actual_node_count
 }
+
+output "db_host" {
+  value = digitalocean_database_cluster.nafsapps.private_host
+  sensitive = true
+}
+
+output "db_port" {
+  value = digitalocean_database_cluster.nafsapps.port
+  sensitive = true
+}
+
+output "db_name" {
+  value = digitalocean_database_db.nafsapps.name
+  sensitive = true
+}
+
+output "db_user" {
+  value = digitalocean_database_cluster.nafsapps.user
+  sensitive = true
+}
+
+output "db_pass" {
+  value = digitalocean_database_cluster.nafsapps.password
+  sensitive = true
+}

@@ -16,6 +16,12 @@ variable "do_project_name" {
   default     = "nafscare"
 }
 
+variable "db_name" {
+  type        = string
+  description = "digital ocean db name"
+  default     = "nafscare"
+}
+
 variable "k8s_version" {
   type        = string
   description = "digital ocean k8s version"

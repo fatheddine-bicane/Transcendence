@@ -1,8 +1,9 @@
 resource "digitalocean_kubernetes_cluster" "nafsapps" {
-  name    = "${local.resource_name}-cluster"
-  region  = var.do_region
-  version = var.k8s_version
-  ha = false
+  name      = "${local.resource_name}-cluster"
+  region    = var.do_region
+  version   = var.k8s_version
+  vpc_uuid  = digitalocean_vpc.nafsapps.id
+  ha        = false
 
   node_pool {
     name       = "${local.resource_name}-pool"
