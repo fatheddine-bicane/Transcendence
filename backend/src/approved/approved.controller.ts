@@ -26,7 +26,7 @@ import {
     TransformValidationPipe,
 } from '../common/pipes/strict-validation.pipe.js';
 
-@Controller('approved')
+@Controller('counselors/review')
 export class ApprovedController {
     constructor(private readonly approvedService: ApprovedService) {}
 

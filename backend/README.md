@@ -117,12 +117,12 @@ New counselors start in `DRAFT`. They appear in the review queue only after they
 
 | Method and route | Access | Purpose |
 | --- | --- | --- |
-| `GET /approved/me` | Counselor | Read the saved profile, review status, feedback and missing requirements. |
-| `PATCH /approved/submit` | Counselor with `counselors:submit` | Save application details and move from `DRAFT` to `PENDING`. |
-| `GET /approved/pending` | Internal | List pending applications in signup order, oldest first. |
-| `GET /approved/:id` | Internal | Read the account and review summary. Users with `counselors:review` also see application details. |
-| `PATCH /approved/:id/review` | Internal with `counselors:review` | Decide a `PENDING` application and record feedback. |
-| `PATCH /approved/resubmit` | Counselor with `counselors:submit` | Save corrections and move from `RESUBMIT` back to `PENDING`. |
+| `GET /counselors/review/me` | Counselor | Read the saved profile, review status, feedback and missing requirements. |
+| `PATCH /counselors/review/submit` | Counselor with `counselors:submit` | Save application details and move from `DRAFT` to `PENDING`. |
+| `GET /counselors/review/pending` | Internal | List pending applications in signup order, oldest first. |
+| `GET /counselors/review/:id` | Internal | Read the account and review summary. Users with `counselors:review` also see application details. |
+| `PATCH /counselors/review/:id/review` | Internal with `counselors:review` | Decide a `PENDING` application and record feedback. |
+| `PATCH /counselors/review/resubmit` | Counselor with `counselors:submit` | Save corrections and move from `RESUBMIT` back to `PENDING`. |
 
 The default counselor role includes `counselors:submit`. On an existing database, run `npm run db:seed:system` from `backend/` to sync the permission catalog and system roles. This also grants the new permission to existing users assigned the counselor role.
 
@@ -137,7 +137,7 @@ Use `http://localhost:3000` as the local base URL. In Postman, send `POST /auth/
 }
 ```
 
-Copy the returned `accessToken` into **Auth → Bearer Token** for the counselor’s API requests. Send `GET /approved/me` with **Body → none**. For a first submission, check that `review_status` is `DRAFT`. If this account has already submitted, use another draft counselor.
+Copy the returned `accessToken` into **Auth → Bearer Token** for the counselor’s API requests. Send `GET /counselors/review/me` with **Body → none**. For a first submission, check that `review_status` is `DRAFT`. If this account has already submitted, use another draft counselor.
 
 The response includes the saved `profile` and a checklist. This example shows part of a response for a counselor who still needs to enter a licence number and confirm an ID card upload.
 
@@ -154,7 +154,7 @@ The response includes the saved `profile` and a checklist. This example shows pa
 }
 ```
 
-The `canSubmit` and `canResubmit` flags account for the counselor’s `counselors:submit` permission, saved profile, confirmed uploads and current review status. A counselor can supply missing profile fields in the submission itself, so `canSubmit` may still be `false` while the form is complete on screen. Check the permission, current form, confirmations, review status and `documentsComplete` before enabling submission. Refresh `GET /approved/me` after confirming uploads.
+The `canSubmit` and `canResubmit` flags account for the counselor’s `counselors:submit` permission, saved profile, confirmed uploads and current review status. A counselor can supply missing profile fields in the submission itself, so `canSubmit` may still be `false` while the form is complete on screen. Check the permission, current form, confirmations, review status and `documentsComplete` before enabling submission. Refresh `GET /counselors/review/me` after confirming uploads.
 
 ### 2. Upload and confirm all three documents
 
@@ -179,11 +179,11 @@ Repeat the following steps for each type in `missingDocuments`. Use sample files
 2. Copy `uploadUrl` and `documentId` from the response. Send a `PUT` request to the full `uploadUrl` with **Auth → No Auth** and **Body → binary**. Select the file and set `Content-Type` to the same value as `fileType`.
 3. Switch back to the backend URL and counselor token. Send `POST /documents/:fileId/uploaded` with **Body → none**, replacing `:fileId` with the returned `documentId`. Confirm that the response contains `"status": "UPLOADED"`.
 
-A pending upload or a second copy of another document type cannot satisfy a missing requirement. Once all three uploads are confirmed, `GET /approved/me` returns `"documentsComplete": true` and `"missingDocuments": []`.
+A pending upload or a second copy of another document type cannot satisfy a missing requirement. Once all three uploads are confirmed, `GET /counselors/review/me` returns `"documentsComplete": true` and `"missingDocuments": []`.
 
 ### 3. Submit the application
 
-Send **`PATCH http://localhost:3000/approved/submit`** with the counselor token and **Body → raw → JSON**. The backend identifies the counselor from the token and checks their uploads directly. Leave user IDs, document IDs and file contents out of this request.
+Send **`PATCH http://localhost:3000/counselors/review/submit`** with the counselor token and **Body → raw → JSON**. The backend identifies the counselor from the token and checks their uploads directly. Leave user IDs, document IDs and file contents out of this request.
 
 ```json
 {
@@ -232,9 +232,9 @@ The backend saves the profile changes and status in one transaction. A failed su
 
 Sign in as the seeded reviewer `internal1@example.com` using the same development password. Use the reviewer’s token for these requests.
 
-1. Send `GET /approved/pending`. Find the counselor by `users.email` and copy the top-level `id` for the `:id` routes. The nested `users.id` identifies the user account.
-2. Send `GET /approved/:id` to inspect the application details.
-3. Send `PATCH /approved/:id/review` with **Body → raw → JSON**. Choose `APPROVED`, `REJECTED` or `RESUBMIT` and include nonblank feedback. To test corrections, send this example.
+1. Send `GET /counselors/review/pending`. Find the counselor by `users.email` and copy the top-level `id` for the `:id` routes. The nested `users.id` identifies the user account.
+2. Send `GET /counselors/review/:id` to inspect the application details.
+3. Send `PATCH /counselors/review/:id/review` with **Body → raw → JSON**. Choose `APPROVED`, `REJECTED` or `RESUBMIT` and include nonblank feedback. To test corrections, send this example.
 
 ```json
 {
@@ -245,9 +245,9 @@ Sign in as the seeded reviewer `internal1@example.com` using the same developmen
 
 ### 5. Correct and resubmit
 
-Switch back to the counselor token. Send `GET /approved/me` and check that `review_status` is `RESUBMIT`. The `review_feedback` array is ordered oldest first, with the latest feedback at the end.
+Switch back to the counselor token. Send `GET /counselors/review/me` and check that `review_status` is `RESUBMIT`. The `review_feedback` array is ordered oldest first, with the latest feedback at the end.
 
-Send **`PATCH /approved/resubmit`** with just the corrected fields. Omit both confirmation fields. If only a document changed, confirm the new upload and send **Body → none**.
+Send **`PATCH /counselors/review/resubmit`** with just the corrected fields. Omit both confirmation fields. If only a document changed, confirm the new upload and send **Body → none**.
 
 ```json
 {
@@ -261,7 +261,7 @@ The backend rechecks the profile and all three uploads. A successful resubmissio
 
 | Response | What to check |
 | --- | --- |
-| `400 Bad Request` | Check for missing uploads, missing fields, unknown IDs, extra JSON keys or invalid confirmations. See `GET /approved/me` for the saved checklist. |
+| `400 Bad Request` | Check for missing uploads, missing fields, unknown IDs, extra JSON keys or invalid confirmations. See `GET /counselors/review/me` for the saved checklist. |
 | `401 Unauthorized` | Sign in again and set the bearer token for the request. |
 | `403 Forbidden` | Check the user type and the permission for the route. A rejected application also blocks submission. |
 | `404 Not Found` | Verify the counselor ID or the signed-in account’s counselor record. |
