@@ -19,6 +19,7 @@ enum refresh_token_status {
 }
 
 enum counselors_review_status {
+    DRAFT
     PENDING
     APPROVED
     REJECTED
@@ -133,8 +134,15 @@ model counselors {
     exp_years Int?
     price     Decimal? @db.Decimal(10, 2)
 
+    // Application details can be empty while the counselor is drafting.
+    legal_full_name    String? @db.VarChar(300)
+    professional_title String? @db.VarChar(150)
+    license_number     String? @db.VarChar(100)
+    city               String? @db.VarChar(150)
+    other_specialties  String? @db.Text
+
     // approval review fields
-    review_status   counselors_review_status @default(PENDING)
+    review_status   counselors_review_status @default(DRAFT)
     review_feedback String[]                 @default([])
 
     specialties  counselor_specialties[]

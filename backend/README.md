@@ -111,63 +111,165 @@ npm run db:seed -- --config prisma7.config.ts
 
 ## Counselor Approval API
 
-New counselor accounts start in `PENDING` with an empty feedback history. Internal staff can browse the pending queue, look up an application, and review it. Each review adds a feedback entry. When the counselor resubmits, the application returns to the pending queue with its feedback history intact.
+New counselors start in `DRAFT`. They appear in the review queue only after they submit a complete application. A reviewer can approve it, reject it, or request corrections. Each decision adds a new entry to the counselor’s feedback history.
 
 ### Endpoints
 
-All routes require an access token from `POST /auth/sign-in` in the `Authorization: Bearer <accessToken>` header.
-
-| Method and route | Required role | Behavior |
+| Method and route | Access | Purpose |
 | --- | --- | --- |
-| `GET /approved/pending` | Internal | Lists pending applications in signup order, oldest first. Each record includes `review_status` and `review_feedback`. |
-| `GET /approved/me` | Counselor | Returns the signed-in counselor’s `review_status` and `review_feedback`, oldest first. Before the first review, feedback is an empty array. |
-| `GET /approved/:id` | Internal | Returns a counselor record with `review_status`, the `review_feedback` array, and basic account details. |
-| `PATCH /approved/:id/review` | Internal | Reviews a `PENDING` application. Requires `status` and `feedback` in the JSON body. |
-| `PATCH /approved/resubmit` | Counselor | Moves the signed-in counselor's application from `RESUBMIT` to `PENDING`. Send an empty body. |
+| `GET /approved/me` | Counselor | Read the saved profile, review status, feedback and missing requirements. |
+| `PATCH /approved/submit` | Counselor with `counselors:submit` | Save application details and move from `DRAFT` to `PENDING`. |
+| `GET /approved/pending` | Internal | List pending applications in signup order, oldest first. |
+| `GET /approved/:id` | Internal | Read the account and review summary. Users with `counselors:review` also see application details. |
+| `PATCH /approved/:id/review` | Internal with `counselors:review` | Decide a `PENDING` application and record feedback. |
+| `PATCH /approved/resubmit` | Counselor with `counselors:submit` | Save corrections and move from `RESUBMIT` back to `PENDING`. |
 
-Use the top-level `id` returned by `GET /approved/pending` for both `:id` routes. The resubmit route looks up the application using the signed-in user's ID from the token.
+The default counselor role includes `counselors:submit`. On an existing database, run `npm run db:seed:system` from `backend/` to sync the permission catalog and system roles. This also grants the new permission to existing users assigned the counselor role.
+
+### 1. Sign in and check the draft
+
+Use `http://localhost:3000` as the local base URL. In Postman, send `POST /auth/sign-in` with **Body → raw → JSON**. The following account is available after running the [development seed](#3-seed-development-users).
+
+```json
+{
+  "email": "counselor1@example.com",
+  "password": "Password123!"
+}
+```
+
+Copy the returned `accessToken` into **Auth → Bearer Token** for the counselor’s API requests. Send `GET /approved/me` with **Body → none**. For a first submission, check that `review_status` is `DRAFT`. If this account has already submitted, use another draft counselor.
+
+The response includes the saved `profile` and a checklist. This example shows part of a response for a counselor who still needs to enter a licence number and confirm an ID card upload.
+
+```json
+{
+  "review_status": "DRAFT",
+  "review_feedback": [],
+  "profileComplete": false,
+  "documentsComplete": false,
+  "missingProfileFields": ["licenseNumber"],
+  "missingDocuments": ["ID_CARD"],
+  "canSubmit": false,
+  "canResubmit": false
+}
+```
+
+The `canSubmit` and `canResubmit` flags account for the counselor’s `counselors:submit` permission, saved profile, confirmed uploads and current review status. A counselor can supply missing profile fields in the submission itself, so `canSubmit` may still be `false` while the form is complete on screen. Check the permission, current form, confirmations, review status and `documentsComplete` before enabling submission. Refresh `GET /approved/me` after confirming uploads.
+
+### 2. Upload and confirm all three documents
+
+Both submission routes require an `UPLOADED` file belonging to the signed-in counselor for each of these types.
+
+- `PROFESSIONAL_LICENCE`
+- `ID_CARD`
+- `BACKGROUND_CHECK`
+
+Repeat the following steps for each type in `missingDocuments`. Use sample files for local testing.
+
+1. Send `POST /documents` with the counselor token and **Body → raw → JSON**. Replace `fileSize` with the exact size in bytes. Supported types are `application/pdf`, `image/jpeg` and `image/png`. Files must be nonempty and smaller than 50 MiB.
+
+   ```json
+   {
+     "documentType": "ID_CARD",
+     "fileType": "application/pdf",
+     "fileSize": 123456
+   }
+   ```
+
+2. Copy `uploadUrl` and `documentId` from the response. Send a `PUT` request to the full `uploadUrl` with **Auth → No Auth** and **Body → binary**. Select the file and set `Content-Type` to the same value as `fileType`.
+3. Switch back to the backend URL and counselor token. Send `POST /documents/:fileId/uploaded` with **Body → none**, replacing `:fileId` with the returned `documentId`. Confirm that the response contains `"status": "UPLOADED"`.
+
+A pending upload or a second copy of another document type cannot satisfy a missing requirement. Once all three uploads are confirmed, `GET /approved/me` returns `"documentsComplete": true` and `"missingDocuments": []`.
+
+### 3. Submit the application
+
+Send **`PATCH http://localhost:3000/approved/submit`** with the counselor token and **Body → raw → JSON**. The backend identifies the counselor from the token and checks their uploads directly. Leave user IDs, document IDs and file contents out of this request.
+
+```json
+{
+  "legalFullName": "Sara Amrani",
+  "professionalTitle": "Clinical Psychologist",
+  "licenseNumber": "TEST-123",
+  "city": "Casablanca",
+  "specialtyIds": [1, 3],
+  "otherSpecialties": "Mindfulness-based therapy",
+  "languageIds": [1, 2],
+  "price": 400,
+  "expYears": 5,
+  "credentialsConfirmed": true,
+  "privacyPolicyAccepted": true
+}
+```
+
+Use the counselor token to call `GET /catalog/specialties` and `GET /catalog/languages`. Both endpoints return items with an `id` and a `name` in the `specialties` or `languages` array. Display the names and send the selected IDs in `specialtyIds` and `languageIds`. The example IDs may differ from those in your database.
+
+The backend combines submitted fields with the saved profile. Omitted profile fields keep their existing values. Each supplied list replaces the entire previous selection.
+
+| Field | Requirement |
+| --- | --- |
+| `legalFullName` | Required, up to 300 characters. |
+| `professionalTitle` | Required, up to 150 characters. |
+| `licenseNumber` | Required, up to 100 characters. |
+| `city` | Required primary practice city, up to 150 characters. |
+| `specialtyIds`, `languageIds` | Each list needs at least one existing positive integer ID. Duplicates are rejected. |
+| `price` | Required number in MAD per session, greater than zero and at most 99,999,999.99, with up to two decimal places. |
+| `otherSpecialties` | Optional free text for additional focus areas. The catalog and directory filters use the specialties selected by ID. |
+| `expYears` | Optional nonnegative integer. |
+| `credentialsConfirmed`, `privacyPolicyAccepted` | Send both as boolean `true` on the first submission only. |
+
+A successful submission returns **200 OK**.
+
+```json
+{
+  "message": "Counselor submitted successfully",
+  "status": "PENDING"
+}
+```
+
+The backend saves the profile changes and status in one transaction. A failed submission leaves the saved application unchanged. This endpoint does not save partial drafts.
+
+### 4. Review the application
+
+Sign in as the seeded reviewer `internal1@example.com` using the same development password. Use the reviewer’s token for these requests.
+
+1. Send `GET /approved/pending`. Find the counselor by `users.email` and copy the top-level `id` for the `:id` routes. The nested `users.id` identifies the user account.
+2. Send `GET /approved/:id` to inspect the application details.
+3. Send `PATCH /approved/:id/review` with **Body → raw → JSON**. Choose `APPROVED`, `REJECTED` or `RESUBMIT` and include nonblank feedback. To test corrections, send this example.
+
+```json
+{
+  "status": "RESUBMIT",
+  "feedback": "Please correct the licence number to match the uploaded document."
+}
+```
+
+### 5. Correct and resubmit
+
+Switch back to the counselor token. Send `GET /approved/me` and check that `review_status` is `RESUBMIT`. The `review_feedback` array is ordered oldest first, with the latest feedback at the end.
+
+Send **`PATCH /approved/resubmit`** with just the corrected fields. Omit both confirmation fields. If only a document changed, confirm the new upload and send **Body → none**.
+
+```json
+{
+  "licenseNumber": "TEST-124"
+}
+```
+
+The backend rechecks the profile and all three uploads. A successful resubmission returns `200 OK` with `"status": "PENDING"` and preserves earlier feedback. The reviewer can now record another decision. Neither `APPROVED` nor `REJECTED` applications can be resubmitted.
+
+### Troubleshooting
+
+| Response | What to check |
+| --- | --- |
+| `400 Bad Request` | Check for missing uploads, missing fields, unknown IDs, extra JSON keys or invalid confirmations. See `GET /approved/me` for the saved checklist. |
+| `401 Unauthorized` | Sign in again and set the bearer token for the request. |
+| `403 Forbidden` | Check the user type and the permission for the route. A rejected application also blocks submission. |
+| `404 Not Found` | Verify the counselor ID or the signed-in account’s counselor record. |
+| `409 Conflict` | Refresh the application status before retrying. For upload confirmation, check that the binary upload succeeded. |
 
 ### Implementation
 
-- The controller defines the routes, applies role requirements, and parses numeric counselor IDs. The review DTO accepts `APPROVED`, `REJECTED`, or `RESUBMIT` and requires a non-empty string for `feedback`. See [ApprovedController](src/approved/approved.controller.ts) and [ReviewCounselorDto](src/approved/dto/review-counselor.dto.ts).
-- The service trims and appends feedback in the same update that records the review decision. Each Prisma update checks the current status as part of the write, so a pending application can receive one decision per review cycle. See [ApprovedService](src/approved/approved.service.ts).
-- The database stores the current decision in `review_status` and feedback entries in `review_feedback`, ordered oldest first. The migration converts existing feedback to the first array entry and uses an empty array where there was no feedback. See the [Prisma schema](prisma/schema.prisma) and [feedback history migration](prisma/migrations/20261212151742_preserve_counselor_review_feedback/migration.sql).
-
-### Manual test in Postman
-
-Start the backend using the local setup above. The examples use `http://localhost:3000` and the seeded development accounts. Choose a counselor whose current status is `PENDING`.
-
-1. Send `POST http://localhost:3000/auth/sign-in` with **Body → raw → JSON** and the internal account credentials.
-
-   ```json
-   {
-     "email": "internal1@example.com",
-     "password": "Password123!"
-   }
-   ```
-
-   Repeat with `counselor1@example.com` or another pending counselor account. Copy the `accessToken` value from each response. Postman adds the `Bearer` prefix when you paste a token into **Auth → Bearer Token**.
-
-2. Send `GET http://localhost:3000/approved/pending` with **Auth → Bearer Token** and the internal token. Find the counselor by `users.email` and copy the top-level `id`.
-3. Send `PATCH http://localhost:3000/approved/:id/review` with the internal token. Replace `:id` with the copied ID. Select **Body → raw → JSON** and send the following body.
-
-   ```json
-   {
-     "status": "RESUBMIT",
-     "feedback": "Please upload a clearer copy of your license."
-   }
-   ```
-
-   Expect `200 OK` with `counselorId`, `status: "RESUBMIT"`, and the saved `feedback`.
-
-4. Send `GET http://localhost:3000/approved/me` with the counselor token and **Body → none**. Expect `200 OK`, `review_status` set to `RESUBMIT`, and the saved feedback at the end of `review_feedback`. The first review is at index `0`. Repeat with a patient token to check for `403 Forbidden`, then remove the token to check for `401 Unauthorized`.
-5. Send `PATCH http://localhost:3000/approved/resubmit` with **Auth → Bearer Token** and the counselor token. Select **Body → none**. Expect `200 OK` with `status: "PENDING"`.
-6. Send `GET http://localhost:3000/approved/:id` with the internal token. Confirm that `review_status` is `PENDING` and `review_feedback` still contains the license feedback. Send another review with different feedback, then check the record again to confirm that both entries are present in order.
-
-| Response | Cause |
-| --- | --- |
-| `400 Bad Request` | The counselor ID or review body is invalid. |
-| `401 Unauthorized` | The access token is missing, invalid, or expired. Copy a fresh `accessToken` into Postman's Bearer Token field. |
-| `403 Forbidden` | The signed-in account has the wrong role, or a `REJECTED` counselor tried to resubmit. |
-| `404 Not Found` | The counselor record does not exist. |
-| `409 Conflict` | The application is outside the required status. Review requires `PENDING`, and resubmit requires `RESUBMIT`. |
+- [Approval controller](src/approved/approved.controller.ts) defines the routes and access rules.
+- [Submission DTO](src/approved/dto/submit-counselor.dto.ts) and [review DTO](src/approved/dto/review-counselor.dto.ts) define request validation.
+- [Approval service](src/approved/approved.service.ts) checks completeness, saves changes and appends feedback. It uses the [approval document types](src/docuemnts/constants/documents.constants.ts) shared with the upload API.
+- [Prisma schema](prisma/schema.prisma) defines the counselor fields and the existing `counselor_specialties` and `profile_languages` relationships. The [feedback history migration](prisma/migrations/20261212151742_preserve_counselor_review_feedback/migration.sql) preserves earlier feedback as the first array entry.
