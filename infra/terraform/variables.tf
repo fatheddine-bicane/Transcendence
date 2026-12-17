@@ -25,7 +25,7 @@ variable "db_name" {
 variable "k8s_version" {
   type        = string
   description = "digital ocean k8s version"
-  default     = "1.37.2-do.1"
+  default     = "1.37.2-do.3"
 }
 
 variable "environment" {

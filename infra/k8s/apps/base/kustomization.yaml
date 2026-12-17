@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - backend-migrate-job.yaml
   - backend.yaml
+  - adminer.yaml
   - web.yaml
   - internal.yaml
   - ingress.yaml
