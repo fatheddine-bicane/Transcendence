@@ -3,17 +3,13 @@ import {
     Controller,
     DefaultValuePipe,
     Get,
-    Param,
     ParseBoolPipe,
     ParseIntPipe,
     Query,
     Req,
 } from '@nestjs/common';
 import { MatchingService } from './matching.service.js';
-import {
-    Public,
-    RequiredUserTypes,
-} from '../auth/decorators/auth.decorator.js';
+import { RequiredUserTypes } from '../auth/decorators/auth.decorator.js';
 import { UserType } from '../auth/enums/user-type.enum.js';
 import { RequestUserObject } from '../auth/dto/auth.dto.js';
 

@@ -1,12 +1,12 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { TRPCClientError } from '@trpc/client';
 import { useTranslations } from 'next-intl';
 import { Lock, Mail } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { AppForm, useAppForm } from '@repo/ui/components/form';
 import { FieldGroup } from '@repo/ui/components/ui/field';
+import { getClientErrorMessage } from '@/trpc/get-client-error-message';
 import { useTRPC } from '@/trpc/client';
 import { signInDefaultValues, useSignInSchema } from '@/validation/sign-in';
 
@@ -28,7 +28,7 @@ function SignInForm() {
                     return null;
                 } catch (error) {
                     return {
-                        form: error instanceof TRPCClientError ? error.message : t('genericError'),
+                        form: getClientErrorMessage(error, t('genericError')),
                     };
                 }
             },

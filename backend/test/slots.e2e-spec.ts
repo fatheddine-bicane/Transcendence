@@ -1,10 +1,12 @@
 import { HttpStatus, INestApplication } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
+import { RedisModule } from '../src/redis/redis.module.js';
 import { SlotsModule } from '../src/slots/slots.module.js';
 import { AuthModule } from '../src/auth/auth.module.js';
 import { AuthenticationGuard } from '../src/auth/guards/authentication.guard.js';
@@ -13,6 +15,7 @@ import { UserType } from '../src/users/enums/user-type.enum.js';
 import { slot_state } from '../src/generated/prisma/enums.js';
 import { ERROR_MESSAGES } from '../src/common/constants/error-messages.js';
 import { GlobalExceptionFilterModule } from '../src/global-exception-filter/global-exception-filter.module.js';
+import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
 
 describe('Slots (e2e)', () => {
     let app: INestApplication;
@@ -90,7 +93,9 @@ describe('Slots (e2e)', () => {
     beforeAll(async () => {
         const moduleRef = await Test.createTestingModule({
             imports: [
+                ConfigModule.forRoot({ isGlobal: true }),
                 PrismaModule,
+                RedisModule,
                 AuthModule,
                 SlotsModule,
                 GlobalExceptionFilterModule,
@@ -107,6 +112,7 @@ describe('Slots (e2e)', () => {
         }).compile();
 
         prisma = moduleRef.get(PrismaService);
+        await seedSystemRoles(prisma);
         app = moduleRef.createNestApplication();
         await app.init();
     });

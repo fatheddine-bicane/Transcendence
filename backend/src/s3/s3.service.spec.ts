@@ -30,11 +30,57 @@ describe('S3Service', () => {
             AWS_SECRET_ACCESS_KEY: 'test-secret-key',
         };
         const config = {
+            get: vi.fn((key: string) => env[key]),
             getOrThrow: vi.fn((key: string) => env[key]),
         } as unknown as ConfigService;
 
         service = new S3Service(config);
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    it('signs browser URLs for the public endpoint and checks objects at the Compose endpoint', async () => {
+        const realPresigner = await vi.importActual<
+            typeof import('@aws-sdk/s3-request-presigner')
+        >('@aws-sdk/s3-request-presigner');
+        vi.mocked(getSignedUrl)
+            .mockImplementationOnce(realPresigner.getSignedUrl)
+            .mockImplementationOnce(realPresigner.getSignedUrl);
+
+        const sendSpy = vi
+            .spyOn(S3Client.prototype, 'send')
+            .mockResolvedValue({} as never);
+        const config = new ConfigService({
+            AWS_BUCKET_NAME: 'test-bucket',
+            AWS_S3_REGION: 'us-east-1',
+            AWS_ACCESS_KEY_ID: 'test-access-key',
+            AWS_SECRET_ACCESS_KEY: 'test-secret-key',
+            AWS_S3_ENDPOINT: 'http://s3:8333',
+            AWS_S3_PUBLIC_ENDPOINT: 'http://localhost:8333',
+        });
+        const localService = new S3Service(config);
+        const uploadUrl = await localService.getUploadUrl(
+            'application/pdf',
+            'docs/test.pdf',
+            1024,
+        );
+        const downloadUrl = await localService.getDownloadUrl('docs/test.pdf');
+        expect(
+            new URL(uploadUrl).searchParams.has('x-amz-checksum-crc32'),
+        ).toBe(false);
+        for (const url of [uploadUrl, downloadUrl]) {
+            expect(url).toMatch(
+                /^http:\/\/localhost:8333\/test-bucket\/docs\/test\.pdf\?/,
+            );
+        }
+
+        await expect(
+            localService.checkObjectExists('docs/test.pdf'),
+        ).resolves.toBe(true);
+        const client = sendSpy.mock.contexts[0] as S3Client;
+        await expect(client.config.endpoint?.()).resolves.toMatchObject({
+            hostname: 's3',
+            port: 8333,
+        });
     });
 
     describe('getUploadUrl', () => {

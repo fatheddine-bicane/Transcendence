@@ -6,6 +6,7 @@
     "exports": {
         "./env": "./src/env.ts",
         "./fetch": "./src/fetch.ts",
+        "./query": "./src/query.ts",
         "./auth/cookies": "./src/auth/cookies.ts",
         "./auth/session": "./src/auth/session.ts"
     },
@@ -15,6 +16,7 @@
     "prettier": "@repo/prettier-config",
     "dependencies": {
         "@repo/constants": "*",
+        "@repo/logger": "*",
         "jose": "^6.2.18",
         "server-only": "^0.0.1",
         "zod": "^4.6.7"

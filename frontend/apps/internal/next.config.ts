@@ -4,8 +4,6 @@ import { env } from '@/lib/env';
 const nextConfig: NextConfig = {
     output: 'standalone',
     serverExternalPackages: ['pino', 'pino-pretty'],
-    cacheComponents: true,
-    partialPrefetching: true,
     reactCompiler: true,
     transpilePackages: ['@repo/api', '@repo/constants', '@repo/logger', '@repo/ui'],
     turbopack: {

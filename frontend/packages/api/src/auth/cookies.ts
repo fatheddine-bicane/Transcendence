@@ -62,6 +62,11 @@ async function getAccessTokenCookie() {
     return jar.get(ACCESS_TOKEN_COOKIE)?.value;
 }
 
+async function getRefreshTokenCookie() {
+    const jar = await cookies();
+    return jar.get(REFRESH_TOKEN_COOKIE)?.value;
+}
+
 function parseCookieFromSetCookie(headers: Headers, name: string) {
     const prefix = `${name}=`;
 
@@ -80,6 +85,7 @@ export {
     setAccessTokenCookie,
     clearAuthCookies,
     getAccessTokenCookie,
+    getRefreshTokenCookie,
     parseCookieFromSetCookie,
 };
 export type { AuthCookies };

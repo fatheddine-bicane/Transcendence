@@ -27,8 +27,10 @@ import {
 import { GlobalExceptionFilterModule } from '../src/global-exception-filter/global-exception-filter.module.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { RedisModule } from '../src/redis/redis.module.js';
 import { S3Service } from '../src/s3/s3.service.js';
 import { UserType } from '../src/users/enums/user-type.enum.js';
+import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
 
 interface CreatedTestUser {
     accessToken: string;
@@ -146,6 +148,7 @@ describe('Documents (e2e)', () => {
             imports: [
                 ConfigModule.forRoot({ isGlobal: true }),
                 PrismaModule,
+                RedisModule,
                 AuthModule,
                 DocuemntsModule,
                 GlobalExceptionFilterModule,
@@ -165,6 +168,7 @@ describe('Documents (e2e)', () => {
             .compile();
 
         prisma = moduleRef.get(PrismaService);
+        await seedSystemRoles(prisma);
         app = moduleRef.createNestApplication();
         await app.init();
     });

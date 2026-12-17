@@ -114,6 +114,127 @@ export const ERROR_MESSAGES = {
         } satisfies LocalizedMessage,
     },
 
+    AUTH: {
+        // Used by AuthenticationGuard / AuthorizationGuard. Still bare Nest /
+        // en-only elsewhere: auth.controller refresh (missing cookie),
+        // AuthService signup (email in use) + signup InternalServerError.
+        UNAUTHORIZED: {
+            ar: 'المصادقة مطلوبة أو غير صالحة.',
+            en: 'Authentication is required or invalid.',
+            es: 'Se requiere autenticación o es inválida.',
+            fr: "L'authentification est requise ou invalide.",
+        } satisfies LocalizedMessage,
+
+        FORBIDDEN: {
+            ar: 'الوصول إلى هذا المورد غير مسموح.',
+            en: 'Access to this resource is forbidden.',
+            es: 'El acceso a este recurso está prohibido.',
+            fr: "L'accès à cette ressource est interdit.",
+        } satisfies LocalizedMessage,
+    },
+
+    ROLE: {
+        NOT_FOUND: {
+            ar: 'الدور المطلوب غير موجود.',
+            en: 'The requested role does not exist.',
+            es: 'El rol solicitado no existe.',
+            fr: "Le rôle demandé n'existe pas.",
+        } satisfies LocalizedMessage,
+
+        SYSTEM_IMMUTABLE: {
+            ar: 'لا يمكن تعديل أدوار النظام أو حذفها عبر واجهة البرمجة.',
+            en: 'System roles cannot be modified or deleted via the API.',
+            es: 'Los roles del sistema no se pueden modificar ni eliminar a través de la API.',
+            fr: "Les rôles système ne peuvent pas être modifiés ou supprimés via l'API.",
+        } satisfies LocalizedMessage,
+
+        IN_USE: {
+            ar: 'لا يمكن حذف الدور لأنه معيّن لمستخدم واحد أو أكثر.',
+            en: 'Cannot delete a role that is assigned to one or more users.',
+            es: 'No se puede eliminar un rol asignado a uno o más usuarios.',
+            fr: 'Impossible de supprimer un rôle assigné à un ou plusieurs utilisateurs.',
+        } satisfies LocalizedMessage,
+
+        NAME_TAKEN: {
+            ar: 'اسم الدور مستخدم بالفعل.',
+            en: 'A role with this name already exists.',
+            es: 'Ya existe un rol con este nombre.',
+            fr: 'Un rôle avec ce nom existe déjà.',
+        } satisfies LocalizedMessage,
+
+        PERMISSIONS_INVALID: {
+            ar: 'واحد أو أكثر من الأذونات غير موجود.',
+            en: 'One or more permissions were not found.',
+            es: 'Uno o más permisos no se encontraron.',
+            fr: 'Une ou plusieurs autorisations sont introuvables.',
+        } satisfies LocalizedMessage,
+
+        PERMISSIONS_ADMIN_ONLY: {
+            ar: 'أذونات إدارة الأدوار (إنشاء/تحديث/حذف) مخصصة لدور المسؤول فقط.',
+            en: 'Role management permissions (create/update/delete) are reserved for the admin role.',
+            es: 'Los permisos de gestión de roles (crear/actualizar/eliminar) están reservados para el rol de administrador.',
+            fr: 'Les autorisations de gestion des rôles (créer/mettre à jour/supprimer) sont réservées au rôle administrateur.',
+        } satisfies LocalizedMessage,
+    },
+
+    USER: {
+        NOT_FOUND: {
+            ar: 'المستخدم المطلوب غير موجود.',
+            en: 'The requested user does not exist.',
+            es: 'El usuario solicitado no existe.',
+            fr: "L'utilisateur demandé n'existe pas.",
+        } satisfies LocalizedMessage,
+
+        EMAIL_TAKEN: {
+            ar: 'عنوان البريد الإلكتروني مستخدم بالفعل.',
+            en: 'A user with this email already exists.',
+            es: 'Ya existe un usuario con este correo electrónico.',
+            fr: 'Un utilisateur avec cet e-mail existe déjà.',
+        } satisfies LocalizedMessage,
+
+        ROLE_NOT_ASSIGNABLE: {
+            ar: 'لا يمكن تعيين هذا الدور لمستخدم داخلي.',
+            en: 'This role cannot be assigned to an internal user.',
+            es: 'Este rol no se puede asignar a un usuario interno.',
+            fr: 'Ce rôle ne peut pas être attribué à un utilisateur interne.',
+        } satisfies LocalizedMessage,
+
+        SELF_DELETE: {
+            ar: 'لا يمكنك حذف حسابك الخاص.',
+            en: 'You cannot delete your own account.',
+            es: 'No puedes eliminar tu propia cuenta.',
+            fr: 'Vous ne pouvez pas supprimer votre propre compte.',
+        } satisfies LocalizedMessage,
+
+        SELF_ROLE_CHANGE: {
+            ar: 'لا يمكنك تغيير دورك الخاص.',
+            en: 'You cannot change your own role.',
+            es: 'No puedes cambiar tu propio rol.',
+            fr: 'Vous ne pouvez pas modifier votre propre rôle.',
+        } satisfies LocalizedMessage,
+
+        LAST_ADMIN: {
+            ar: 'لا يمكن إزالة أو حذف آخر مسؤول.',
+            en: 'Cannot remove or delete the last admin.',
+            es: 'No se puede quitar o eliminar el último administrador.',
+            fr: 'Impossible de retirer ou de supprimer le dernier administrateur.',
+        } satisfies LocalizedMessage,
+
+        INVITE_NOT_PENDING: {
+            ar: 'لا يمكن إعادة إرسال الدعوة إلا للمستخدمين الذين لم يغيروا كلمة المرور بعد.',
+            en: 'Invite can only be resent for users who still must change their password.',
+            es: 'Solo se puede reenviar la invitación a usuarios que aún deben cambiar su contraseña.',
+            fr: "L'invitation ne peut être renvoyée que pour les utilisateurs qui doivent encore changer leur mot de passe.",
+        } satisfies LocalizedMessage,
+
+        NOT_INTERNAL: {
+            ar: 'لا يمكن إعادة إرسال الدعوة إلا للمستخدمين الداخليين.',
+            en: 'Invite can only be resent for internal users.',
+            es: 'Solo se puede reenviar la invitación a usuarios internos.',
+            fr: "L'invitation ne peut être renvoyée que pour les utilisateurs internes.",
+        } satisfies LocalizedMessage,
+    },
+
     DOCUMENT: {
         NOT_FOUND: 'The requested document does not exist.',
 
