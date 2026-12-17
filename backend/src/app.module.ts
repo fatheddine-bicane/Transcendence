@@ -25,6 +25,7 @@ import { S3Module } from './s3/s3.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { HealthController } from './health/health.controller.js';
+import { ChatModule } from './chat/chat.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { RolesModule } from './roles/roles.module.js';
 import { PermissionsModule } from './permissions/permissions.module.js';
@@ -74,6 +75,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         SlotsModule,
         DocuemntsModule,
         S3Module,
+        ChatModule,
         MailModule,
     ],
     controllers: [HealthController],
