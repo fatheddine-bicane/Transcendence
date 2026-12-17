@@ -38,11 +38,9 @@ export class ApprovedController {
 
     @Get('me')
     @RequiredUserTypes(UserType.COUNSELOR)
+    @RequiredPermissions(Permission.COUNSELORS_SUBMIT)
     getMyReview(@Req() req: RequestUserObject) {
-        return this.approvedService.getMyReview(
-            req.user.id,
-            req.user.permissions.includes(Permission.COUNSELORS_SUBMIT),
-        );
+        return this.approvedService.getMyReview(req.user.id);
     }
 
     @Patch('submit')

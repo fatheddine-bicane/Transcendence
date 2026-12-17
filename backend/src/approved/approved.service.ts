@@ -39,7 +39,6 @@ const COUNSELOR_SUMMARY = {
 } as const;
 
 const APPLICATION_DETAILS = {
-    legal_full_name: true,
     professional_title: true,
     license_number: true,
     city: true,
@@ -63,12 +62,10 @@ export class ApprovedService {
         });
     }
 
-    async getMyReview(userId: number, hasSubmitPermission: boolean) {
+    async getMyReview(userId: number) {
         const application = await this.loadApplication(this.prisma, userId);
         const ready =
-            hasSubmitPermission &&
-            application.profileComplete &&
-            application.documentsComplete;
+            application.profileComplete && application.documentsComplete;
         return {
             ...application,
             canSubmit:
@@ -106,7 +103,6 @@ export class ApprovedService {
         if (!counselor) throw new NotFoundException('Counselor not found');
 
         const profile = {
-            legalFullName: changes.legalFullName ?? counselor.legal_full_name,
             professionalTitle:
                 changes.professionalTitle ?? counselor.professional_title,
             licenseNumber: changes.licenseNumber ?? counselor.license_number,
@@ -124,7 +120,6 @@ export class ApprovedService {
             expYears: changes.expYears ?? counselor.exp_years,
         };
         const required = {
-            legalFullName: profile.legalFullName?.trim(),
             professionalTitle: profile.professionalTitle?.trim(),
             licenseNumber: profile.licenseNumber?.trim(),
             city: profile.city?.trim(),
@@ -259,7 +254,6 @@ export class ApprovedService {
         await tx.counselors.update({
             where: { user_id: userId, review_status: expected },
             data: {
-                legal_full_name: changes.legalFullName,
                 professional_title: changes.professionalTitle,
                 license_number: changes.licenseNumber,
                 city: changes.city,

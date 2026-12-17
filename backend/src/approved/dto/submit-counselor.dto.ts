@@ -19,12 +19,6 @@ class ApplicationFieldsDto {
     @Trim()
     @IsString()
     @IsNotEmpty()
-    @MaxLength(300)
-    legalFullName: string;
-
-    @Trim()
-    @IsString()
-    @IsNotEmpty()
     @MaxLength(150)
     professionalTitle: string;
 

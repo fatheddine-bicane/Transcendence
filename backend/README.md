@@ -117,7 +117,7 @@ New counselors start in `DRAFT`. They appear in the review queue only after they
 
 | Method and route | Access | Purpose |
 | --- | --- | --- |
-| `GET /counselors/review/me` | Counselor | Read the saved profile, review status, feedback and missing requirements. |
+| `GET /counselors/review/me` | Counselor with `counselors:submit` | Read the saved profile, review status, feedback and missing requirements. |
 | `PATCH /counselors/review/submit` | Counselor with `counselors:submit` | Save application details and move from `DRAFT` to `PENDING`. |
 | `GET /counselors/review/pending` | Internal | List pending applications in signup order, oldest first. |
 | `GET /counselors/review/:id` | Internal | Read the account and review summary. Users with `counselors:review` also see application details. |
@@ -154,7 +154,7 @@ The response includes the saved `profile` and a checklist. This example shows pa
 }
 ```
 
-The `canSubmit` and `canResubmit` flags account for the counselor’s `counselors:submit` permission, saved profile, confirmed uploads and current review status. A counselor can supply missing profile fields in the submission itself, so `canSubmit` may still be `false` while the form is complete on screen. Check the permission, current form, confirmations, review status and `documentsComplete` before enabling submission. Refresh `GET /counselors/review/me` after confirming uploads.
+`GET /counselors/review/me` returns `403 Forbidden` when the counselor lacks `counselors:submit`. The `canSubmit` and `canResubmit` flags reflect the saved profile, confirmed uploads and current review status. A counselor can supply missing profile fields in the submission itself, so `canSubmit` may still be `false` while the form is complete on screen. Check the current form, confirmations, review status and `documentsComplete` before enabling submission. Refresh `GET /counselors/review/me` after confirming uploads.
 
 ### 2. Upload and confirm all three documents
 
@@ -185,9 +185,10 @@ A pending upload or a second copy of another document type cannot satisfy a miss
 
 Send **`PATCH http://localhost:3000/counselors/review/submit`** with the counselor token and **Body → raw → JSON**. The backend identifies the counselor from the token and checks their uploads directly. Leave user IDs, document IDs and file contents out of this request.
 
+Signup saves the counselor’s first and last name on their account. Leave name fields out of both the submit and resubmit request bodies.
+
 ```json
 {
-  "legalFullName": "Sara Amrani",
   "professionalTitle": "Clinical Psychologist",
   "licenseNumber": "TEST-123",
   "city": "Casablanca",
@@ -207,7 +208,6 @@ The backend combines submitted fields with the saved profile. Omitted profile fi
 
 | Field | Requirement |
 | --- | --- |
-| `legalFullName` | Required, up to 300 characters. |
 | `professionalTitle` | Required, up to 150 characters. |
 | `licenseNumber` | Required, up to 100 characters. |
 | `city` | Required primary practice city, up to 150 characters. |
@@ -233,7 +233,7 @@ The backend saves the profile changes and status in one transaction. A failed su
 Sign in as the seeded reviewer `internal1@example.com` using the same development password. Use the reviewer’s token for these requests.
 
 1. Send `GET /counselors/review/pending`. Find the counselor by `users.email` and copy the top-level `id` for the `:id` routes. The nested `users.id` identifies the user account.
-2. Send `GET /counselors/review/:id` to inspect the application details.
+2. Send `GET /counselors/review/:id` to inspect the application details. The account name is available in `users.first_name` and `users.last_name`.
 3. Send `PATCH /counselors/review/:id/review` with **Body → raw → JSON**. Choose `APPROVED`, `REJECTED` or `RESUBMIT` and include nonblank feedback. To test corrections, send this example.
 
 ```json
