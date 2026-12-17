@@ -9,6 +9,7 @@ export const Permission = {
     ROLES_CREATE: 'roles:create',
     ROLES_UPDATE: 'roles:update',
     ROLES_DELETE: 'roles:delete',
+    COUNSELORS_SUBMIT: 'counselors:submit',
     COUNSELORS_REVIEW: 'counselors:review',
     SLOTS_MANAGE: 'slots:manage',
     SLOTS_READ: 'slots:read',
@@ -68,6 +69,7 @@ export const SYSTEM_ROLE_PERMISSIONS: Record<SystemRoleName, PermissionKey[]> =
             Permission.DOCUMENTS_READ,
         ],
         [SystemRole.COUNSELOR]: [
+            Permission.COUNSELORS_SUBMIT,
             Permission.SLOTS_MANAGE,
             Permission.SLOTS_READ,
             Permission.APPOINTMENTS_CANCEL,
@@ -108,6 +110,8 @@ export const PERMISSION_DESCRIPTIONS: Record<PermissionKey, string> = {
     [Permission.ROLES_CREATE]: 'Create custom roles',
     [Permission.ROLES_UPDATE]: 'Update custom roles',
     [Permission.ROLES_DELETE]: 'Delete custom roles',
+    [Permission.COUNSELORS_SUBMIT]:
+        'Submit or resubmit your own counselor application',
     [Permission.COUNSELORS_REVIEW]:
         'Review counselor signup requests (approve or reject)',
     [Permission.SLOTS_MANAGE]: 'Create, update, and delete slots',

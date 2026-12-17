@@ -23,7 +23,7 @@ async function bootstrap() {
             .split(',')
             .map((o) => o.trim())
             .filter(Boolean),
-        methods: ['GET', 'POST', 'UPDATE', 'DELETE'],
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
         credentials: true,
     });
 
