@@ -1,8 +1,9 @@
-import { CalendarDays, Users } from 'lucide-react';
+import { CalendarDays, SlidersHorizontal, Users } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { SidebarSignOut } from '@/components/Dashboard/SidebarSignOut';
 import { getValidAccessToken, isPatientAccessToken } from '@/lib/api/auth';
+import { routes } from '@/lib/routes';
 import {
     Sidebar,
     SidebarContent,
@@ -55,15 +56,26 @@ async function DashboardSidebar() {
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                             {isPatient && (
-                                <SidebarMenuItem>
-                                    <SidebarMenuButton
-                                        render={<Link href="/dashboard/counselors" />}
-                                        tooltip={t('counselors')}
-                                    >
-                                        <Users />
-                                        <span>{t('counselors')}</span>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
+                                <>
+                                    <SidebarMenuItem>
+                                        <SidebarMenuButton
+                                            render={<Link href={routes.preferences} />}
+                                            tooltip={t('preferences')}
+                                        >
+                                            <SlidersHorizontal />
+                                            <span>{t('preferences')}</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                    <SidebarMenuItem>
+                                        <SidebarMenuButton
+                                            render={<Link href={routes.counselors} />}
+                                            tooltip={t('counselors')}
+                                        >
+                                            <Users />
+                                            <span>{t('counselors')}</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                </>
                             )}
                         </SidebarMenu>
                     </SidebarGroupContent>

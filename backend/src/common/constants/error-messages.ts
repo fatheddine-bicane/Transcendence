@@ -261,6 +261,36 @@ export const ERROR_MESSAGES = {
     S3: {
         UNEXPECTED: 'An unexpected storage error occurred.',
     },
+    PATIENT: {
+        NOT_FOUND: {
+            ar: 'المريض المطلوب غير موجود.',
+            en: 'The requested patient does not exist.',
+            es: 'El paciente solicitado no existe.',
+            fr: "Le patient demandé n'existe pas.",
+        } satisfies LocalizedMessage,
+
+        UNKNOWN_SPECIALTY: {
+            ar: 'معرّف التخصص غير معروف.',
+            en: 'Unknown specialty ID.',
+            es: 'ID de especialidad desconocido.',
+            fr: 'Identifiant de spécialité inconnu.',
+        } satisfies LocalizedMessage,
+
+        UNKNOWN_LANGUAGE: {
+            ar: 'معرّف اللغة غير معروف.',
+            en: 'Unknown language ID.',
+            es: 'ID de idioma desconocido.',
+            fr: 'Identifiant de langue inconnu.',
+        } satisfies LocalizedMessage,
+
+        UNKNOWN_SPECIALTY_OR_LANGUAGE: {
+            ar: 'معرّف التخصص أو اللغة غير معروف.',
+            en: 'Unknown specialty or language ID.',
+            es: 'ID de especialidad o idioma desconocido.',
+            fr: 'Identifiant de spécialité ou de langue inconnu.',
+        } satisfies LocalizedMessage,
+    },
+
     CHAT: {
         NOT_PARTICIPANT: {
             ar: 'أنت لست طرفاً في جلسة الموعد هذه.',
