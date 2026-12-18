@@ -11,3 +11,13 @@ data:
   MAX_POOL_CONNECTIONS: "10"
   MIN_POOL_CONNECTIONS: "2"
   POSTGRES_PORT: "5432"
+  # S3 (local Compose/SeaweedFS defaults; staging/prod overlays override for Spaces)
+  AWS_BUCKET_NAME: "transcendence-documents"
+  AWS_S3_REGION: "us-east-1"
+  AWS_S3_ENDPOINT: "http://s3:8333"
+  AWS_S3_PUBLIC_ENDPOINT: "http://localhost:8333"
+  # Mail
+  SMTP_HOST: "mailpit"
+  SMTP_PORT: "1025"
+  MAIL_FROM: "noreply@nafscare.casa"
+  INTERNAL_APP_URL: "https://internal.localhost:8443"

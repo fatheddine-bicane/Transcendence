@@ -13,20 +13,30 @@ import (
 
 // Sensitive credentials live in Secret/nafs-apps-db.
 type appSecrets struct {
-	PostgresHost     string
-	PostgresUser     string
-	PostgresPassword string
-	PostgresDB       string
-	DatabaseURL      string
-	JWTSecretKey     string
+	PostgresHost       string
+	PostgresUser       string
+	PostgresPassword   string
+	PostgresDB         string
+	DatabaseURL        string
+	JWTSecretKey       string
+	AWSAccessKeyID     string
+	AWSSecretAccessKey string
 }
 
 // Non-secret runtime settings live in ConfigMap/nafs-apps-config.
 type appConfig struct {
-	CORSOrigins        string
-	MaxPoolConnections string
-	MinPoolConnections string
-	PostgresPort       string
+	CORSOrigins         string
+	MaxPoolConnections  string
+	MinPoolConnections  string
+	PostgresPort        string
+	AWSBucketName       string
+	AWSS3Region         string
+	AWSS3Endpoint       string
+	AWSS3PublicEndpoint string
+	SMTPHost            string
+	SMTPPort            string
+	MailFrom            string
+	InternalAppURL      string
 }
 
 func resolveSecrets(cfg config.Config) (appSecrets, error) {
@@ -39,11 +49,13 @@ func resolveSecrets(cfg config.Config) (appSecrets, error) {
 	}
 
 	s := appSecrets{
-		PostgresHost:     "postgres", // in-cluster Service (local overlay only)
-		PostgresUser:     pick(env["POSTGRES_USER"], "user_name", "nafs"),
-		PostgresPassword: pick(env["POSTGRES_PASSWORD"], "user_password", "nafs"),
-		PostgresDB:       pick(env["POSTGRES_DB"], "database_name", "nafs"),
-		JWTSecretKey:     pick(env["JWT_SECRET_KEY"], "JWT secret key", "dev-only-change-me"),
+		PostgresHost:       "postgres", // in-cluster Service (local overlay only)
+		PostgresUser:       pick(env["POSTGRES_USER"], "user_name", "nafs"),
+		PostgresPassword:   pick(env["POSTGRES_PASSWORD"], "user_password", "nafs"),
+		PostgresDB:         pick(env["POSTGRES_DB"], "database_name", "nafs"),
+		JWTSecretKey:       pick(env["JWT_SECRET_KEY"], "JWT secret key", "dev-only-change-me"),
+		AWSAccessKeyID:     pick(env["AWS_ACCESS_KEY_ID"], "", "transcendence-local"),
+		AWSSecretAccessKey: pick(env["AWS_SECRET_ACCESS_KEY"], "", "transcendence-local-secret"),
 	}
 	s.DatabaseURL = fmt.Sprintf(
 		"postgresql://%s:%s@%s.%s.svc.cluster.local:5432/%s",
@@ -62,14 +74,28 @@ func resolveAppConfig(cfg config.Config) (appConfig, error) {
 	}
 
 	c := appConfig{
-		MaxPoolConnections: pick(env["MAX_POOL_CONNECTIONS"], "number of concurrent connections", "10"),
-		MinPoolConnections: pick(env["MIN_POOL_CONNECTIONS"], "number of idle connections", "2"),
-		PostgresPort:       pick(env["POSTGRES_PORT"], "", "5432"),
-		CORSOrigins:        env["CORS_ORIGINS"],
+		MaxPoolConnections:  pick(env["MAX_POOL_CONNECTIONS"], "number of concurrent connections", "10"),
+		MinPoolConnections:  pick(env["MIN_POOL_CONNECTIONS"], "number of idle connections", "2"),
+		PostgresPort:        pick(env["POSTGRES_PORT"], "", "5432"),
+		CORSOrigins:         env["CORS_ORIGINS"],
+		AWSBucketName:       pick(env["AWS_BUCKET_NAME"], "", "transcendence-documents"),
+		AWSS3Region:         pick(env["AWS_S3_REGION"], "", "us-east-1"),
+		AWSS3Endpoint:       env["AWS_S3_ENDPOINT"],
+		AWSS3PublicEndpoint: env["AWS_S3_PUBLIC_ENDPOINT"],
+		SMTPHost:            pick(env["SMTP_HOST"], "", "mailpit"),
+		SMTPPort:            pick(env["SMTP_PORT"], "", "1025"),
+		MailFrom:            pick(env["MAIL_FROM"], "", "noreply@nafscare.casa"),
+		InternalAppURL:      pick(env["INTERNAL_APP_URL"], "", "https://internal.localhost:8443"),
 	}
 	if cfg.IsLocal() {
 		c.CORSOrigins = pick(c.CORSOrigins, "http://localhost:3001,http://localhost:3002",
 			"https://app.localhost:8443,https://internal.localhost:8443")
+		if c.AWSS3Endpoint == "" {
+			c.AWSS3Endpoint = "http://s3:8333"
+		}
+		if c.AWSS3PublicEndpoint == "" {
+			c.AWSS3PublicEndpoint = "http://localhost:8333"
+		}
 	}
 	if c.CORSOrigins == "" {
 		c.CORSOrigins = "https://app.localhost:8443,https://internal.localhost:8443"
@@ -96,6 +122,8 @@ func applyDBSecret(sh shell.Runner, cfg config.Config, s appSecrets) error {
 		"--from-literal=POSTGRES_DB="+s.PostgresDB,
 		"--from-literal=DATABASE_URL="+s.DatabaseURL,
 		"--from-literal=JWT_SECRET_KEY="+s.JWTSecretKey,
+		"--from-literal=AWS_ACCESS_KEY_ID="+s.AWSAccessKeyID,
+		"--from-literal=AWS_SECRET_ACCESS_KEY="+s.AWSSecretAccessKey,
 		"--dry-run=client", "-o", "yaml",
 	)
 	if err != nil {
@@ -113,6 +141,14 @@ func applyAppConfig(sh shell.Runner, cfg config.Config, c appConfig) error {
 		"--from-literal=MAX_POOL_CONNECTIONS="+c.MaxPoolConnections,
 		"--from-literal=MIN_POOL_CONNECTIONS="+c.MinPoolConnections,
 		"--from-literal=POSTGRES_PORT="+c.PostgresPort,
+		"--from-literal=AWS_BUCKET_NAME="+c.AWSBucketName,
+		"--from-literal=AWS_S3_REGION="+c.AWSS3Region,
+		"--from-literal=AWS_S3_ENDPOINT="+c.AWSS3Endpoint,
+		"--from-literal=AWS_S3_PUBLIC_ENDPOINT="+c.AWSS3PublicEndpoint,
+		"--from-literal=SMTP_HOST="+c.SMTPHost,
+		"--from-literal=SMTP_PORT="+c.SMTPPort,
+		"--from-literal=MAIL_FROM="+c.MailFrom,
+		"--from-literal=INTERNAL_APP_URL="+c.InternalAppURL,
 		"--dry-run=client", "-o", "yaml",
 	)
 	if err != nil {

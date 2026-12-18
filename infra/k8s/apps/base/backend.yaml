@@ -120,6 +120,58 @@ spec:
                 configMapKeyRef:
                   name: nafs-apps-config
                   key: MIN_POOL_CONNECTIONS
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: nafs-apps-db
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: nafs-apps-db
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: AWS_BUCKET_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: nafs-apps-config
+                  key: AWS_BUCKET_NAME
+            - name: AWS_S3_REGION
+              valueFrom:
+                configMapKeyRef:
+                  name: nafs-apps-config
+                  key: AWS_S3_REGION
+            - name: AWS_S3_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: nafs-apps-config
+                  key: AWS_S3_ENDPOINT
+                  optional: true
+            - name: AWS_S3_PUBLIC_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: nafs-apps-config
+                  key: AWS_S3_PUBLIC_ENDPOINT
+                  optional: true
+            - name: SMTP_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: nafs-apps-config
+                  key: SMTP_HOST
+            - name: SMTP_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: nafs-apps-config
+                  key: SMTP_PORT
+            - name: MAIL_FROM
+              valueFrom:
+                configMapKeyRef:
+                  name: nafs-apps-config
+                  key: MAIL_FROM
+            - name: INTERNAL_APP_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: nafs-apps-config
+                  key: INTERNAL_APP_URL
           readinessProbe:
             httpGet:
               path: /health

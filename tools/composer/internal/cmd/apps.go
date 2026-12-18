@@ -52,8 +52,8 @@ func (AppsUp) Run(cfg config.Config) error {
 		}
 	} else {
 		sh.Step(fmt.Sprintf("OVERLAY=%s: skipping local secret/TLS/image bootstrap", cfg.Overlay))
-		fmt.Println("    Ensure Secret/nafs-apps-db and registry pull access exist for this env.")
-		fmt.Println("    ConfigMap/nafs-apps-config comes from the overlay (CORS/pool/port).")
+		fmt.Println("    Ensure Secret/nafs-apps-db (incl. AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY) and registry pull access exist for this env.")
+		fmt.Println("    ConfigMap/nafs-apps-config comes from the overlay (CORS/pool/port/S3/SMTP).")
 	}
 
 	sh.Step("Deleting previous migrate Job (if any) so it can re-run...")
