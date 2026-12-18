@@ -13,14 +13,18 @@ export const REFERENCE_SPECIALTIES = [
 	'Self-Esteem & Identity',
 ] as const;
 
-/** Languages used by preferences UI and matching fixtures. */
+/**
+ * Preference chips (sync with frontend PATIENT_LANGUAGE_NAMES) plus
+ * Arabic/Japanese for matching fixtures.
+ */
 export const REFERENCE_LANGUAGES = [
-	'English',
-	'Arabic',
-	'Japanese',
 	'Moroccan Darija',
 	'French',
 	'Standard Arabic',
+	'English',
+	'Spanish',
+	'Arabic',
+	'Japanese',
 ] as const;
 
 type CatalogPrisma = Pick<PrismaClient, 'specialties' | 'languages'>;
