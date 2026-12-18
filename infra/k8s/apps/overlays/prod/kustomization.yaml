@@ -19,3 +19,4 @@ images:
 patches:
   - path: patches/ingress-hosts.yaml
   - path: patches/migrate-pull-policy.yaml
+  - path: patches/app-config.yaml

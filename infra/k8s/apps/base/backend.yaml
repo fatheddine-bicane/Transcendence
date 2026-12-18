@@ -90,18 +90,18 @@ spec:
                   key: JWT_SECRET_KEY
             - name: CORS_ORIGINS
               valueFrom:
-                secretKeyRef:
-                  name: nafs-apps-db
+                configMapKeyRef:
+                  name: nafs-apps-config
                   key: CORS_ORIGINS
             - name: MAX_POOL_CONNECTIONS
               valueFrom:
-                secretKeyRef:
-                  name: nafs-apps-db
+                configMapKeyRef:
+                  name: nafs-apps-config
                   key: MAX_POOL_CONNECTIONS
             - name: MIN_POOL_CONNECTIONS
               valueFrom:
-                secretKeyRef:
-                  name: nafs-apps-db
+                configMapKeyRef:
+                  name: nafs-apps-config
                   key: MIN_POOL_CONNECTIONS
           readinessProbe:
             httpGet:

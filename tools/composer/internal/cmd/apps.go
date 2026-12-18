@@ -27,6 +27,10 @@ func (AppsUp) Run(cfg config.Config) error {
 	if err != nil {
 		return err
 	}
+	appCfg, err := resolveAppConfig(cfg)
+	if err != nil {
+		return err
+	}
 
 	sh.Step(fmt.Sprintf("Ensuring k3d cluster %q...", cfg.Cluster))
 	if err := ensureCluster(sh, cfg); err != nil {
@@ -48,7 +52,8 @@ func (AppsUp) Run(cfg config.Config) error {
 		}
 	} else {
 		sh.Step(fmt.Sprintf("OVERLAY=%s: skipping local secret/TLS/image bootstrap", cfg.Overlay))
-		fmt.Println("    Ensure Secrets, TLS issuer, and registry pull access exist for this env.")
+		fmt.Println("    Ensure Secret/nafs-apps-db and registry pull access exist for this env.")
+		fmt.Println("    ConfigMap/nafs-apps-config comes from the overlay (CORS/pool).")
 	}
 
 	sh.Step("Deleting previous migrate Job (if any) so it can re-run...")
@@ -57,6 +62,13 @@ func (AppsUp) Run(cfg config.Config) error {
 	sh.Step("Applying apps overlay: " + overlay)
 	if err := sh.Kubectl("apply", "-k", overlay); err != nil {
 		return err
+	}
+
+	// After overlay so .env-driven values win over base ConfigMap defaults (local).
+	if cfg.IsLocal() {
+		if err := applyAppConfig(sh, cfg, appCfg); err != nil {
+			return err
+		}
 	}
 
 	sh.Step("Waiting for workloads...")
