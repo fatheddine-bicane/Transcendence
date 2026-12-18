@@ -4,7 +4,7 @@ function ConcernCardSkeleton() {
     return (
         <div className="border-sidebar-border flex gap-3 rounded-xl border bg-white p-5 shadow-[0px_2px_8px_-2px_#1f29370a]">
             <Skeleton className="size-10 shrink-0 rounded-lg" />
-            <div className="min-w-0 flex-1 space-y-2 pr-6">
+            <div className="min-w-0 flex-1 space-y-2 pe-6">
                 <Skeleton className="h-5 w-40" />
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-3/4" />

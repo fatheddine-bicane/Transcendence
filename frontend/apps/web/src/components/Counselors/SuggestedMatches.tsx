@@ -26,7 +26,8 @@ function SuggestedMatches() {
         if (!scroller) return;
         const card = scroller.querySelector('li');
         const delta = (card?.clientWidth ?? 320) + 24;
-        scroller.scrollBy({ left: direction * delta, behavior: 'smooth' });
+        const rtl = getComputedStyle(scroller).direction === 'rtl';
+        scroller.scrollBy({ left: (rtl ? -direction : direction) * delta, behavior: 'smooth' });
     }
 
     const matchedFor = formatMatchedFor(data.matchedFor);
@@ -34,7 +35,7 @@ function SuggestedMatches() {
     return (
         <section className="space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2.5">
                         <h2 className="font-jakarta text-neutral-light text-2xl font-semibold">
                             {t('title')}
@@ -60,7 +61,7 @@ function SuggestedMatches() {
                         onClick={() => scrollByCard(-1)}
                         aria-label={t('previous')}
                     >
-                        <ChevronLeft className="size-5" />
+                        <ChevronLeft className="size-5 rtl:rotate-180" />
                     </Button>
                     <Button
                         type="button"
@@ -70,7 +71,7 @@ function SuggestedMatches() {
                         onClick={() => scrollByCard(1)}
                         aria-label={t('next')}
                     >
-                        <ChevronRight className="size-5" />
+                        <ChevronRight className="size-5 rtl:rotate-180" />
                     </Button>
                 </div>
             </div>

@@ -24,7 +24,7 @@ function PatientDashboardContent() {
     const hasPreferences = preferences.primaryConcernId != null;
 
     return (
-        <main className="flex flex-col gap-6 pb-8">
+        <main className="flex min-w-0 flex-col gap-6 overflow-x-clip pb-8">
             <div className="bg-primary-lighter/70 flex flex-wrap items-center justify-between gap-3 rounded-xl px-5 py-3">
                 <div className="text-foreground flex flex-wrap items-center gap-2 text-sm">
                     <CheckCircle2 className="text-primary size-5 shrink-0" aria-hidden />
@@ -40,7 +40,7 @@ function PatientDashboardContent() {
 
             <section className="border-sidebar-border relative overflow-hidden rounded-2xl border bg-white p-6 shadow-[0px_4px_6px_-1px_#0000001a,0px_2px_4px_-2px_#0000001a] sm:p-10">
                 <div
-                    className="bg-primary-lighter/80 pointer-events-none absolute -top-24 -right-24 size-72 rounded-full blur-3xl"
+                    className="bg-primary-lighter/80 pointer-events-none absolute -inset-e-24 -top-24 size-72 rounded-full blur-3xl"
                     aria-hidden
                 />
                 <div className="relative flex flex-col gap-4">
@@ -84,8 +84,8 @@ function PatientDashboardContent() {
                 </div>
             </section>
 
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-                <div className="flex min-w-0 flex-col gap-6">
+            <div className="flex min-w-0 flex-col gap-6 xl:flex-row">
+                <div className="flex min-w-0 flex-1 flex-col gap-6">
                     <div className="flex flex-wrap items-end justify-between gap-2">
                         <h2 className="font-jakarta text-neutral-light text-2xl font-semibold">
                             {t('nextStepsTitle')}
@@ -117,13 +117,13 @@ function PatientDashboardContent() {
                                 render={<Link href={routes.preferences} />}
                             >
                                 {t('prefsCta')}
-                                <ArrowRight className="size-4" aria-hidden />
+                                <ArrowRight className="icon-forward size-4" aria-hidden />
                             </Button>
                         </section>
                     ) : (
                         <>
                             <section className="border-sidebar-border flex flex-col gap-3 rounded-2xl border bg-white p-5 shadow-[0px_2px_8px_-2px_#1f29370a] sm:flex-row sm:items-center sm:justify-between">
-                                <div className="space-y-1">
+                                <div className="min-w-0 space-y-1">
                                     <p className="bg-primary-lighter text-primary inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.06em] uppercase">
                                         {t('careBadge')}
                                     </p>
@@ -142,7 +142,7 @@ function PatientDashboardContent() {
                                     render={<Link href={routes.counselors} />}
                                 >
                                     {t('careCta')}
-                                    <ArrowRight className="size-4" aria-hidden />
+                                    <ArrowRight className="icon-forward size-4" aria-hidden />
                                 </Button>
                             </section>
 
@@ -158,11 +158,11 @@ function PatientDashboardContent() {
                         render={<Link href={routes.counselors} />}
                     >
                         {t('browseAll')}
-                        <ArrowRight className="size-4" aria-hidden />
+                        <ArrowRight className="icon-forward size-4" aria-hidden />
                     </Button>
                 </div>
 
-                <aside className="flex flex-col gap-5">
+                <aside className="flex w-full shrink-0 flex-col gap-5 xl:w-80">
                     <section className="border-sidebar-border rounded-2xl border bg-white p-5 shadow-[0px_2px_8px_-2px_#1f29370a]">
                         <h3 className="font-jakarta text-neutral-light text-lg font-semibold">
                             {t('pledgeTitle')}
@@ -197,7 +197,7 @@ function PatientDashboardContent() {
                             render={<Link href={routes.preferences} />}
                         >
                             {t('prefsCta')}
-                            <ArrowRight className="size-4" aria-hidden />
+                            <ArrowRight className="icon-forward size-4" aria-hidden />
                         </Button>
                     ) : (
                         <Button
@@ -207,7 +207,7 @@ function PatientDashboardContent() {
                             render={<Link href={routes.counselors} />}
                         >
                             {t('footerExplore')}
-                            <ArrowRight className="size-4" aria-hidden />
+                            <ArrowRight className="icon-forward size-4" aria-hidden />
                         </Button>
                     )}
                 </div>

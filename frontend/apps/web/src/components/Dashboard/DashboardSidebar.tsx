@@ -1,6 +1,7 @@
 import { CalendarDays, SlidersHorizontal, Users } from 'lucide-react';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
+import { getLocaleTxtDir } from '@/i18n/routing';
 import { SidebarSignOut } from '@/components/Dashboard/SidebarSignOut';
 import { getValidAccessToken, isPatientAccessToken } from '@/lib/api/auth';
 import { routes } from '@/lib/routes';
@@ -20,11 +21,13 @@ import {
 
 async function DashboardSidebar() {
     const t = await getTranslations('sidenav');
+    const locale = await getLocale();
+    const side = getLocaleTxtDir(locale) === 'rtl' ? 'right' : 'left';
     const accessToken = await getValidAccessToken();
     const isPatient = accessToken != null && isPatientAccessToken(accessToken);
 
     return (
-        <Sidebar collapsible="icon">
+        <Sidebar collapsible="icon" side={side} dir={side === 'right' ? 'rtl' : 'ltr'}>
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>

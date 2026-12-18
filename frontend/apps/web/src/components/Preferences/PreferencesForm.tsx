@@ -196,7 +196,7 @@ function PreferencesForm() {
                                 <span className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
                                     <Icon className="text-primary size-5" aria-hidden />
                                 </span>
-                                <span className="min-w-0 flex-1 pr-6">
+                                <span className="min-w-0 flex-1 pe-6">
                                     <span className="text-neutral-light block text-lg font-semibold">
                                         {concern.name}
                                     </span>
@@ -316,9 +316,9 @@ function PreferencesForm() {
                         onChange={(event) => setMaxBudget(event.target.value)}
                         placeholder={t('budgetPlaceholder')}
                         aria-label={t('budgetTitle')}
-                        className="h-12 pr-16"
+                        className="h-12 pe-16"
                     />
-                    <span className="text-muted-foreground pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm font-medium">
+                    <span className="text-muted-foreground pointer-events-none absolute inset-e-4 top-1/2 -translate-y-1/2 text-sm font-medium">
                         {t('budgetCurrency')}
                     </span>
                 </div>
