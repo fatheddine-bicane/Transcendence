@@ -74,6 +74,9 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+      securityContext:
+        # redis group in the official image — so the PVC is writable for AOF
+        fsGroup: 999
   volumeClaimTemplates:
     - metadata:
         name: data
