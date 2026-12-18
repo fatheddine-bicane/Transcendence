@@ -9,8 +9,18 @@ import { Reflector } from '@nestjs/core';
 import { PUBLIC_ROUTE_KEY } from '../decorators/auth.decorator.js';
 import type { Request } from 'express';
 import { JwtService } from '@nestjs/jwt';
-import { RequestUserObject } from '../dto/auth.dto.js';
-import { markLogged } from '../../logging/logger.config.js';
+import {
+    SUPPORTED_LANGUAGES,
+    type AccessTokenPayload,
+    type RequestUserObject,
+    type SupportedLanguage,
+} from '../dto/auth.dto.js';
+import { ERROR_MESSAGES } from '../../common/constants/error-messages.js';
+import { markLogged } from '../../common/logger/logger.config.js';
+import { RolesService } from '../../roles/roles.service.js';
+import { extractBearerToken, parseUserIdFromSub } from '../utils/jwt.js';
+
+const DEFAULT_LANGUAGE: SupportedLanguage = 'en';
 
 @Injectable()
 export class AuthenticationGuard implements CanActivate {
@@ -19,9 +29,10 @@ export class AuthenticationGuard implements CanActivate {
     constructor(
         private readonly reflector: Reflector,
         private readonly jwtService: JwtService,
+        private readonly roles: RolesService,
     ) {}
 
-    canActivate(context: ExecutionContext): boolean {
+    async canActivate(context: ExecutionContext): Promise<boolean> {
         const isPublicRoute = this.reflector.getAllAndOverride(
             PUBLIC_ROUTE_KEY,
             [context.getHandler(), context.getClass()],
@@ -32,34 +43,58 @@ export class AuthenticationGuard implements CanActivate {
             .switchToHttp()
             .getRequest<Request & RequestUserObject>();
 
-        const authHeader = request.headers.authorization;
-        if (!authHeader) {
-            throw new UnauthorizedException();
+        const accessToken = extractBearerToken(request.headers.authorization);
+        if (!accessToken) {
+            throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
         }
 
-        const [type, accessToken] = authHeader.split(' ');
-        if (type !== 'Bearer' || !accessToken) {
-            throw new UnauthorizedException();
-        }
+        let userId: number;
+        let userType: RequestUserObject['user']['userType'];
 
         try {
-            const token = this.jwtService.verify(accessToken);
-            const userId = Number(token.sub);
-            if (!Number.isInteger(userId)) {
-                throw new UnauthorizedException();
+            const token =
+                this.jwtService.verify<AccessTokenPayload>(accessToken);
+            const parsedUserId = parseUserIdFromSub(token.sub);
+            if (parsedUserId === undefined) {
+                throw new UnauthorizedException(
+                    ERROR_MESSAGES.AUTH.UNAUTHORIZED,
+                );
             }
-            //insert minimal user object into the request
-            request['user'] = {
-                id: userId,
-                userType: token.user_type,
-            };
-            return true;
+            userId = parsedUserId;
+            userType = token.user_type;
         } catch (error) {
+            if (error instanceof UnauthorizedException) {
+                throw error;
+            }
             // Expected client error (expired/invalid token) — warn, not
             // error, so it doesn't read as an incident in ELK.
             this.logger.warn({ err: error }, 'Authentication failed');
-
-            throw markLogged(new UnauthorizedException());
+            throw markLogged(
+                new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED),
+            );
         }
+
+        const userRole = await this.roles.getUserRole(userId);
+        request['user'] = {
+            id: userId,
+            userType,
+            lang: this.resolveLanguage(request),
+            role: userRole.role,
+            roleId: userRole.roleId,
+            permissions: userRole.permissions,
+        };
+        return true;
+    }
+
+    private resolveLanguage(request: Request): SupportedLanguage {
+        const rawLang: unknown = request.cookies?.lang;
+        return this.isSupportedLanguage(rawLang) ? rawLang : DEFAULT_LANGUAGE;
+    }
+
+    private isSupportedLanguage(value: unknown): value is SupportedLanguage {
+        return (
+            typeof value === 'string' &&
+            (SUPPORTED_LANGUAGES as readonly string[]).includes(value)
+        );
     }
 }

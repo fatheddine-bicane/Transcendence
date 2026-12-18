@@ -2,7 +2,9 @@
 
 For a full walkthrough with a concrete Docker Compose example, see [docs/backend/local-docker-compose.md](../docs/backend/local-docker-compose.md).
 
-### Quick start (Docker Compose Postgres)
+### Quick start (Docker Compose Postgres and S3)
+
+Run these commands from `backend/`.
 
 ```bash
 cp .env.example .env
@@ -10,9 +12,9 @@ cp .env.example .env
 
 docker compose up -d
 npm install
-npx prisma migrate dev
-npx prisma generate
-npm run db:seed          # optional
+npx prisma migrate dev --config prisma7.config.ts
+npx prisma generate --config prisma7.config.ts
+npm run db:seed -- --config prisma7.config.ts  # optional
 npm run start:dev        # http://localhost:3000
 ```
 
@@ -30,9 +32,15 @@ MIN_POOL_CONNECTIONS=2
 
 JWT_SECRET_KEY=dev-only-change-me
 NODE_ENV=development
+
+AWS_BUCKET_NAME=transcendence-documents
+AWS_S3_REGION=us-east-1
+AWS_ACCESS_KEY_ID=transcendence-local
+AWS_SECRET_ACCESS_KEY=transcendence-local-secret
+AWS_S3_ENDPOINT=http://localhost:8333
 ```
 
-Compose starts Postgres on `localhost:5432` and Adminer on http://localhost:8081.
+Compose starts Postgres on `localhost:5432`, Adminer on `localhost:8081`, and SeaweedFS on `localhost:8333`. SeaweedFS creates the S3 bucket named in `AWS_BUCKET_NAME` on startup and stores objects in the `s3_volume` named volume.
 
 ## Environment Configuration
 
@@ -82,15 +90,15 @@ Once your environment variables are configured and your PostgreSQL container is 
 Run the following command to execute the existing migration files against your database. This will create the necessary tables and relationships defined in your `prisma/schema.prisma` file.
 
 ```bash
-npx prisma migrate dev
+npx prisma migrate dev --config prisma7.config.ts
 ```
 
 ### 2. Generate Prisma Client
 
-After the database schema is updated, generate the Prisma Client. This reads your Prisma schema and generates a tailored query builder inside node_modules/@prisma/client for your backend code to use.
+After the database schema is updated, generate the Prisma Client in `src/generated/prisma`.
 
 ```bash
-npx prisma generate
+npx prisma generate --config prisma7.config.ts
 ```
 
 ### 3. Seed Development Users
@@ -98,5 +106,170 @@ npx prisma generate
 Populate the database with 3 internals, 3 counselors, and 3 patients (password: `Password123!`):
 
 ```bash
-npm run db:seed
+npm run db:seed -- --config prisma7.config.ts
 ```
+
+## Counselor Approval API
+
+New counselors start in `DRAFT`. They appear in the review queue only after they submit a complete application. A reviewer can approve it, reject it, or request corrections. Each decision adds a new entry to the counselor’s feedback history.
+
+### Endpoints
+
+| Method and route | Access | Purpose |
+| --- | --- | --- |
+| `GET /counselors/review/me` | Counselor with `counselors:submit` | Read the saved profile, review status, feedback and missing requirements. |
+| `PATCH /counselors/review/submit` | Counselor with `counselors:submit` | Save application details and move from `DRAFT` to `PENDING`. |
+| `GET /counselors/review/pending` | Internal | List pending applications in signup order, oldest first. |
+| `GET /counselors/review/:id` | Internal | Read the account and review summary. Users with `counselors:review` also see application details. |
+| `PATCH /counselors/review/:id/review` | Internal with `counselors:review` | Decide a `PENDING` application and record feedback. |
+| `PATCH /counselors/review/resubmit` | Counselor with `counselors:submit` | Save corrections and move from `RESUBMIT` back to `PENDING`. |
+
+The default counselor role includes `counselors:submit`. On an existing database, run `npm run db:seed:system` from `backend/` to sync the permission catalog and system roles. This also grants the new permission to existing users assigned the counselor role.
+
+### 1. Sign in and check the draft
+
+Use `http://localhost:3000` as the local base URL. In Postman, send `POST /auth/sign-in` with **Body → raw → JSON**. The following account is available after running the [development seed](#3-seed-development-users).
+
+```json
+{
+  "email": "counselor1@example.com",
+  "password": "Password123!"
+}
+```
+
+Copy the returned `accessToken` into **Auth → Bearer Token** for the counselor’s API requests. Send `GET /counselors/review/me` with **Body → none**. For a first submission, check that `review_status` is `DRAFT`. If this account has already submitted, use another draft counselor.
+
+The response includes the saved `profile` and a checklist. This example shows part of a response for a counselor who still needs to enter a licence number and confirm an ID card upload.
+
+```json
+{
+  "review_status": "DRAFT",
+  "review_feedback": [],
+  "profileComplete": false,
+  "documentsComplete": false,
+  "missingProfileFields": ["licenseNumber"],
+  "missingDocuments": ["ID_CARD"],
+  "canSubmit": false,
+  "canResubmit": false
+}
+```
+
+`GET /counselors/review/me` returns `403 Forbidden` when the counselor lacks `counselors:submit`. The `canSubmit` and `canResubmit` flags reflect the saved profile, confirmed uploads and current review status. A counselor can supply missing profile fields in the submission itself, so `canSubmit` may still be `false` while the form is complete on screen. Check the current form, confirmations, review status and `documentsComplete` before enabling submission. Refresh `GET /counselors/review/me` after confirming uploads.
+
+### 2. Upload and confirm all three documents
+
+Both submission routes require an `UPLOADED` file belonging to the signed-in counselor for each of these types.
+
+- `PROFESSIONAL_LICENCE`
+- `ID_CARD`
+- `BACKGROUND_CHECK`
+
+Repeat the following steps for each type in `missingDocuments`. Use sample files for local testing.
+
+1. Send `POST /documents` with the counselor token and **Body → raw → JSON**. Replace `fileSize` with the exact size in bytes. Supported types are `application/pdf`, `image/jpeg` and `image/png`. Files must be nonempty and smaller than 50 MiB.
+
+   ```json
+   {
+     "documentType": "ID_CARD",
+     "fileType": "application/pdf",
+     "fileSize": 123456
+   }
+   ```
+
+2. Copy `uploadUrl` and `documentId` from the response. Send a `PUT` request to the full `uploadUrl` with **Auth → No Auth** and **Body → binary**. Select the file and set `Content-Type` to the same value as `fileType`.
+3. Switch back to the backend URL and counselor token. Send `POST /documents/:fileId/uploaded` with **Body → none**, replacing `:fileId` with the returned `documentId`. Confirm that the response contains `"status": "UPLOADED"`.
+
+A pending upload or a second copy of another document type cannot satisfy a missing requirement. Once all three uploads are confirmed, `GET /counselors/review/me` returns `"documentsComplete": true` and `"missingDocuments": []`.
+
+### 3. Submit the application
+
+Send **`PATCH http://localhost:3000/counselors/review/submit`** with the counselor token and **Body → raw → JSON**. The backend identifies the counselor from the token and checks their uploads directly. Leave user IDs, document IDs and file contents out of this request.
+
+Signup saves the counselor’s first and last name on their account. Leave name fields out of both the submit and resubmit request bodies.
+
+```json
+{
+  "professionalTitle": "Clinical Psychologist",
+  "licenseNumber": "TEST-123",
+  "city": "Casablanca",
+  "specialtyIds": [1, 3],
+  "otherSpecialties": "Mindfulness-based therapy",
+  "languageIds": [1, 2],
+  "price": 400,
+  "expYears": 5,
+  "credentialsConfirmed": true,
+  "privacyPolicyAccepted": true
+}
+```
+
+Use the counselor token to call `GET /catalog/specialties` and `GET /catalog/languages`. Both endpoints return items with an `id` and a `name` in the `specialties` or `languages` array. Display the names and send the selected IDs in `specialtyIds` and `languageIds`. The example IDs may differ from those in your database.
+
+The backend combines submitted fields with the saved profile. Omitted profile fields keep their existing values. Each supplied list replaces the entire previous selection.
+
+| Field | Requirement |
+| --- | --- |
+| `professionalTitle` | Required, up to 150 characters. |
+| `licenseNumber` | Required, up to 100 characters. |
+| `city` | Required primary practice city, up to 150 characters. |
+| `specialtyIds`, `languageIds` | Each list needs at least one existing positive integer ID. Duplicates are rejected. |
+| `price` | Required number in MAD per session, greater than zero and at most 99,999,999.99, with up to two decimal places. |
+| `otherSpecialties` | Optional free text for additional focus areas. The catalog and directory filters use the specialties selected by ID. |
+| `expYears` | Optional nonnegative integer. |
+| `credentialsConfirmed`, `privacyPolicyAccepted` | Send both as boolean `true` on the first submission only. |
+
+A successful submission returns **200 OK**.
+
+```json
+{
+  "message": "Counselor submitted successfully",
+  "status": "PENDING"
+}
+```
+
+The backend saves the profile changes and status in one transaction. A failed submission leaves the saved application unchanged. This endpoint does not save partial drafts.
+
+### 4. Review the application
+
+Sign in as the seeded reviewer `internal1@example.com` using the same development password. Use the reviewer’s token for these requests.
+
+1. Send `GET /counselors/review/pending`. Find the counselor by `users.email` and copy the top-level `id` for the `:id` routes. The nested `users.id` identifies the user account.
+2. Send `GET /counselors/review/:id` to inspect the application details. The account name is available in `users.first_name` and `users.last_name`.
+3. Send `PATCH /counselors/review/:id/review` with **Body → raw → JSON**. Choose `APPROVED`, `REJECTED` or `RESUBMIT` and include nonblank feedback. To test corrections, send this example.
+
+```json
+{
+  "status": "RESUBMIT",
+  "feedback": "Please correct the licence number to match the uploaded document."
+}
+```
+
+### 5. Correct and resubmit
+
+Switch back to the counselor token. Send `GET /counselors/review/me` and check that `review_status` is `RESUBMIT`. The `review_feedback` array is ordered oldest first, with the latest feedback at the end.
+
+Send **`PATCH /counselors/review/resubmit`** with just the corrected fields. Omit both confirmation fields. If only a document changed, confirm the new upload and send **Body → none**.
+
+```json
+{
+  "licenseNumber": "TEST-124"
+}
+```
+
+The backend rechecks the profile and all three uploads. A successful resubmission returns `200 OK` with `"status": "PENDING"` and preserves earlier feedback. The reviewer can now record another decision. Neither `APPROVED` nor `REJECTED` applications can be resubmitted.
+
+### Troubleshooting
+
+| Response | What to check |
+| --- | --- |
+| `400 Bad Request` | Check for missing uploads, missing fields, unknown IDs, extra JSON keys or invalid confirmations. See `GET /counselors/review/me` for the saved checklist. |
+| `401 Unauthorized` | Sign in again and set the bearer token for the request. |
+| `403 Forbidden` | Check the user type and the permission for the route. A rejected application also blocks submission. |
+| `404 Not Found` | Verify the counselor ID or the signed-in account’s counselor record. |
+| `409 Conflict` | Refresh the application status before retrying. For upload confirmation, check that the binary upload succeeded. |
+
+### Implementation
+
+- [Approval controller](src/approved/approved.controller.ts) defines the routes and access rules.
+- [Submission DTO](src/approved/dto/submit-counselor.dto.ts) and [review DTO](src/approved/dto/review-counselor.dto.ts) define request validation.
+- [Approval service](src/approved/approved.service.ts) checks completeness, saves changes and appends feedback. It uses the [approval document types](src/docuemnts/constants/documents.constants.ts) shared with the upload API.
+- [Prisma schema](prisma/schema.prisma) defines the counselor fields and the existing `counselor_specialties` and `profile_languages` relationships. The [feedback history migration](prisma/migrations/20261212151742_preserve_counselor_review_feedback/migration.sql) preserves earlier feedback as the first array entry.

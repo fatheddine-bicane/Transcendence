@@ -3,27 +3,46 @@ import { z } from 'zod';
 import { REQUEST_ID_HEADER } from '@repo/logger/schema';
 import { logger } from '@/lib/logger.server';
 import {
+    authChangePassword,
     authSignIn,
+    authSignOut,
     ApiUnauthorizedError,
     isInternalAccessToken,
 } from '@/lib/api/auth';
-import { clearAuthCookies, setAccessTokenCookie, setAuthCookies } from '@repo/api/auth/cookies';
+import { authMe } from '@/lib/api/auth/me';
+import {
+    clearAuthCookies,
+    getAccessTokenCookie,
+    getRefreshTokenCookie,
+    setAccessTokenCookie,
+    setAuthCookies,
+} from '@repo/api/auth/cookies';
+import { changePasswordSchema } from '@/validation/change-password';
 import { signInSchema } from '@/validation/sign-in';
 import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/init';
+import { mapApiError } from '@/trpc/map-api-error';
 
 const INVALID_CREDENTIALS = 'Invalid email or password.';
-const GENERIC_ERROR = 'Something went wrong. Please try again.';
 
 export const authRouter = createTRPCRouter({
+    me: authenticatedProcedure.query(async ({ ctx }) => {
+        const { data, error } = await authMe(ctx.accessToken);
+        if (error) {
+            mapApiError(error);
+        }
+        return data;
+    }),
+
     signIn: baseProcedure.input(signInSchema).mutation(async ({ ctx, input }) => {
         const { data, error } = await authSignIn(input.email, input.password);
 
         if (error) {
-            const requestId = ctx.headers.get(REQUEST_ID_HEADER) ?? undefined;
-
             if (error instanceof ApiUnauthorizedError) {
                 logger.warn(
-                    { request_id: requestId, reason: 'invalid_credentials' },
+                    {
+                        request_id: ctx.headers.get(REQUEST_ID_HEADER) ?? undefined,
+                        reason: 'invalid_credentials',
+                    },
                     'Sign-in failed',
                 );
                 throw new TRPCError({
@@ -32,14 +51,14 @@ export const authRouter = createTRPCRouter({
                 });
             }
 
-            logger.error(
-                { request_id: requestId, err: error, reason: 'sign_in_failed' },
-                'Sign-in failed',
-            );
-            throw new TRPCError({
-                code: 'INTERNAL_SERVER_ERROR',
-                message: GENERIC_ERROR,
-            });
+            mapApiError(error);
+        }
+
+        if (data.mustChangePassword) {
+            return {
+                mustChangePassword: true as const,
+                changePasswordToken: data.changePasswordToken,
+            };
         }
 
         if (!isInternalAccessToken(data.accessToken)) {
@@ -60,6 +79,35 @@ export const authRouter = createTRPCRouter({
         return { ok: true as const };
     }),
 
+    changePassword: baseProcedure
+        .input(changePasswordSchema.and(z.object({ token: z.string().min(1) })))
+        .mutation(async ({ ctx, input }) => {
+            const { error } = await authChangePassword(input.token, input.newPassword);
+
+            if (error) {
+                const requestId = ctx.headers.get(REQUEST_ID_HEADER) ?? undefined;
+
+                if (error instanceof ApiUnauthorizedError) {
+                    logger.warn(
+                        { request_id: requestId, reason: 'invalid_change_password_token' },
+                        'Change password failed',
+                    );
+                    throw new TRPCError({
+                        code: 'UNAUTHORIZED',
+                        message: 'This password reset link is invalid or expired. Sign in again.',
+                    });
+                }
+
+                logger.error(
+                    { request_id: requestId, err: error, reason: 'change_password_failed' },
+                    'Change password failed',
+                );
+                mapApiError(error);
+            }
+
+            return { ok: true as const };
+        }),
+
     setAccessToken: authenticatedProcedure
         .input(z.object({ token: z.string().min(1) }))
         .mutation(async ({ ctx, input }) => {
@@ -79,7 +127,26 @@ export const authRouter = createTRPCRouter({
             return { ok: true as const };
         }),
 
-    signOut: baseProcedure.mutation(async () => {
+    signOut: baseProcedure.mutation(async ({ ctx }) => {
+        const [refreshToken, accessToken] = await Promise.all([
+            getRefreshTokenCookie(),
+            getAccessTokenCookie(),
+        ]);
+
+        if (refreshToken && accessToken) {
+            const { error } = await authSignOut(refreshToken, accessToken);
+            if (error) {
+                logger.warn(
+                    {
+                        request_id: ctx.headers.get(REQUEST_ID_HEADER) ?? undefined,
+                        err: error,
+                        reason: 'logout_api_failed',
+                    },
+                    'Nest logout failed; clearing local cookies anyway',
+                );
+            }
+        }
+
         await clearAuthCookies();
         return { ok: true as const };
     }),

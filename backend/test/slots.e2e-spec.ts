@@ -1,10 +1,12 @@
 import { HttpStatus, INestApplication } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
+import { RedisModule } from '../src/redis/redis.module.js';
 import { SlotsModule } from '../src/slots/slots.module.js';
 import { AuthModule } from '../src/auth/auth.module.js';
 import { AuthenticationGuard } from '../src/auth/guards/authentication.guard.js';
@@ -12,6 +14,8 @@ import { AuthorizationGuard } from '../src/auth/guards/authorization.guard.js';
 import { UserType } from '../src/users/enums/user-type.enum.js';
 import { slot_state } from '../src/generated/prisma/enums.js';
 import { ERROR_MESSAGES } from '../src/common/constants/error-messages.js';
+import { GlobalExceptionFilterModule } from '../src/global-exception-filter/global-exception-filter.module.js';
+import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
 
 describe('Slots (e2e)', () => {
     let app: INestApplication;
@@ -89,9 +93,12 @@ describe('Slots (e2e)', () => {
     beforeAll(async () => {
         const moduleRef = await Test.createTestingModule({
             imports: [
+                ConfigModule.forRoot({ isGlobal: true }),
                 PrismaModule,
+                RedisModule,
                 AuthModule,
                 SlotsModule,
+                GlobalExceptionFilterModule,
                 JwtModule.register({
                     global: true,
                     secret: process.env.JWT_SECRET_KEY || 'secret-key-test',
@@ -105,6 +112,7 @@ describe('Slots (e2e)', () => {
         }).compile();
 
         prisma = moduleRef.get(PrismaService);
+        await seedSystemRoles(prisma);
         app = moduleRef.createNestApplication();
         await app.init();
     });
@@ -409,7 +417,9 @@ describe('Slots (e2e)', () => {
                 .send(shortRange)
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.INVALID_DURATION);
+            expect(res.body.detail).toBe(
+                ERROR_MESSAGES.SLOT.INVALID_DURATION.en,
+            );
         });
 
         it('should return 409 Conflict when the time range collides with an existing slot', async () => {
@@ -435,7 +445,7 @@ describe('Slots (e2e)', () => {
                 .send(overlappingSlot)
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.TIME_CONFLICT);
+            expect(res.body.detail).toBe(ERROR_MESSAGES.SLOT.TIME_CONFLICT.en);
         });
 
         it('should return 409 Conflict when startTime is in the past', async () => {
@@ -455,8 +465,8 @@ describe('Slots (e2e)', () => {
                 })
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(
-                ERROR_MESSAGES.SLOT.INVALID_START_TIME,
+            expect(res.body.detail).toBe(
+                ERROR_MESSAGES.SLOT.INVALID_START_TIME.en,
             );
         });
 
@@ -477,8 +487,8 @@ describe('Slots (e2e)', () => {
                 })
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(
-                ERROR_MESSAGES.SLOT.INVALID_START_TIME,
+            expect(res.body.detail).toBe(
+                ERROR_MESSAGES.SLOT.INVALID_START_TIME.en,
             );
         });
 
@@ -603,7 +613,7 @@ describe('Slots (e2e)', () => {
                 })
                 .expect(HttpStatus.NOT_FOUND);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.DB.NOT_FOUND());
+            expect(res.body.detail).toBe(ERROR_MESSAGES.DB.NOT_FOUND().en);
         });
 
         it('should return 409 Conflict when updating slot to a time overlapping another slot', async () => {
@@ -640,7 +650,7 @@ describe('Slots (e2e)', () => {
                 })
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.TIME_CONFLICT);
+            expect(res.body.detail).toBe(ERROR_MESSAGES.SLOT.TIME_CONFLICT.en);
         });
 
         it('should return 409 Conflict when updated duration is less than 1 hour', async () => {
@@ -666,7 +676,9 @@ describe('Slots (e2e)', () => {
                 })
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.INVALID_DURATION);
+            expect(res.body.detail).toBe(
+                ERROR_MESSAGES.SLOT.INVALID_DURATION.en,
+            );
         });
 
         it('should return 400 Bad Request when client attempts to pass unexpected fields such as counselorId (StrictValidationPipe)', async () => {
@@ -719,7 +731,9 @@ describe('Slots (e2e)', () => {
                 })
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.ALREADY_CANCELED);
+            expect(res.body.detail).toBe(
+                ERROR_MESSAGES.SLOT.ALREADY_CANCELED.en,
+            );
 
             // Verify slot remained unchanged in DB
             const dbSlot = await prisma.slots.findUnique({
@@ -756,8 +770,8 @@ describe('Slots (e2e)', () => {
                 })
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(
-                ERROR_MESSAGES.SLOT.INVALID_START_TIME,
+            expect(res.body.detail).toBe(
+                ERROR_MESSAGES.SLOT.INVALID_START_TIME.en,
             );
         });
 
@@ -787,8 +801,8 @@ describe('Slots (e2e)', () => {
                 })
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(
-                ERROR_MESSAGES.SLOT.INVALID_START_TIME,
+            expect(res.body.detail).toBe(
+                ERROR_MESSAGES.SLOT.INVALID_START_TIME.en,
             );
         });
     });
@@ -852,7 +866,9 @@ describe('Slots (e2e)', () => {
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
                 .expect(HttpStatus.CONFLICT);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.SLOT.ALREADY_CANCELED);
+            expect(res.body.detail).toBe(
+                ERROR_MESSAGES.SLOT.ALREADY_CANCELED.en,
+            );
         });
 
         it('should return 404 Not Found when deleting a non-existent slot', async () => {
@@ -866,7 +882,7 @@ describe('Slots (e2e)', () => {
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
                 .expect(HttpStatus.NOT_FOUND);
 
-            expect(res.body.message).toBe(ERROR_MESSAGES.DB.NOT_FOUND());
+            expect(res.body.detail).toBe(ERROR_MESSAGES.DB.NOT_FOUND().en);
         });
 
         it('should return 400 Bad Request when slotId is not a valid integer', async () => {

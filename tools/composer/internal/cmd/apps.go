@@ -10,9 +10,9 @@ import (
 
 type AppsUp struct{}
 
-func (AppsUp) Name() string            { return "apps-up" }
-func (AppsUp) Summary() string         { return "Cluster + secret/TLS/images (local) + apply overlay + wait" }
-func (AppsUp) Aliases() []string       { return []string{"up"} }
+func (AppsUp) Name() string      { return "apps-up" }
+func (AppsUp) Summary() string   { return "Cluster + secret/TLS/images (local) + apply overlay + wait" }
+func (AppsUp) Aliases() []string { return []string{"up"} }
 
 func (AppsUp) Run(cfg config.Config) error {
 	overlay := cfg.AppsOverlay()
@@ -53,7 +53,7 @@ func (AppsUp) Run(cfg config.Config) error {
 	} else {
 		sh.Step(fmt.Sprintf("OVERLAY=%s: skipping local secret/TLS/image bootstrap", cfg.Overlay))
 		fmt.Println("    Ensure Secret/nafs-apps-db and registry pull access exist for this env.")
-		fmt.Println("    ConfigMap/nafs-apps-config comes from the overlay (CORS/pool).")
+		fmt.Println("    ConfigMap/nafs-apps-config comes from the overlay (CORS/pool/port).")
 	}
 
 	sh.Step("Deleting previous migrate Job (if any) so it can re-run...")

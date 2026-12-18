@@ -3,7 +3,7 @@ import { DashboardSidebar } from '@/components/Dashboard/DashboardSidebar';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@repo/ui/components/ui/sidebar';
 import { TooltipProvider } from '@repo/ui/components/ui/tooltip';
 
-function DashboardLayout({ children }: { children: React.ReactNode }) {
+function DashboardLayout({ children }: LayoutProps<'/dashboard'>) {
     return (
         <RequireAccess>
             <TooltipProvider>

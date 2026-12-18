@@ -5,6 +5,10 @@ import { CreatePatientDto } from '../../users/dto/patient-user.dto.js';
 import { Record } from '@prisma/client/runtime/client';
 import { UserType } from '../../users/enums/user-type.enum.js';
 import { Type } from '@nestjs/common';
+import type { UUID } from 'node:crypto';
+import { IsStrongPassword } from '../../common/validation/password.decorators.js';
+
+export const PASSWORD_CHANGE_PURPOSE = 'password_change' as const;
 
 export class SignInDto {
     @IsEmail()
@@ -15,12 +19,45 @@ export class SignInDto {
     password: string;
 }
 
+export class ChangePasswordDto {
+    @IsStrongPassword()
+    newPassword: string;
+}
+
 export class EmptyBodyDto {}
 
 export type JWTPair = {
     accessToken: string;
     refreshToken: string;
 };
+
+export type AccessTokenPayload = {
+    sub: string;
+    user_type: UserType;
+};
+
+export type PasswordChangeTokenPayload = {
+    sub: string;
+    purpose: typeof PASSWORD_CHANGE_PURPOSE;
+};
+
+export type RefreshTokenPayload = AccessTokenPayload & {
+    jti: UUID;
+    family: UUID;
+};
+
+export type SignInSessionResult = {
+    mustChangePassword?: false;
+    id: number;
+    userType: UserType;
+};
+
+export type SignInPasswordChangeResult = {
+    mustChangePassword: true;
+    changePasswordToken: string;
+};
+
+export type SignInResult = SignInSessionResult | SignInPasswordChangeResult;
 
 export type SignUpDto =
     CreateInternalDto | CreateCounselorDto | CreatePatientDto;
@@ -31,9 +68,17 @@ export const SIGNUP_DTO_MAP: Record<UserType, Type<SignUpDto>> = {
     [UserType.PATIENT]: CreatePatientDto,
 };
 
+export const SUPPORTED_LANGUAGES = ['ar', 'en', 'es', 'fr'] as const;
+
+export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+
 export type RequestUserObject = {
     user: {
         id: number;
         userType: UserType;
+        lang: SupportedLanguage;
+        role: string | null;
+        roleId: number | null;
+        permissions: string[];
     };
 };

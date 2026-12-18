@@ -1,43 +1,46 @@
 import 'server-only';
 
 import { parseCookieFromSetCookie } from '@repo/api/auth/cookies';
-import {
-    apiFetch,
-    ApiRequestError,
-    ApiUnauthorizedError,
-} from '@repo/api/fetch';
+import { apiFetch, apiFetchAuth, ApiRequestError, ApiUnauthorizedError } from '@repo/api/fetch';
 import { REFRESH_TOKEN_COOKIE } from '@/lib/constants.server';
+import { logger } from '@/lib/logger.server';
 
-export { apiFetchAuth } from '@repo/api/fetch';
+const component = 'web.auth';
+
 export {
+    COUNSELOR_USER_TYPE,
+    PATIENT_USER_TYPE,
     getAccessToken,
+    getAccessTokenUserType,
     getValidAccessToken,
     isAccessTokenExpired,
-} from '@repo/api/auth/session';
+    isPatientAccessToken,
+    isWebAccessToken,
+    requirePatientAccess,
+} from './session';
 
 class ApiMissingRefreshTokenError extends Error {
-    constructor() {
-        super('API sign-in response missing refreshToken cookie');
+    constructor(message = 'API auth response missing refreshToken cookie') {
+        super(message);
         this.name = 'ApiMissingRefreshTokenError';
     }
 }
 
-async function authSignIn(email: string, password: string) {
-    const { data, error, meta } = await apiFetch<{ accessToken?: string }>('/auth/sign-in', {
-        body: { email, password },
-    });
-
-    if (error) {
-        return { data: null, error };
-    }
-
+async function parseAuthTokenResponse(
+    data: { accessToken?: string },
+    headers: Headers,
+    missingRefreshMessage: string,
+) {
     if (!data.accessToken) {
         return { data: null, error: new ApiRequestError(500) };
     }
 
-    const refreshToken = parseCookieFromSetCookie(meta.headers, REFRESH_TOKEN_COOKIE);
+    const refreshToken = parseCookieFromSetCookie(headers, REFRESH_TOKEN_COOKIE);
     if (!refreshToken) {
-        return { data: null, error: new ApiMissingRefreshTokenError() };
+        return {
+            data: null,
+            error: new ApiMissingRefreshTokenError(missingRefreshMessage),
+        };
     }
 
     return {
@@ -49,4 +52,80 @@ async function authSignIn(email: string, password: string) {
     };
 }
 
-export { authSignIn, ApiMissingRefreshTokenError, ApiUnauthorizedError, ApiRequestError };
+async function authSignIn(email: string, password: string, lang?: string) {
+    const { data, error, meta } = await apiFetch<{ accessToken?: string }>('/auth/sign-in', {
+        logger,
+        caller: `${component}.signIn`,
+        lang,
+        body: { email, password },
+    });
+
+    if (error) {
+        return { data: null, error };
+    }
+
+    return parseAuthTokenResponse(
+        data,
+        meta.headers,
+        'API sign-in response missing refreshToken cookie',
+    );
+}
+
+type AuthSignUpInput = {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+};
+
+async function authSignUp(input: AuthSignUpInput, lang?: string) {
+    const { data, error, meta } = await apiFetch<{ accessToken?: string }>('/auth/sign-up/patient', {
+        logger,
+        caller: `${component}.signUp`,
+        lang,
+        body: {
+            type: 'patient',
+            firstName: input.firstName,
+            lastName: input.lastName,
+            email: input.email,
+            password: input.password,
+        },
+    });
+
+    if (error) {
+        return { data: null, error };
+    }
+
+    return parseAuthTokenResponse(
+        data,
+        meta.headers,
+        'API sign-up response missing refreshToken cookie',
+    );
+}
+
+/** Revoke Nest refresh-token family. Requires Bearer access + refresh cookie. */
+async function authSignOut(refreshToken: string, accessToken: string) {
+    return apiFetchAuth<void>(
+        '/auth/logout',
+        {
+            method: 'POST',
+            logger,
+            caller: `${component}.signOut`,
+            headers: {
+                Cookie: `${REFRESH_TOKEN_COOKIE}=${refreshToken}`,
+            },
+            body: {},
+        },
+        accessToken,
+    );
+}
+
+export {
+    authSignIn,
+    authSignUp,
+    authSignOut,
+    ApiMissingRefreshTokenError,
+    ApiUnauthorizedError,
+    ApiRequestError,
+};
+export type { AuthSignUpInput };

@@ -8,8 +8,6 @@ const nextConfig: NextConfig = {
     output: 'standalone',
     serverExternalPackages: ['pino', 'pino-pretty'],
     /* config options here */
-    cacheComponents: true,
-    partialPrefetching: true,
     reactCompiler: true,
     transpilePackages: ['@repo/api', '@repo/constants', '@repo/logger', '@repo/ui'],
     turbopack: {
