@@ -67,6 +67,16 @@ spec:
                 echo "waiting for postgres at $POSTGRES_HOST:$POSTGRES_PORT..."
                 sleep 2
               done
+        - name: wait-for-redis
+          image: redis:8.12-alpine
+          command:
+            - sh
+            - -c
+            - |
+              until redis-cli -h redis ping | grep -q PONG; do
+                echo "waiting for redis..."
+                sleep 2
+              done
       containers:
         - name: backend
           image: nafs-backend
@@ -83,6 +93,8 @@ spec:
               value: backend
             - name: LOG_LEVEL
               value: info
+            - name: REDIS_URL
+              value: redis://redis:6379
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
