@@ -1,6 +1,3 @@
--- AlterEnum
-ALTER TYPE "gender" ADD VALUE 'OTHER';
-
 -- CreateTable
 CREATE TABLE "message" (
     "id" SERIAL NOT NULL,
