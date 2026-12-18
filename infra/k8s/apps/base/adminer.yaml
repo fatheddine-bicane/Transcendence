@@ -44,6 +44,11 @@ spec:
                 secretKeyRef:
                   name: nafs-apps-db
                   key: POSTGRES_HOST
+            - name: POSTGRES_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: nafs-apps-config
+                  key: POSTGRES_PORT
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:
@@ -58,8 +63,8 @@ spec:
             - sh
             - -c
             - |
-              until pg_isready -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do
-                echo "waiting for postgres at $POSTGRES_HOST..."
+              until pg_isready -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do
+                echo "waiting for postgres at $POSTGRES_HOST:$POSTGRES_PORT..."
                 sleep 2
               done
       containers:

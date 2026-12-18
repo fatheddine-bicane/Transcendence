@@ -10,3 +10,4 @@ data:
   CORS_ORIGINS: "https://app.localhost:8443,https://internal.localhost:8443"
   MAX_POOL_CONNECTIONS: "10"
   MIN_POOL_CONNECTIONS: "2"
+  POSTGRES_PORT: "5432"

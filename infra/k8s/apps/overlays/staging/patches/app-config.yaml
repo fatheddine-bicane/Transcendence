@@ -4,3 +4,4 @@ metadata:
   name: nafs-apps-config
 data:
   CORS_ORIGINS: "https://app.staging.nafscare.casa,https://internal.staging.nafscare.casa"
+  POSTGRES_PORT: "25060"

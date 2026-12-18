@@ -26,6 +26,7 @@ type appConfig struct {
 	CORSOrigins        string
 	MaxPoolConnections string
 	MinPoolConnections string
+	PostgresPort       string
 }
 
 func resolveSecrets(cfg config.Config) (appSecrets, error) {
@@ -63,6 +64,7 @@ func resolveAppConfig(cfg config.Config) (appConfig, error) {
 	c := appConfig{
 		MaxPoolConnections: pick(env["MAX_POOL_CONNECTIONS"], "number of concurrent connections", "10"),
 		MinPoolConnections: pick(env["MIN_POOL_CONNECTIONS"], "number of idle connections", "2"),
+		PostgresPort:       pick(env["POSTGRES_PORT"], "", "5432"),
 		CORSOrigins:        env["CORS_ORIGINS"],
 	}
 	if cfg.IsLocal() {
@@ -110,6 +112,7 @@ func applyAppConfig(sh shell.Runner, cfg config.Config, c appConfig) error {
 		"--from-literal=CORS_ORIGINS="+c.CORSOrigins,
 		"--from-literal=MAX_POOL_CONNECTIONS="+c.MaxPoolConnections,
 		"--from-literal=MIN_POOL_CONNECTIONS="+c.MinPoolConnections,
+		"--from-literal=POSTGRES_PORT="+c.PostgresPort,
 		"--dry-run=client", "-o", "yaml",
 	)
 	if err != nil {
