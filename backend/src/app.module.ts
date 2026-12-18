@@ -13,6 +13,7 @@ import { ApprovedModule } from './approved/approved.module.js';
 import { CounselorsModule } from './counselors/counselors.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { MatchingModule } from './matching/matching.module.js';
+import { PatientsModule } from './patients/patients.module.js';
 import { AppointmentsModule } from './appointments/appointments.module.js';
 import { SlotsModule } from './slots/slots.module.js';
 import { CleanCanceledSchedule } from './common/tasks/clean-canceled.schedule.js';
@@ -71,6 +72,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         CounselorsModule,
         CatalogModule,
         MatchingModule,
+        PatientsModule,
         AppointmentsModule,
         SlotsModule,
         DocuemntsModule,

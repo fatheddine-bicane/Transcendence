@@ -18,6 +18,7 @@ const routes = {
     dashboard: '/dashboard',
     counselors: '/dashboard/counselors',
     counselorsList,
+    preferences: '/dashboard/preferences',
 } as const;
 
 export { routes };

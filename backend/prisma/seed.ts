@@ -155,6 +155,24 @@ async function seedMatchingFixtures(hashedPassword: string) {
 		}),
 	]);
 
+	// Patient intake concern cards (kept separate from counselor fixture specialties).
+	await Promise.all(
+		[
+			'Anxiety & Panic',
+			'Depression & Low Mood',
+			'Work & Exam Stress / Burnout',
+			'Family & Relationship Dynamics',
+			'Grief & Life Transitions',
+			'Self-Esteem & Identity',
+		].map((name) =>
+			prisma.specialties.upsert({
+				where: { name },
+				update: {},
+				create: { name },
+			}),
+		),
+	);
+
 	const [english, arabic, japanese] = await Promise.all([
 		prisma.languages.upsert({
 			where: { name: 'English' },
@@ -172,6 +190,17 @@ async function seedMatchingFixtures(hashedPassword: string) {
 			create: { name: 'Japanese' },
 		}),
 	]);
+
+	// Patient preference language chips (Morocco-focused); keep Arabic for existing fixtures.
+	await Promise.all(
+		['Moroccan Darija', 'French', 'Standard Arabic'].map((name) =>
+			prisma.languages.upsert({
+				where: { name },
+				update: {},
+				create: { name },
+			}),
+		),
+	);
 
 	async function ensurePatientMatchingProfile(input: {
 		email: string;

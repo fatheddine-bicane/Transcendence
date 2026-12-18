@@ -10,6 +10,7 @@ import { Input } from '@repo/ui/components/ui/input';
 import { cn } from '@repo/ui/lib/utils';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { useRouter } from '@/i18n/navigation';
+import { routes } from '@/lib/routes';
 import { getClientErrorMessage } from '@/trpc/get-client-error-message';
 import { useTRPC } from '@/trpc/client';
 import {
@@ -67,7 +68,7 @@ function SignUpForm() {
             },
         },
         onSubmit: async () => {
-            router.push('/dashboard');
+            router.push(routes.dashboard);
         },
     });
 

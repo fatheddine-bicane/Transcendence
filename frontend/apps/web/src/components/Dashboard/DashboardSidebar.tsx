@@ -1,8 +1,10 @@
-import { CalendarDays, Users } from 'lucide-react';
-import { getTranslations } from 'next-intl/server';
+import { CalendarDays, SlidersHorizontal, Users } from 'lucide-react';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
+import { getLocaleTxtDir } from '@/i18n/routing';
 import { SidebarSignOut } from '@/components/Dashboard/SidebarSignOut';
 import { getValidAccessToken, isPatientAccessToken } from '@/lib/api/auth';
+import { routes } from '@/lib/routes';
 import {
     Sidebar,
     SidebarContent,
@@ -19,11 +21,13 @@ import {
 
 async function DashboardSidebar() {
     const t = await getTranslations('sidenav');
+    const locale = await getLocale();
+    const side = getLocaleTxtDir(locale) === 'rtl' ? 'right' : 'left';
     const accessToken = await getValidAccessToken();
     const isPatient = accessToken != null && isPatientAccessToken(accessToken);
 
     return (
-        <Sidebar collapsible="icon">
+        <Sidebar collapsible="icon" side={side} dir={side === 'right' ? 'rtl' : 'ltr'}>
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
@@ -55,15 +59,26 @@ async function DashboardSidebar() {
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                             {isPatient && (
-                                <SidebarMenuItem>
-                                    <SidebarMenuButton
-                                        render={<Link href="/dashboard/counselors" />}
-                                        tooltip={t('counselors')}
-                                    >
-                                        <Users />
-                                        <span>{t('counselors')}</span>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
+                                <>
+                                    <SidebarMenuItem>
+                                        <SidebarMenuButton
+                                            render={<Link href={routes.preferences} />}
+                                            tooltip={t('preferences')}
+                                        >
+                                            <SlidersHorizontal />
+                                            <span>{t('preferences')}</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                    <SidebarMenuItem>
+                                        <SidebarMenuButton
+                                            render={<Link href={routes.counselors} />}
+                                            tooltip={t('counselors')}
+                                        >
+                                            <Users />
+                                            <span>{t('counselors')}</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                </>
                             )}
                         </SidebarMenu>
                     </SidebarGroupContent>
