@@ -36,6 +36,22 @@ spec:
         app.kubernetes.io/part-of: nafs
         app.kubernetes.io/component: cache
     spec:
+      securityContext:
+        # redis uid/gid in the official image
+        fsGroup: 999
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
+      initContainers:
+        # DO block storage mounts root-owned; entrypoint can't chown as non-root
+        - name: fix-data-perms
+          image: busybox:1.37
+          command: ["sh", "-c", "chown -R 999:999 /data"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: data
+              mountPath: /data
       containers:
         - name: redis
           image: redis:8.12-alpine
@@ -74,9 +90,6 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
-      securityContext:
-        # redis group in the official image — so the PVC is writable for AOF
-        fsGroup: 999
   volumeClaimTemplates:
     - metadata:
         name: data
