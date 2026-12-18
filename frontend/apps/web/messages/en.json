@@ -92,6 +92,11 @@
             "concernRequired": "Please choose a primary concern to continue.",
             "budgetInvalid": "Enter a valid maximum budget, or leave it blank.",
             "generic": "We couldn't save your preferences. Please try again."
+        },
+        "error": {
+            "title": "Unable to load preferences",
+            "description": "We couldn't load your care preferences. You can try again.",
+            "retry": "Try again"
         }
     },
     "counselorsPage": {

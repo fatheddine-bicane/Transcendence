@@ -92,6 +92,11 @@
             "concernRequired": "Elige una preocupación principal para continuar.",
             "budgetInvalid": "Introduce un presupuesto máximo válido, o déjalo vacío.",
             "generic": "No pudimos guardar tus preferencias. Inténtalo de nuevo."
+        },
+        "error": {
+            "title": "No se pudieron cargar las preferencias",
+            "description": "No pudimos cargar tus preferencias de cuidado. Puedes intentarlo de nuevo.",
+            "retry": "Reintentar"
         }
     },
     "counselorsPage": {

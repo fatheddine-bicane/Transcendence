@@ -92,6 +92,11 @@
             "concernRequired": "Veuillez choisir une préoccupation principale pour continuer.",
             "budgetInvalid": "Saisissez un budget maximum valide, ou laissez vide.",
             "generic": "Impossible d'enregistrer vos préférences. Réessayez."
+        },
+        "error": {
+            "title": "Impossible de charger les préférences",
+            "description": "Nous n'avons pas pu charger vos préférences de soins. Vous pouvez réessayer.",
+            "retry": "Réessayer"
         }
     },
     "counselorsPage": {
