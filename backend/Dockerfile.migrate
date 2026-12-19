@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-# Dedicated image for `prisma migrate deploy` + system catalog seed — not the API.
+# Dedicated image for `prisma migrate deploy` + system/reference catalog seed — not the API.
+# Seeds permissions, roles, specialties, and languages (no demo users; those stay in prisma/seed.ts).
 
 FROM node:26-bookworm-slim
 WORKDIR /app

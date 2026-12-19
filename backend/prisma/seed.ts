@@ -12,6 +12,7 @@ import {
 	type SystemRoleName,
 } from '../src/auth/constants/permissions.js';
 import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
+import { seedReferenceCatalog } from './seed-reference-catalog.js';
 
 const SEED_PASSWORD = 'Password123!';
 
@@ -137,40 +138,20 @@ async function seedUsersWithRoles(hashedPassword: string) {
 }
 
 async function seedMatchingFixtures(hashedPassword: string) {
+	await seedReferenceCatalog(prisma);
+
 	const [anxiety, ptsd, depression] = await Promise.all([
-		prisma.specialties.upsert({
-			where: { name: 'Anxiety' },
-			update: {},
-			create: { name: 'Anxiety' },
-		}),
-		prisma.specialties.upsert({
-			where: { name: 'PTSD' },
-			update: {},
-			create: { name: 'PTSD' },
-		}),
-		prisma.specialties.upsert({
+		prisma.specialties.findUniqueOrThrow({ where: { name: 'Anxiety' } }),
+		prisma.specialties.findUniqueOrThrow({ where: { name: 'PTSD' } }),
+		prisma.specialties.findUniqueOrThrow({
 			where: { name: 'Depression' },
-			update: {},
-			create: { name: 'Depression' },
 		}),
 	]);
 
 	const [english, arabic, japanese] = await Promise.all([
-		prisma.languages.upsert({
-			where: { name: 'English' },
-			update: {},
-			create: { name: 'English' },
-		}),
-		prisma.languages.upsert({
-			where: { name: 'Arabic' },
-			update: {},
-			create: { name: 'Arabic' },
-		}),
-		prisma.languages.upsert({
-			where: { name: 'Japanese' },
-			update: {},
-			create: { name: 'Japanese' },
-		}),
+		prisma.languages.findUniqueOrThrow({ where: { name: 'English' } }),
+		prisma.languages.findUniqueOrThrow({ where: { name: 'Arabic' } }),
+		prisma.languages.findUniqueOrThrow({ where: { name: 'Japanese' } }),
 	]);
 
 	async function ensurePatientMatchingProfile(input: {

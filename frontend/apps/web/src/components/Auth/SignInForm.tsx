@@ -6,6 +6,7 @@ import { Lock, Mail } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/navigation';
 import { AppForm, useAppForm } from '@repo/ui/components/form';
 import { FieldGroup } from '@repo/ui/components/ui/field';
+import { routes } from '@/lib/routes';
 import { getClientErrorMessage } from '@/trpc/get-client-error-message';
 import { useTRPC } from '@/trpc/client';
 import { signInDefaultValues, useSignInSchema } from '@/validation/sign-in';
@@ -34,7 +35,7 @@ function SignInForm() {
             },
         },
         onSubmit: async () => {
-            router.push('/dashboard');
+            router.push(routes.dashboard);
         },
     });
 
