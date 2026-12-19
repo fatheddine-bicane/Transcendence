@@ -189,11 +189,11 @@ export class SlotsService {
         }
     }
 
-    async getCounselorSlots(couselorId: number) {
+    async getCounselorSlots(counselorId: number) {
         const slots = await this.prisma.slots.findMany({
             where: {
                 AND: [
-                    { counselor_id: couselorId },
+                    { counselor_id: counselorId },
                     { slot_state: slot_state.LIVE },
                 ],
             },
@@ -202,6 +202,7 @@ export class SlotsService {
                 start_time: true,
                 end_time: true,
             },
+            orderBy: { start_time: 'asc' },
         });
 
         return slots.map((slot) => {
@@ -211,6 +212,21 @@ export class SlotsService {
                 endTime: slot.end_time,
             };
         });
+    }
+
+    async getMySlots(userId: number) {
+        const counselor = await this.prisma.counselors.findUnique({
+            where: { user_id: userId },
+            select: { id: true },
+        });
+
+        if (!counselor) {
+            throw new NotFoundException(
+                ERROR_MESSAGES.DB.NOT_FOUND('Counselor'),
+            );
+        }
+
+        return this.getCounselorSlots(counselor.id);
     }
 
     private validateSlotTimes(startTime: string, endTime: string): void {

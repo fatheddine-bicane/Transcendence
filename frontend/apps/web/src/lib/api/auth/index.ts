@@ -14,8 +14,10 @@ export {
     getAccessTokenUserType,
     getValidAccessToken,
     isAccessTokenExpired,
+    isCounselorAccessToken,
     isPatientAccessToken,
     isWebAccessToken,
+    requireCounselorAccess,
     requirePatientAccess,
 } from './session';
 

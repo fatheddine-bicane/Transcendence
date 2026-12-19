@@ -1,6 +1,7 @@
 import { createFormHook } from '@tanstack/react-form';
 import { fieldContext, formContext } from './context';
 import { CheckboxField } from './checkbox-field';
+import { DateTimeField } from './date-time-field';
 import { FormSubmitError } from './form-submit-error';
 import { PasswordField } from './password-field';
 import { SubmitButton } from './submit-button';
@@ -15,6 +16,7 @@ export const { useAppForm, withForm } = createFormHook({
         TextField,
         PasswordField,
         CheckboxField,
+        DateTimeField,
     },
     formComponents: {
         FormSubmitError,
