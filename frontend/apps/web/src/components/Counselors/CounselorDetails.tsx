@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
     ArrowLeft,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@repo/ui/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components/ui/card';
+import { BookableSlotCard } from '@/components/Counselors/BookableSlotCard';
 import { Link } from '@/i18n/navigation';
 import { routes } from '@/lib/routes';
 import { initials } from '@/lib/utils';
@@ -28,7 +29,6 @@ type CounselorDetailsProps = {
 function CounselorDetails({ counselorId }: CounselorDetailsProps) {
     const t = useTranslations('counselorsPage.details');
     const tCard = useTranslations('counselorsPage.card');
-    const format = useFormatter();
     const trpc = useTRPC();
     const { data: counselor } = useSuspenseQuery(
         trpc.counselors.get.queryOptions({ id: counselorId }),
@@ -128,8 +128,13 @@ function CounselorDetails({ counselorId }: CounselorDetailsProps) {
 
                         <Button
                             type="button"
-                            disabled
+                            disabled={slots.length === 0}
                             className="bg-primary hover:bg-primary/90 h-auto gap-2 rounded-xl px-6 py-3.5 text-sm font-medium text-white shadow-sm"
+                            onClick={() => {
+                                document
+                                    .getElementById('open-slots')
+                                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }}
                         >
                             <CalendarDays className="size-5" aria-hidden />
                             {t('bookOnline')}
@@ -196,38 +201,20 @@ function CounselorDetails({ counselorId }: CounselorDetailsProps) {
                         </Card>
                     )}
 
-                    <Card>
+                    <Card id="open-slots">
                         <CardHeader>
                             <CardTitle className="text-xl">{t('openSlotsTitle')}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             {slots.length > 0 ? (
                                 <ul className="flex flex-col gap-3">
-                                    {slots.map((slot) => {
-                                        const start = new Date(slot.startTime);
-                                        const end = new Date(slot.endTime);
-
-                                        return (
-                                            <li
-                                                key={slot.slotId}
-                                                className="border-sidebar-border bg-accent flex flex-col gap-0.5 rounded-xl border px-4 py-3"
-                                            >
-                                                <span className="text-neutral-light text-sm font-medium">
-                                                    {format.dateTime(start, {
-                                                        dateStyle: 'medium',
-                                                        timeStyle: 'short',
-                                                    })}
-                                                </span>
-                                                <span className="text-muted-foreground text-sm">
-                                                    {t('slotUntil', {
-                                                        time: format.dateTime(end, {
-                                                            timeStyle: 'short',
-                                                        }),
-                                                    })}
-                                                </span>
-                                            </li>
-                                        );
-                                    })}
+                                    {slots.map((slot) => (
+                                        <BookableSlotCard
+                                            key={slot.slotId}
+                                            slot={slot}
+                                            counselorId={counselorId}
+                                        />
+                                    ))}
                                 </ul>
                             ) : (
                                 <p className="text-foreground text-sm">{t('noSlots')}</p>

@@ -13,3 +13,7 @@ export type ListMyAppointmentsResult = {
 export type CancelAppointmentResult = {
     appointement: { appointmentId: number };
 };
+
+export type BookAppointmentResult = {
+    appointement: { appointmentId: number };
+};

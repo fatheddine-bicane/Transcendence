@@ -3,6 +3,7 @@ import 'server-only';
 import { apiFetchAuth } from '@repo/api/fetch';
 import { logger } from '@/lib/logger.server';
 import type {
+    BookAppointmentResult,
     CancelAppointmentResult,
     ListMyAppointmentsResult,
 } from './types';
@@ -14,6 +15,24 @@ async function listMyAppointments(accessToken: string, lang?: string) {
     return apiFetchAuth<ListMyAppointmentsResult>(
         `${APPOINTMENTS_BASE}/me`,
         { method: 'GET', logger, caller: `${component}.listMine`, lang },
+        accessToken,
+    );
+}
+
+async function bookAppointment(
+    accessToken: string,
+    slotId: number,
+    lang?: string,
+) {
+    return apiFetchAuth<BookAppointmentResult>(
+        APPOINTMENTS_BASE,
+        {
+            method: 'POST',
+            logger,
+            caller: `${component}.book`,
+            lang,
+            body: { slotId },
+        },
         accessToken,
     );
 }
@@ -36,8 +55,9 @@ async function cancelAppointment(
     );
 }
 
-export { listMyAppointments, cancelAppointment };
+export { listMyAppointments, bookAppointment, cancelAppointment };
 export type {
+    BookAppointmentResult,
     CancelAppointmentResult,
     ListMyAppointmentsResult,
     UserAppointmentDto,

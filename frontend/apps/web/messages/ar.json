@@ -15,6 +15,7 @@
         "closeMenu": "إغلاق"
     },
     "sidenav": {
+        "home": "الرئيسية",
         "brand": "NafsCare",
         "menu": "القائمة",
         "appointments": "المواعيد",
@@ -234,6 +235,14 @@
             "openSlotsTitle": "المواعيد المفتوحة",
             "slotUntil": "حتى {time}",
             "noSlots": "لا توجد مواعيد متاحة.",
+            "bookSlotCta": "حجز",
+            "booking": "جارٍ الحجز…",
+            "bookDialogTitle": "حجز هذه الجلسة",
+            "bookDialogDescription": "تأكيد الحجز في {when}؟ سيُحجز الموعد مع هذا المستشار.",
+            "bookDialogCancel": "ليس الآن",
+            "bookDialogConfirm": "تأكيد الحجز",
+            "bookSuccess": "تم حجز الموعد.",
+            "bookFailed": "تعذر حجز هذا الموعد. حاول مرة أخرى.",
             "pricingTitle": "تسعير شفاف",
             "pricingSession": "جلسة عبر الإنترنت لمدة {minutes} دقيقة",
             "pricingNoFees": "بدون رسوم منصة مخفية",

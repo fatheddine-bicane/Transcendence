@@ -140,9 +140,11 @@ function CounselorCard({ counselor, matchPercent }: CounselorCardProps) {
                         {t('viewProfile')}
                     </Button>
                     <Button
-                        type="button"
                         className="bg-primary hover:bg-primary/90 h-auto rounded-xl px-4 py-2.5 text-sm font-medium text-white"
-                        disabled
+                        nativeButton={false}
+                        render={
+                            <Link href={`${routes.counselor(counselor.counselorId)}#open-slots`} />
+                        }
                     >
                         {t('bookSession')}
                     </Button>

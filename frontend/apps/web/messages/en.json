@@ -15,6 +15,7 @@
         "closeMenu": "Close"
     },
     "sidenav": {
+        "home": "Home",
         "brand": "NafsCare",
         "menu": "Menu",
         "appointments": "Appointments",
@@ -234,6 +235,14 @@
             "openSlotsTitle": "Open Appointments",
             "slotUntil": "Until {time}",
             "noSlots": "No open slots available.",
+            "bookSlotCta": "Book",
+            "booking": "Booking…",
+            "bookDialogTitle": "Book this session",
+            "bookDialogDescription": "Confirm booking for {when}? This reserves the slot with this counselor.",
+            "bookDialogCancel": "Not now",
+            "bookDialogConfirm": "Confirm booking",
+            "bookSuccess": "Appointment booked.",
+            "bookFailed": "Could not book this slot. Try again.",
             "pricingTitle": "Transparent Pricing",
             "pricingSession": "{minutes}-minute online session",
             "pricingNoFees": "Zero hidden platform fees",

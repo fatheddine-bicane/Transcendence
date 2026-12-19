@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarDays, SlidersHorizontal, Users } from 'lucide-react';
+import { CalendarClock, CalendarDays, SlidersHorizontal, Users, Home } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { getLocaleTxtDir } from '@/i18n/routing';
@@ -50,6 +50,15 @@ async function DashboardSidebar() {
                     <SidebarGroupLabel>{t('menu')}</SidebarGroupLabel>
                     <SidebarGroupContent>
                         <SidebarMenu>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton
+                                    render={<Link href="/dashboard" />}
+                                    tooltip={t('home')}
+                                >
+                                    <Home />
+                                    <span>{t('home')}</span>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
                             {isCounselor && (
                                 <>
                                     <SidebarMenuItem>

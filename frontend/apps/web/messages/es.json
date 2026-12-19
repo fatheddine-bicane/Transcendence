@@ -15,6 +15,7 @@
         "closeMenu": "Cerrar"
     },
     "sidenav": {
+        "home": "Inicio",
         "brand": "NafsCare",
         "menu": "Menú",
         "appointments": "Citas",
@@ -234,6 +235,14 @@
             "openSlotsTitle": "Citas abiertas",
             "slotUntil": "Hasta {time}",
             "noSlots": "No hay horarios disponibles.",
+            "bookSlotCta": "Reservar",
+            "booking": "Reservando…",
+            "bookDialogTitle": "Reservar esta sesión",
+            "bookDialogDescription": "¿Confirmar la reserva para {when}? Esto reserva la franja con este consejero.",
+            "bookDialogCancel": "Ahora no",
+            "bookDialogConfirm": "Confirmar reserva",
+            "bookSuccess": "Cita reservada.",
+            "bookFailed": "No se pudo reservar esta franja. Inténtalo de nuevo.",
             "pricingTitle": "Precios transparentes",
             "pricingSession": "Sesión en línea de {minutes} minutos",
             "pricingNoFees": "Sin comisiones ocultas de la plataforma",

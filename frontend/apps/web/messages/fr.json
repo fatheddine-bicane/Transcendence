@@ -15,6 +15,7 @@
         "closeMenu": "Fermer"
     },
     "sidenav": {
+        "home": "Accueil",
         "brand": "NafsCare",
         "menu": "Menu",
         "appointments": "Rendez-vous",
@@ -234,6 +235,14 @@
             "openSlotsTitle": "Rendez-vous ouverts",
             "slotUntil": "Jusqu'à {time}",
             "noSlots": "Aucun créneau disponible.",
+            "bookSlotCta": "Réserver",
+            "booking": "Réservation…",
+            "bookDialogTitle": "Réserver cette séance",
+            "bookDialogDescription": "Confirmer la réservation pour {when} ? Cela réserve le créneau avec ce conseiller.",
+            "bookDialogCancel": "Pas maintenant",
+            "bookDialogConfirm": "Confirmer",
+            "bookSuccess": "Rendez-vous réservé.",
+            "bookFailed": "Impossible de réserver ce créneau. Réessayez.",
             "pricingTitle": "Tarification transparente",
             "pricingSession": "Séance en ligne de {minutes} minutes",
             "pricingNoFees": "Aucun frais de plateforme caché",
