@@ -16,6 +16,7 @@ const PATIENT_LANGUAGE_NAMES = [
     'French',
     'Standard Arabic',
     'English',
+    'Spanish',
 ] as const;
 
 const upsertPatientPreferencesSchema = z.object({
