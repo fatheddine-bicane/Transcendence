@@ -21,6 +21,7 @@ import {
     JWTPair,
     PASSWORD_CHANGE_PURPOSE,
     RefreshTokenPayload,
+    type AccessTokenPayload,
     type PasswordChangeTokenPayload,
     type SignInResult,
 } from './dto/auth.dto.js';
@@ -118,10 +119,11 @@ export class AuthService {
     }
 
     async updatePassword(
-        userId: number,
+        token: string,
         currentPassword: string,
         newPassword: string,
     ): Promise<void> {
+        const userId = this.verifyPasswordUpdateAccessToken(token);
         const user = await this.prisma.users.findUnique({
             where: { id: userId },
             select: { hashed_password: true, must_change_password: true },
@@ -150,6 +152,33 @@ export class AuthService {
                 ERROR_MESSAGES.AUTH.PASSWORD_CHANGE_CONFLICT,
             );
         }
+    }
+
+    private verifyPasswordUpdateAccessToken(token: string): number {
+        let payload: AccessTokenPayload;
+        try {
+            payload = this.jwtService.verify<AccessTokenPayload>(token);
+        } catch {
+            throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
+        }
+
+        if (
+            !payload ||
+            typeof payload !== 'object' ||
+            typeof payload.sub !== 'string' ||
+            !Object.values(UserType).includes(payload.user_type) ||
+            'purpose' in payload ||
+            'family' in payload ||
+            'jti' in payload
+        ) {
+            throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
+        }
+
+        const userId = parseUserIdFromSub(payload.sub);
+        if (userId === undefined || userId <= 0 || userId > 2_147_483_647) {
+            throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
+        }
+        return userId;
     }
 
     async issuePasswordChangeToken(userId: number): Promise<string> {

@@ -86,10 +86,15 @@ export class AuthController {
     @HttpCode(HttpStatus.NO_CONTENT)
     async updatePassword(
         @Body(StrictValidationPipe) body: UpdatePasswordDto,
-        @Req() req: Request & RequestUserObject,
+        @Req() req: Request,
     ): Promise<void> {
+        const token = extractBearerToken(req.headers.authorization);
+        if (!token) {
+            throw new UnauthorizedException();
+        }
+
         await this.authService.updatePassword(
-            req.user.id,
+            token,
             body.currentPassword,
             body.newPassword,
         );

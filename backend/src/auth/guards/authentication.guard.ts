@@ -11,13 +11,14 @@ import type { Request } from 'express';
 import { JwtService } from '@nestjs/jwt';
 import {
     SUPPORTED_LANGUAGES,
+    type AccessTokenPayload,
     type RequestUserObject,
     type SupportedLanguage,
 } from '../dto/auth.dto.js';
 import { ERROR_MESSAGES } from '../../common/constants/error-messages.js';
 import { markLogged } from '../../common/logger/logger.config.js';
 import { RolesService } from '../../roles/roles.service.js';
-import { extractBearerToken, parseAccessTokenClaims } from '../utils/jwt.js';
+import { extractBearerToken, parseUserIdFromSub } from '../utils/jwt.js';
 import { Socket } from 'socket.io';
 import { WsException } from '@nestjs/websockets';
 
@@ -56,15 +57,16 @@ export class AuthenticationGuard implements CanActivate {
         let userType: RequestUserObject['user']['userType'];
 
         try {
-            const claims = parseAccessTokenClaims(
-                this.jwtService.verify(accessToken),
-            );
-            if (!claims) {
+            const token =
+                this.jwtService.verify<AccessTokenPayload>(accessToken);
+            const parsedUserId = parseUserIdFromSub(token.sub);
+            if (parsedUserId === undefined) {
                 throw new UnauthorizedException(
                     ERROR_MESSAGES.AUTH.UNAUTHORIZED,
                 );
             }
-            ({ userId, userType } = claims);
+            userId = parsedUserId;
+            userType = token.user_type;
         } catch (error) {
             if (error instanceof UnauthorizedException) {
                 throw error;
@@ -110,13 +112,14 @@ export class AuthenticationGuard implements CanActivate {
         let userType: RequestUserObject['user']['userType'];
 
         try {
-            const claims = parseAccessTokenClaims(
-                this.jwtService.verify(accessToken),
-            );
-            if (!claims) {
+            const token =
+                this.jwtService.verify<AccessTokenPayload>(accessToken);
+            const parsedUserId = parseUserIdFromSub(token.sub);
+            if (parsedUserId === undefined) {
                 throw new WsException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
             }
-            ({ userId, userType } = claims);
+            userId = parsedUserId;
+            userType = token.user_type;
         } catch (error) {
             if (error instanceof WsException) {
                 throw error;
