@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { listCounselors, resolveCounselorDetails } from '@/lib/api/counselors';
+import {
+    getMyCounselorReview,
+    listCounselors,
+    resolveCounselorDetails,
+} from '@/lib/api/counselors';
 import { listCounselorsInputSchema } from '@/validation/list-counselors';
 import { authenticatedProcedure, createTRPCRouter } from '@/trpc/init';
 import { mapApiError } from '@/trpc/map-api-error';
@@ -32,4 +36,15 @@ export const counselorsRouter = createTRPCRouter({
                 mapApiError(error);
             }
         }),
+
+    myReview: authenticatedProcedure.query(async ({ ctx }) => {
+        const { data, error } = await getMyCounselorReview(
+            ctx.accessToken,
+            ctx.locale,
+        );
+        if (error) {
+            mapApiError(error);
+        }
+        return data;
+    }),
 });

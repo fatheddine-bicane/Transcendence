@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger.server';
 import type { ListCounselorsInput } from '@/validation/list-counselors';
 import type {
     CounselorDetailsDto,
+    CounselorReviewResult,
     GetCounselorResult,
     ListCounselorsResult,
 } from './types';
@@ -64,11 +65,23 @@ async function resolveCounselorDetails(
     return toCounselorDetails(data);
 }
 
-export { listCounselors, getCounselor, resolveCounselorDetails };
+async function getMyCounselorReview(accessToken: string, lang?: string) {
+    return apiFetchAuth<CounselorReviewResult>(
+        `${COUNSELORS_BASE}/review/me`,
+        { method: 'GET', logger, caller: `${component}.reviewMe`, lang },
+        accessToken,
+    );
+}
+
+export { listCounselors, getCounselor, resolveCounselorDetails, getMyCounselorReview };
 export type {
+    CounselorApprovalDocumentType,
     CounselorGender,
     CounselorDto,
     CounselorDetailsDto,
+    CounselorReviewProfileDto,
+    CounselorReviewResult,
+    CounselorReviewStatus,
     ListCounselorsResult,
     GetCounselorResult,
 } from './types';

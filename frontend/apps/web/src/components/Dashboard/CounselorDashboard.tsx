@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { CounesolorOnboarding } from '@/components/Dashboard/CounesolorOnboarding';
 import { CounselorDashboardContent } from '@/components/Dashboard/CounselorDashboardContent';
 import { CounselorDashboardSkeleton } from '@/components/Dashboard/CounselorDashboardSkeleton';
 import { getQueryClient, HydrateClient, trpc } from '@/trpc/server';
@@ -11,6 +12,16 @@ function greetingPeriodForHour(hour: number) {
 
 async function CounselorDashboard() {
     const queryClient = getQueryClient();
+    const review = await queryClient.query(trpc.counselors.myReview.queryOptions());
+
+    if (review.review_status !== 'APPROVED') {
+        return (
+            <HydrateClient>
+                <CounesolorOnboarding />
+            </HydrateClient>
+        );
+    }
+
     const greetingPeriod = greetingPeriodForHour(new Date().getHours());
 
     await Promise.all([
