@@ -96,6 +96,104 @@ describe('Auth', () => {
     it('should successfully sign in a patient user', async () => {
         await signIn({ patients: { create: {} } });
     });
+
+    it.each([UserType.PATIENT, UserType.COUNSELOR, UserType.INTERNAL])(
+        'lets a signed-in %s update their own password',
+        async (userType) => {
+            const email = `password-update-${userType}@example.test`;
+            const currentPassword = 'OriginalPassword@2026';
+            const newPassword = 'UpdatedPassword@2026';
+            const payload = { currentPassword, newPassword };
+            const signedUp = await request(authController.getHttpServer())
+                .post(`/auth/sign-up/${userType}`)
+                .send({
+                    type: userType,
+                    firstName: 'Test',
+                    lastName: 'User',
+                    email,
+                    password: currentPassword,
+                })
+                .expect(HttpStatus.CREATED);
+
+            const accessToken = signedUp.body.accessToken as string;
+            const refreshCookie = (
+                signedUp.headers['set-cookie'] as unknown as string[]
+            ).find((cookie) => cookie.startsWith('refreshToken='));
+            const refreshToken = refreshCookie
+                ?.split(';')[0]
+                .slice('refreshToken='.length);
+
+            const update = (token?: string) => {
+                const call = request(authController.getHttpServer()).patch(
+                    '/auth/change-password',
+                );
+                return token
+                    ? call.set('Authorization', `Bearer ${token}`)
+                    : call;
+            };
+            const login = (password: string) =>
+                request(authController.getHttpServer())
+                    .post('/auth/sign-in')
+                    .send({ email, password });
+
+            await update().send(payload).expect(HttpStatus.UNAUTHORIZED);
+            expect(refreshToken).toBeDefined();
+            await update(refreshToken)
+                .send(payload)
+                .expect(HttpStatus.UNAUTHORIZED);
+            await update(accessToken)
+                .send({ ...payload, userId: 123 })
+                .expect(HttpStatus.BAD_REQUEST);
+            await update(accessToken)
+                .send({ ...payload, currentPassword: 'WrongPassword@2026' })
+                .expect(HttpStatus.BAD_REQUEST);
+            await login(currentPassword).expect(HttpStatus.OK);
+
+            await update(accessToken)
+                .send(payload)
+                .expect(HttpStatus.NO_CONTENT);
+            await login(currentPassword).expect(HttpStatus.UNAUTHORIZED);
+            await login(newPassword).expect(HttpStatus.OK);
+        },
+    );
+
+    it('keeps the temporary-password POST flow separate from the signed-in PATCH flow', async () => {
+        const email = 'temporary-password@example.test';
+        const currentPassword = 'TemporaryPassword@2026';
+        const newPassword = 'PermanentPassword@2026';
+        await prisma.users.create({
+            data: {
+                first_name: 'Invited',
+                last_name: 'User',
+                email,
+                hashed_password: await hash(currentPassword),
+                must_change_password: true,
+                internals: { create: {} },
+            },
+        });
+
+        const signedIn = await request(authController.getHttpServer())
+            .post('/auth/sign-in')
+            .send({ email, password: currentPassword })
+            .expect(HttpStatus.OK);
+        const token = signedIn.body.changePasswordToken as string;
+        expect(token).toEqual(expect.any(String));
+        await request(authController.getHttpServer())
+            .patch('/auth/change-password')
+            .set('Authorization', `Bearer ${token}`)
+            .send({ currentPassword, newPassword })
+            .expect(HttpStatus.UNAUTHORIZED);
+        await request(authController.getHttpServer())
+            .post('/auth/change-password')
+            .set('Authorization', `Bearer ${token}`)
+            .send({ newPassword })
+            .expect(HttpStatus.NO_CONTENT);
+        const regularSignIn = await request(authController.getHttpServer())
+            .post('/auth/sign-in')
+            .send({ email, password: newPassword })
+            .expect(HttpStatus.OK);
+        expect(regularSignIn.body.accessToken).toEqual(expect.any(String));
+    });
     // -------------------------------------------------------
 
     // TEST: /auth/sign-up/:user_type
