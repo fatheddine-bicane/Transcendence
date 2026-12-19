@@ -19,6 +19,8 @@ import { ERROR_MESSAGES } from '../../common/constants/error-messages.js';
 import { markLogged } from '../../common/logger/logger.config.js';
 import { RolesService } from '../../roles/roles.service.js';
 import { extractBearerToken, parseUserIdFromSub } from '../utils/jwt.js';
+import { Socket } from 'socket.io';
+import { WsException } from '@nestjs/websockets';
 
 const DEFAULT_LANGUAGE: SupportedLanguage = 'en';
 
@@ -39,6 +41,9 @@ export class AuthenticationGuard implements CanActivate {
         );
         if (isPublicRoute) return true;
 
+        if (context.getType() === 'ws') {
+            return this.handleWs(context);
+        }
         const request = context
             .switchToHttp()
             .getRequest<Request & RequestUserObject>();
@@ -84,6 +89,56 @@ export class AuthenticationGuard implements CanActivate {
             permissions: userRole.permissions,
         };
         return true;
+    }
+
+    private async handleWs(context: ExecutionContext): Promise<boolean> {
+        const client = context.switchToWs().getClient<Socket>();
+        await this.authenticateSocket(client);
+        return true;
+    }
+
+    async authenticateSocket(client: Socket): Promise<void> {
+        const authHeader = client.handshake.headers?.authorization;
+        const handshakeToken = client.handshake.auth?.token;
+
+        const accessToken =
+            (typeof handshakeToken === 'string'
+                ? handshakeToken.replace(/^Bearer\s+/i, '')
+                : undefined) ?? extractBearerToken(authHeader);
+        if (!accessToken) {
+            throw new WsException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
+        }
+        let userId: number;
+        let userType: RequestUserObject['user']['userType'];
+
+        try {
+            const token =
+                this.jwtService.verify<AccessTokenPayload>(accessToken);
+            const parsedUserId = parseUserIdFromSub(token.sub);
+            if (parsedUserId === undefined) {
+                throw new WsException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
+            }
+            userId = parsedUserId;
+            userType = token.user_type;
+        } catch (error) {
+            if (error instanceof WsException) {
+                throw error;
+            }
+            this.logger.warn({ err: error }, 'Websocket authentication failed');
+            throw markLogged(new WsException(ERROR_MESSAGES.AUTH.UNAUTHORIZED));
+        }
+        const userRole = await this.roles.getUserRole(userId);
+        const rawLang: unknown = client.handshake.headers?.['accept-language'];
+        client.data.user = {
+            id: userId,
+            userType,
+            lang: this.isSupportedLanguage(rawLang)
+                ? rawLang
+                : DEFAULT_LANGUAGE,
+            role: userRole.role,
+            roleId: userRole.roleId,
+            Permissions: userRole.permissions,
+        };
     }
 
     private resolveLanguage(request: Request): SupportedLanguage {

@@ -12,6 +12,7 @@ function createExecutionContext(
     request: Record<string, unknown>,
 ): ExecutionContext {
     return {
+        getType: () => 'http',
         getHandler: () => ({}),
         getClass: () => ({}),
         switchToHttp: () => ({
