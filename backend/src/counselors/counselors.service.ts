@@ -1,6 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
-import { counselors_review_status } from '../generated/prisma/enums.js';
+import {
+    counselors_review_status,
+    slot_state,
+} from '../generated/prisma/enums.js';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 import { resolvePagination } from '../common/pagination/resolve-pagination.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -34,6 +37,11 @@ const counselorListSelect = {
     },
     specialties: {
         include: { specialty: true },
+    },
+    _count: {
+        select: {
+            slots: { where: { slot_state: slot_state.LIVE } },
+        },
     },
 } satisfies Prisma.counselorsSelect;
 
@@ -230,6 +238,7 @@ export class CounselorsService {
             price: row.price === null ? null : Number(row.price),
             specialties: row.specialties.map((s) => s.specialty.name),
             languages: profile?.languages.map((l) => l.language.name) ?? [],
+            openSlotCount: row._count.slots,
         };
     };
 

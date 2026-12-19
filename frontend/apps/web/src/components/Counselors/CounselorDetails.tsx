@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
     ArrowLeft,
@@ -12,15 +12,12 @@ import {
     Languages,
 } from 'lucide-react';
 import { Button } from '@repo/ui/components/ui/button';
-import { cn } from '@repo/ui/lib/utils';
+import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import { routes } from '@/lib/routes';
 import { initials } from '@/lib/utils';
 import { useTRPC } from '@/trpc/client';
 import { specialtyIconFor } from './specialty-icons';
-
-const CARD =
-    'relative rounded-2xl border border-sidebar-border bg-white p-6 shadow-[0px_2px_8px_-2px_#1f29370a] sm:p-8';
 
 const SESSION_MINUTES = 50;
 
@@ -31,6 +28,7 @@ type CounselorDetailsProps = {
 function CounselorDetails({ counselorId }: CounselorDetailsProps) {
     const t = useTranslations('counselorsPage.details');
     const tCard = useTranslations('counselorsPage.card');
+    const format = useFormatter();
     const trpc = useTRPC();
     const { data: counselor } = useSuspenseQuery(
         trpc.counselors.get.queryOptions({ id: counselorId }),
@@ -54,8 +52,8 @@ function CounselorDetails({ counselorId }: CounselorDetailsProps) {
                 </Link>
             </div>
 
-            <section className={CARD}>
-                <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <Card>
+                <CardContent className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
                         <div className="relative w-fit shrink-0">
                             {counselor.avatarUrl ? (
@@ -137,97 +135,136 @@ function CounselorDetails({ counselorId }: CounselorDetailsProps) {
                             {t('bookOnline')}
                         </Button>
                     </div>
-                </div>
-            </section>
+                </CardContent>
+            </Card>
 
             <div className="grid gap-6 pt-3 lg:grid-cols-12">
                 <div className="flex flex-col gap-8 lg:col-span-8">
-                    <section className={cn(CARD, 'flex flex-col gap-4')}>
-                        <h2 className="font-jakarta text-neutral-light text-xl font-semibold">
-                            {t('aboutTitle')}
-                        </h2>
-                        <div className="text-foreground flex flex-col gap-4 text-base leading-6.5">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-xl">{t('aboutTitle')}</CardTitle>
+                        </CardHeader>
+                        <CardContent className="text-foreground flex flex-col gap-4 text-base leading-6.5">
                             {counselor.aboutParagraphs.map((paragraph) => (
                                 <p key={paragraph.slice(0, 48)}>{paragraph}</p>
                             ))}
-                        </div>
-                    </section>
+                        </CardContent>
+                    </Card>
 
                     {counselor.specialties.length > 0 && (
-                        <section className={cn(CARD, 'flex flex-col gap-4')}>
-                            <h2 className="font-jakarta text-neutral-light text-xl font-semibold">
-                                {t('specialtiesTitle')}
-                            </h2>
-                            <ul className="flex flex-wrap gap-3">
-                                {counselor.specialties.map((specialty, index) => {
-                                    const SpecialtyIcon = specialtyIconFor(specialty, index);
-                                    return (
-                                        <li
-                                            key={specialty}
-                                            className="border-primary/40 bg-primary-lighter text-primary inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium"
-                                        >
-                                            <SpecialtyIcon className="size-4.5" aria-hidden />
-                                            {specialty}
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </section>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-xl">{t('specialtiesTitle')}</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <ul className="flex flex-wrap gap-3">
+                                    {counselor.specialties.map((specialty, index) => {
+                                        const SpecialtyIcon = specialtyIconFor(specialty, index);
+                                        return (
+                                            <li
+                                                key={specialty}
+                                                className="border-primary/40 bg-primary-lighter text-primary inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium"
+                                            >
+                                                <SpecialtyIcon className="size-4.5" aria-hidden />
+                                                {specialty}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </CardContent>
+                        </Card>
                     )}
 
-                    <section className={cn(CARD, 'flex flex-col gap-4')}>
-                        <h2 className="font-jakarta text-neutral-light text-xl font-semibold">
-                            {t('openSlotsTitle')}
-                        </h2>
-                        {slots.length > 0 ? (
-                            <ul className="flex flex-col gap-3">
-                                {slots.map((slot) => (
-                                    <li
-                                        key={slot.slotId}
-                                        className="border-sidebar-border bg-accent flex flex-wrap items-baseline justify-between gap-2 rounded-xl border px-4 py-3 text-sm"
-                                    >
-                                        <span className="text-neutral-light font-medium">
-                                            #{slot.slotId}
-                                        </span>
-                                        <span className="text-foreground">
-                                            {slot.startTime} → {slot.endTime}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className="text-foreground text-sm">{t('noSlots')}</p>
-                        )}
-                    </section>
+                    {counselor.languages.length > 0 && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-xl">{t('languagesTitle')}</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <ul className="flex flex-wrap gap-3">
+                                    {counselor.languages.map((language) => (
+                                        <li
+                                            key={language}
+                                            className="border-primary/40 bg-primary-lighter text-primary inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium"
+                                        >
+                                            <Languages className="size-4.5" aria-hidden />
+                                            {language}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-xl">{t('openSlotsTitle')}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {slots.length > 0 ? (
+                                <ul className="flex flex-col gap-3">
+                                    {slots.map((slot) => {
+                                        const start = new Date(slot.startTime);
+                                        const end = new Date(slot.endTime);
+
+                                        return (
+                                            <li
+                                                key={slot.slotId}
+                                                className="border-sidebar-border bg-accent flex flex-col gap-0.5 rounded-xl border px-4 py-3"
+                                            >
+                                                <span className="text-neutral-light text-sm font-medium">
+                                                    {format.dateTime(start, {
+                                                        dateStyle: 'medium',
+                                                        timeStyle: 'short',
+                                                    })}
+                                                </span>
+                                                <span className="text-muted-foreground text-sm">
+                                                    {t('slotUntil', {
+                                                        time: format.dateTime(end, {
+                                                            timeStyle: 'short',
+                                                        }),
+                                                    })}
+                                                </span>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            ) : (
+                                <p className="text-foreground text-sm">{t('noSlots')}</p>
+                            )}
+                        </CardContent>
+                    </Card>
                 </div>
 
                 <aside className="flex flex-col gap-5 lg:col-span-4">
-                    <section className={cn(CARD, 'flex flex-col gap-4 !p-6')}>
-                        <h3 className="text-neutral-light text-lg font-semibold">
-                            {t('pricingTitle')}
-                        </h3>
-                        <ul className="flex flex-col gap-3">
-                            <li className="flex items-center justify-between gap-3">
-                                <span className="text-foreground inline-flex items-center gap-2 text-sm">
-                                    <Check className="text-primary size-4.5" aria-hidden />
-                                    {t('pricingSession', { minutes: SESSION_MINUTES })}
-                                </span>
-                                {counselor.price != null && (
-                                    <span className="text-neutral-light shrink-0 text-sm font-semibold">
-                                        {tCard('priceAmount', { price: counselor.price })}
+                    <Card size="sm">
+                        <CardHeader>
+                            <CardTitle className="text-lg">{t('pricingTitle')}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <ul className="flex flex-col gap-3">
+                                <li className="flex items-center justify-between gap-3">
+                                    <span className="text-foreground inline-flex items-center gap-2 text-sm">
+                                        <Check className="text-primary size-4.5" aria-hidden />
+                                        {t('pricingSession', { minutes: SESSION_MINUTES })}
                                     </span>
-                                )}
-                            </li>
-                            <li className="text-foreground inline-flex items-center gap-2 text-sm">
-                                <Check className="text-primary size-4.5" aria-hidden />
-                                {t('pricingNoFees')}
-                            </li>
-                            <li className="text-foreground inline-flex items-center gap-2 text-sm">
-                                <Check className="text-primary size-4.5" aria-hidden />
-                                {t('pricingRematch')}
-                            </li>
-                        </ul>
-                    </section>
+                                    {counselor.price != null && (
+                                        <span className="text-neutral-light shrink-0 text-sm font-semibold">
+                                            {tCard('priceAmount', { price: counselor.price })}
+                                        </span>
+                                    )}
+                                </li>
+                                <li className="text-foreground inline-flex items-center gap-2 text-sm">
+                                    <Check className="text-primary size-4.5" aria-hidden />
+                                    {t('pricingNoFees')}
+                                </li>
+                                <li className="text-foreground inline-flex items-center gap-2 text-sm">
+                                    <Check className="text-primary size-4.5" aria-hidden />
+                                    {t('pricingRematch')}
+                                </li>
+                            </ul>
+                        </CardContent>
+                    </Card>
                 </aside>
             </div>
         </div>

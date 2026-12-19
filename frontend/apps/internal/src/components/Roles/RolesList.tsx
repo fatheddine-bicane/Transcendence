@@ -64,8 +64,8 @@ function RoleCard({ role, canUpdate, canDelete }: RoleCardProps) {
     const showDelete = canDelete && !role.isSystem && role.userCount === 0;
 
     return (
-        <Card size="sm" className="shadow-sm">
-            <CardHeader className="border-border border-b">
+        <Card size="sm">
+            <CardHeader className="border-sidebar-border border-b">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <CardTitle className="flex items-center gap-2">

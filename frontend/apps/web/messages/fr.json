@@ -18,9 +18,40 @@
         "brand": "NafsCare",
         "menu": "Menu",
         "appointments": "Rendez-vous",
+        "availability": "Disponibilités",
         "counselors": "Conseillers",
         "preferences": "Préférences",
         "logout": "Se déconnecter"
+    },
+    "availabilityPage": {
+        "title": "Vos disponibilités",
+        "description": "Créez des créneaux ouverts que les patients peuvent réserver. Chaque créneau doit commencer au moins 30 minutes à l'avance et durer au moins une heure.",
+        "createTitle": "Créer un créneau",
+        "createDescription": "Choisissez une heure de début et de fin pour un nouveau rendez-vous ouvert.",
+        "startLabel": "Début",
+        "endLabel": "Fin",
+        "pickDateTime": "Choisir une date et une heure",
+        "timeLabel": "Heure",
+        "createCta": "Créer le créneau",
+        "creating": "Création…",
+        "listTitle": "Créneaux ouverts",
+        "listDescription": "Créneaux en ligne visibles par les patients sur votre profil.",
+        "empty": "Vous n'avez pas encore de créneaux ouverts.",
+        "until": "Jusqu'à {time}",
+        "cancelCta": "Annuler le créneau",
+        "canceling": "Annulation…",
+        "deleteDialogTitle": "Annuler le créneau ouvert",
+        "deleteDialogDescription": "Annuler le créneau du {when} ? Les patients ne pourront plus le réserver.",
+        "deleteDialogKeep": "Conserver",
+        "deleteDialogConfirm": "Annuler le créneau",
+        "deleteDialogConfirming": "Annulation…",
+        "deleteSuccess": "Créneau annulé.",
+        "errors": {
+            "invalidTimes": "Indiquez des heures de début et de fin valides.",
+            "minDuration": "Les créneaux doivent durer au moins une heure.",
+            "createFailed": "Impossible de créer ce créneau. Réessayez.",
+            "deleteFailed": "Impossible d'annuler ce créneau. Réessayez."
+        }
     },
     "dashboardPage": {
         "patient": {
@@ -54,9 +85,41 @@
             "footerPrompt": "Prêt à commencer ? Prenez une minute pour découvrir des conseillers alignés avec votre situation.",
             "footerExplore": "Explorer les conseillers recommandés"
         },
+        "appointments": {
+            "title": "Rendez-vous à venir",
+            "descriptionPatient": "Vos séances réservées. Les horaires sont affichés dans votre fuseau local.",
+            "descriptionCounselor": "Séances en attente réservées par des patients. Horaires affichés dans votre fuseau local.",
+            "empty": "Aucun rendez-vous à venir pour le moment.",
+            "patientLabel": "Patient n°{id}",
+            "counselorLabel": "Conseiller n°{id}",
+            "sessionTag": "Séance chiffrée",
+            "cancelCta": "Annuler",
+            "canceling": "Annulation…",
+            "cancelDialogTitle": "Annuler le rendez-vous",
+            "cancelDialogDescription": "Annuler la séance avec {party} le {when} ? Cette action est irréversible.",
+            "cancelDialogKeep": "Conserver",
+            "cancelDialogConfirm": "Annuler le rendez-vous",
+            "cancelSuccess": "Rendez-vous annulé.",
+            "cancelFailed": "Impossible d'annuler ce rendez-vous. Réessayez."
+        },
         "counselor": {
-            "title": "Tableau de bord conseiller",
-            "description": "Votre espace conseiller apparaîtra ici bientôt."
+            "greeting": {
+                "morning": "Bonjour",
+                "afternoon": "Bon après-midi",
+                "evening": "Bonsoir"
+            },
+            "badgeVerified": "SGG / Ordre National vérifié",
+            "badgeRemote": "Télépratique 100 % à distance",
+            "subtitle": "Vos salles de télépratique chiffrées sont prêtes. Consultez vos prochaines séances et ouvrez de nouveaux créneaux pour les patients.",
+            "kpiUpcomingLabel": "Rendez-vous à venir",
+            "kpiUpcomingBadge": "Planifié",
+            "kpiSlotsLabel": "Créneaux ouverts",
+            "kpiSlotsBadge": "En ligne",
+            "quickActionsTitle": "Actions rapides",
+            "manageAvailability": "Gérer les disponibilités",
+            "viewAllSlots": "Voir tous les créneaux ouverts",
+            "cndpTitle": "Confidentialité — Loi CNDP 09-08",
+            "cndpBody": "Les notes cliniques et données de séance restent chiffrées et confidentielles conformément à la loi marocaine 09-08."
         }
     },
     "preferencesPage": {
@@ -156,6 +219,7 @@
             "priceAmount": "{price} MAD",
             "priceDuration": "/ {minutes} min",
             "priceUnavailable": "Prix sur demande",
+            "openSlots": "{count, plural, =0 {Aucun créneau ouvert} one {1 créneau ouvert} other {# créneaux ouverts}}",
             "viewProfile": "Voir le profil",
             "bookSession": "Réserver"
         },
@@ -166,7 +230,9 @@
             "bookOnline": "Réserver une séance en ligne",
             "aboutTitle": "À propos de ma pratique",
             "specialtiesTitle": "Domaines d'intervention & spécialités",
+            "languagesTitle": "Langues",
             "openSlotsTitle": "Rendez-vous ouverts",
+            "slotUntil": "Jusqu'à {time}",
             "noSlots": "Aucun créneau disponible.",
             "pricingTitle": "Tarification transparente",
             "pricingSession": "Séance en ligne de {minutes} minutes",
@@ -444,6 +510,8 @@
         "passwordsMatch": "Les mots de passe ne correspondent pas.",
         "phone": "Saisissez un numéro de mobile marocain valide.",
         "terms": "Vous devez accepter les conditions pour continuer.",
+        "endAfterStart": "L'heure de fin doit être postérieure à l'heure de début.",
+        "minDuration": "Les créneaux doivent durer au moins une heure.",
         "invalid": "Entrée invalide."
     },
     "notFoundPage": {

@@ -1,9 +1,9 @@
-import { CalendarDays, SlidersHorizontal, Users } from 'lucide-react';
+import { CalendarClock, CalendarDays, SlidersHorizontal, Users } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { getLocaleTxtDir } from '@/i18n/routing';
 import { SidebarSignOut } from '@/components/Dashboard/SidebarSignOut';
-import { getValidAccessToken, isPatientAccessToken } from '@/lib/api/auth';
+import { getValidAccessToken, isCounselorAccessToken, isPatientAccessToken } from '@/lib/api/auth';
 import { routes } from '@/lib/routes';
 import {
     Sidebar,
@@ -25,6 +25,7 @@ async function DashboardSidebar() {
     const side = getLocaleTxtDir(locale) === 'rtl' ? 'right' : 'left';
     const accessToken = await getValidAccessToken();
     const isPatient = accessToken != null && isPatientAccessToken(accessToken);
+    const isCounselor = accessToken != null && isCounselorAccessToken(accessToken);
 
     return (
         <Sidebar collapsible="icon" side={side} dir={side === 'right' ? 'rtl' : 'ltr'}>
@@ -49,15 +50,28 @@ async function DashboardSidebar() {
                     <SidebarGroupLabel>{t('menu')}</SidebarGroupLabel>
                     <SidebarGroupContent>
                         <SidebarMenu>
-                            <SidebarMenuItem>
-                                <SidebarMenuButton
-                                    render={<Link href="/dashboard" />}
-                                    tooltip={t('appointments')}
-                                >
-                                    <CalendarDays />
-                                    <span>{t('appointments')}</span>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
+                            {isCounselor && (
+                                <>
+                                    <SidebarMenuItem>
+                                        <SidebarMenuButton
+                                            render={<Link href="/dashboard" />}
+                                            tooltip={t('appointments')}
+                                        >
+                                            <CalendarDays />
+                                            <span>{t('appointments')}</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                    <SidebarMenuItem>
+                                        <SidebarMenuButton
+                                            render={<Link href={routes.availability} />}
+                                            tooltip={t('availability')}
+                                        >
+                                            <CalendarClock />
+                                            <span>{t('availability')}</span>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                </>
+                            )}
                             {isPatient && (
                                 <>
                                     <SidebarMenuItem>

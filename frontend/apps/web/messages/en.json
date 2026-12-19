@@ -18,9 +18,40 @@
         "brand": "NafsCare",
         "menu": "Menu",
         "appointments": "Appointments",
+        "availability": "Availability",
         "counselors": "Counselors",
         "preferences": "Preferences",
         "logout": "Log out"
+    },
+    "availabilityPage": {
+        "title": "Your Availability",
+        "description": "Create open appointment slots patients can book. Each slot must start at least 30 minutes from now and last at least one hour.",
+        "createTitle": "Create a slot",
+        "createDescription": "Pick a start and end time for a new open appointment.",
+        "startLabel": "Starts",
+        "endLabel": "Ends",
+        "pickDateTime": "Pick a date and time",
+        "timeLabel": "Time",
+        "createCta": "Create slot",
+        "creating": "Creating…",
+        "listTitle": "Open slots",
+        "listDescription": "Live slots visible to patients on your profile.",
+        "empty": "You have no open slots yet.",
+        "until": "Until {time}",
+        "cancelCta": "Cancel slot",
+        "canceling": "Canceling…",
+        "deleteDialogTitle": "Cancel open slot",
+        "deleteDialogDescription": "Cancel the open slot on {when}? Patients will no longer be able to book it.",
+        "deleteDialogKeep": "Keep slot",
+        "deleteDialogConfirm": "Cancel slot",
+        "deleteDialogConfirming": "Canceling…",
+        "deleteSuccess": "Slot canceled.",
+        "errors": {
+            "invalidTimes": "Enter valid start and end times.",
+            "minDuration": "Slots must be at least one hour long.",
+            "createFailed": "Could not create this slot. Try again.",
+            "deleteFailed": "Could not cancel this slot. Try again."
+        }
     },
     "dashboardPage": {
         "patient": {
@@ -54,9 +85,41 @@
             "footerPrompt": "Ready to start? Take a peaceful minute to discover counselors aligned with your current life situation.",
             "footerExplore": "Explore Recommended Counselors"
         },
+        "appointments": {
+            "title": "Upcoming appointments",
+            "descriptionPatient": "Your booked sessions. Times are shown in your local timezone.",
+            "descriptionCounselor": "Pending sessions booked by patients. Times shown in your local timezone.",
+            "empty": "No upcoming appointments yet.",
+            "patientLabel": "Patient #{id}",
+            "counselorLabel": "Counselor #{id}",
+            "sessionTag": "Encrypted session",
+            "cancelCta": "Cancel",
+            "canceling": "Canceling…",
+            "cancelDialogTitle": "Cancel appointment",
+            "cancelDialogDescription": "Cancel the session with {party} on {when}? This cannot be undone.",
+            "cancelDialogKeep": "Keep appointment",
+            "cancelDialogConfirm": "Cancel appointment",
+            "cancelSuccess": "Appointment canceled.",
+            "cancelFailed": "Could not cancel this appointment. Try again."
+        },
         "counselor": {
-            "title": "Counselor Dashboard",
-            "description": "Your counselor workspace will appear here soon."
+            "greeting": {
+                "morning": "Good morning",
+                "afternoon": "Good afternoon",
+                "evening": "Good evening"
+            },
+            "badgeVerified": "SGG / Ordre National Verified",
+            "badgeRemote": "100% Remote Telepractice",
+            "subtitle": "Your encrypted telepractice rooms are ready. Review upcoming sessions and open new booking slots for patients.",
+            "kpiUpcomingLabel": "Upcoming appointments",
+            "kpiUpcomingBadge": "Scheduled",
+            "kpiSlotsLabel": "Open booking slots",
+            "kpiSlotsBadge": "Live",
+            "quickActionsTitle": "Quick Actions",
+            "manageAvailability": "Manage Availability",
+            "viewAllSlots": "View all open slots",
+            "cndpTitle": "CNDP Law 09-08 Confidentiality",
+            "cndpBody": "Patient clinical notes and session data remain encrypted and confidential under Moroccan Law 09-08."
         }
     },
     "preferencesPage": {
@@ -156,6 +219,7 @@
             "priceAmount": "{price} MAD",
             "priceDuration": "/ {minutes} min",
             "priceUnavailable": "Price on request",
+            "openSlots": "{count, plural, =0 {No open slots} one {1 open slot} other {# open slots}}",
             "viewProfile": "View Profile",
             "bookSession": "Book Session"
         },
@@ -166,7 +230,9 @@
             "bookOnline": "Book Online Session",
             "aboutTitle": "About My Practice",
             "specialtiesTitle": "Areas of Focus & Specialties",
+            "languagesTitle": "Languages",
             "openSlotsTitle": "Open Appointments",
+            "slotUntil": "Until {time}",
             "noSlots": "No open slots available.",
             "pricingTitle": "Transparent Pricing",
             "pricingSession": "{minutes}-minute online session",
@@ -444,6 +510,8 @@
         "passwordsMatch": "Passwords do not match.",
         "phone": "Enter a valid Moroccan mobile number.",
         "terms": "You must accept the terms to continue.",
+        "endAfterStart": "End time must be after start time.",
+        "minDuration": "Slots must be at least one hour long.",
         "invalid": "Invalid input."
     },
     "notFoundPage": {

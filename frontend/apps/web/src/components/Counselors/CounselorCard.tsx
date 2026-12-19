@@ -101,6 +101,16 @@ function CounselorCard({ counselor, matchPercent }: CounselorCardProps) {
                         &ldquo;{counselor.bio}&rdquo;
                     </p>
                 )}
+
+                <p
+                    className={
+                        counselor.openSlotCount > 0
+                            ? 'text-primary text-xs font-medium tracking-[0.02em]'
+                            : 'text-muted-foreground text-xs font-medium tracking-[0.02em]'
+                    }
+                >
+                    {t('openSlots', { count: counselor.openSlotCount })}
+                </p>
             </div>
 
             <div className="border-sidebar-border flex flex-wrap items-center justify-between gap-3 border-t pt-3">

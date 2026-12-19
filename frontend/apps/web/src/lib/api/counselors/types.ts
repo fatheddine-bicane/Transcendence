@@ -10,6 +10,7 @@ export type CounselorDto = {
     price: number | null;
     specialties: string[];
     languages: string[];
+    openSlotCount: number;
 };
 
 export type CounselorDetailsDto = CounselorDto & {

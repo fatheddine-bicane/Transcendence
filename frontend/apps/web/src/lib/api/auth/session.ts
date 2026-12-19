@@ -30,6 +30,10 @@ function isPatientAccessToken(token: string) {
     return getAccessTokenUserType(token) === PATIENT_USER_TYPE;
 }
 
+function isCounselorAccessToken(token: string) {
+    return getAccessTokenUserType(token) === COUNSELOR_USER_TYPE;
+}
+
 /** Web portal allows patients and counselors only (not internal). */
 function isWebAccessToken(token: string) {
     const userType = getAccessTokenUserType(token);
@@ -47,6 +51,17 @@ async function requirePatientAccess(href = '/dashboard') {
     }
 }
 
+/**
+ * Redirect non-counselors away from counselor-only routes.
+ * Missing/expired tokens are left for `RequireAccess` → SilentRefresh.
+ */
+async function requireCounselorAccess(href = '/dashboard') {
+    const accessToken = await getValidAccessToken();
+    if (accessToken && !isCounselorAccessToken(accessToken)) {
+        redirect({ href, locale: await getLocale() });
+    }
+}
+
 export {
     COUNSELOR_USER_TYPE,
     PATIENT_USER_TYPE,
@@ -54,7 +69,9 @@ export {
     getAccessTokenUserType,
     getValidAccessToken,
     isAccessTokenExpired,
+    isCounselorAccessToken,
     isPatientAccessToken,
     isWebAccessToken,
+    requireCounselorAccess,
     requirePatientAccess,
 };

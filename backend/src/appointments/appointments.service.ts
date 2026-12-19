@@ -12,6 +12,7 @@ import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 import { AppointmentAccessUserType } from './enum/user-types.enum.js';
 import { UserAppointment } from './interfaces/user-appointments.interface.js';
+import { UserType } from '../users/enums/user-type.enum.js';
 
 @Injectable()
 export class AppointmentsService {
@@ -196,6 +197,7 @@ export class AppointmentsService {
                 patient_id: true,
                 slots: { select: { start_time: true, end_time: true } },
             },
+            orderBy: { slots: { start_time: 'asc' } },
         });
 
         return appointments.map((appointment) => {
@@ -207,5 +209,45 @@ export class AppointmentsService {
                 appointment.patient_id,
             );
         });
+    }
+
+    async getMyAppointments(userId: number, userType: UserType) {
+        if (userType === UserType.COUNSELOR) {
+            const counselor = await this.prisma.counselors.findUnique({
+                where: { user_id: userId },
+                select: { id: true },
+            });
+
+            if (!counselor) {
+                throw new NotFoundException(
+                    ERROR_MESSAGES.DB.NOT_FOUND('Counselor'),
+                );
+            }
+
+            return this.getUserAppointments(
+                AppointmentAccessUserType.COUNSELOR,
+                counselor.id,
+            );
+        }
+
+        if (userType === UserType.PATIENT) {
+            const patient = await this.prisma.patients.findUnique({
+                where: { user_id: userId },
+                select: { id: true },
+            });
+
+            if (!patient) {
+                throw new NotFoundException(
+                    ERROR_MESSAGES.DB.NOT_FOUND('Patient'),
+                );
+            }
+
+            return this.getUserAppointments(
+                AppointmentAccessUserType.PATIENT,
+                patient.id,
+            );
+        }
+
+        throw new ForbiddenException();
     }
 }

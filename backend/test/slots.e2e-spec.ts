@@ -999,4 +999,48 @@ describe('Slots (e2e)', () => {
                 .expect(HttpStatus.BAD_REQUEST);
         });
     });
+
+    // =========================================================================
+    // 7. GET /slots/me (LIST OWN SLOTS)
+    // =========================================================================
+    describe('GET /slots/me', () => {
+        it('should return LIVE slots for the authenticated counselor', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-me@service.com',
+            );
+            const timeRange = createTimeRange(24, 60);
+
+            const createRes = await request(app.getHttpServer())
+                .post('/slots')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .send(timeRange)
+                .expect(HttpStatus.CREATED);
+
+            const res = await request(app.getHttpServer())
+                .get('/slots/me')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .expect(HttpStatus.OK);
+
+            expect(res.body.counselorSlots).toEqual([
+                {
+                    slotId: createRes.body.slot.slotId,
+                    startTime: timeRange.startTime,
+                    endTime: timeRange.endTime,
+                },
+            ]);
+        });
+
+        it('should return 403 Forbidden when a Patient attempts to call GET /slots/me', async () => {
+            const patient = await createTestUser(
+                UserType.PATIENT,
+                'patient-me-slots@service.com',
+            );
+
+            await request(app.getHttpServer())
+                .get('/slots/me')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.FORBIDDEN);
+        });
+    });
 });

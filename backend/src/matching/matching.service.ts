@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { counselors_review_status } from '../generated/prisma/enums.js';
+import {
+    counselors_review_status,
+    slot_state,
+} from '../generated/prisma/enums.js';
 import { MATCH_WEIGHTS } from './matching.constants.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -92,6 +95,11 @@ export class MatchingService {
                 specialties: {
                     include: { specialty: true },
                 },
+                _count: {
+                    select: {
+                        slots: { where: { slot_state: slot_state.LIVE } },
+                    },
+                },
             },
         });
         const scoredCounselors = eligibleCounselors.map((counselor) => {
@@ -142,6 +150,7 @@ export class MatchingService {
                 price: Number(counselor.price),
                 specialties: counselor.specialties.map((s) => s.specialty.name),
                 languages: profile?.languages.map((l) => l.language.name) ?? [],
+                openSlotCount: counselor._count.slots,
                 matchScore: score,
                 matchPercent: Math.round((score / MAX_MATCH_SCORE) * 100),
                 matchReasons,
@@ -155,6 +164,7 @@ export class MatchingService {
                 }
                 return (b.expYears ?? 0) - (a.expYears ?? 0);
             });
+
         return {
             counselors: validCounselors.slice(0, limit),
             total: validCounselors.length,

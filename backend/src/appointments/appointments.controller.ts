@@ -40,6 +40,17 @@ export class AppointmentsController {
         return { appointement };
     }
 
+    @Get('me')
+    async getMyAppointments(@Req() req: Request & RequestUserObject) {
+        const userAppointments =
+            await this.appointmentsService.getMyAppointments(
+                req.user.id,
+                req.user.userType,
+            );
+
+        return { userAppointments };
+    }
+
     @Delete(':appointmentId')
     async deleteAppointment(
         @Param('appointmentId', ParseIntPipe) appointmentId: number,

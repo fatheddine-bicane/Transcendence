@@ -20,6 +20,7 @@ const routes = {
     counselorsList,
     counselor: (id: number) => `/dashboard/counselors/${id}`,
     preferences: '/dashboard/preferences',
+    availability: '/dashboard/availability',
 } as const;
 
 export { routes };

@@ -8,7 +8,10 @@ import { AuthModule } from '../src/auth/auth.module.js';
 import { AuthenticationGuard } from '../src/auth/guards/authentication.guard.js';
 import { AuthorizationGuard } from '../src/auth/guards/authorization.guard.js';
 import { CounselorsModule } from '../src/counselors/counselors.module.js';
-import { counselors_review_status } from '../src/generated/prisma/enums.js';
+import {
+    counselors_review_status,
+    slot_state,
+} from '../src/generated/prisma/enums.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { RedisModule } from '../src/redis/redis.module.js';
@@ -140,6 +143,7 @@ describe('Counselors (e2e)', () => {
     });
 
     beforeEach(async () => {
+        await prisma.slots.deleteMany({});
         await prisma.users.deleteMany({});
         await prisma.refresh_tokens.deleteMany({});
         await prisma.specialties.deleteMany({});
@@ -201,6 +205,7 @@ describe('Counselors (e2e)', () => {
                 price: 120,
                 specialties: ['Anxiety'],
                 languages: ['Arabic'],
+                openSlotCount: 0,
             }),
         );
     });
