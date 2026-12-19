@@ -166,8 +166,8 @@ describe('Slots (e2e)', () => {
                 .set('Authorization', `Bearer ${token}`)
                 .expect(HttpStatus.OK);
 
-            expect(listRes.body).toHaveProperty('couselorSlots');
-            expect(listRes.body.couselorSlots).toEqual([
+            expect(listRes.body).toHaveProperty('counselorSlots');
+            expect(listRes.body.counselorSlots).toEqual([
                 {
                     slotId,
                     startTime: initialSlot.startTime,
@@ -216,7 +216,7 @@ describe('Slots (e2e)', () => {
                 .set('Authorization', `Bearer ${token}`)
                 .expect(HttpStatus.OK);
 
-            expect(finalListRes.body.couselorSlots).toEqual([]);
+            expect(finalListRes.body.counselorSlots).toEqual([]);
         });
     });
 
@@ -296,7 +296,7 @@ describe('Slots (e2e)', () => {
                 .set('Authorization', `Bearer ${patient.accessToken}`)
                 .expect(HttpStatus.OK);
 
-            expect(res.body).toEqual({ couselorSlots: [] });
+            expect(res.body).toEqual({ counselorSlots: [] });
         });
 
         it('should return 403 Forbidden when another Counselor attempts to PUT /slots they do not own', async () => {
@@ -951,8 +951,8 @@ describe('Slots (e2e)', () => {
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
                 .expect(HttpStatus.OK);
 
-            expect(res.body.couselorSlots).toHaveLength(1);
-            expect(res.body.couselorSlots[0]).toMatchObject({
+            expect(res.body.counselorSlots).toHaveLength(1);
+            expect(res.body.counselorSlots[0]).toMatchObject({
                 slotId: slot1Res.body.slot.slotId,
                 startTime: slot1.startTime,
                 endTime: slot1.endTime,
@@ -971,7 +971,7 @@ describe('Slots (e2e)', () => {
                 .set('Authorization', `Bearer ${counselor.accessToken}`)
                 .expect(HttpStatus.OK);
 
-            expect(res.body.couselorSlots).toEqual([]);
+            expect(res.body.counselorSlots).toEqual([]);
         });
 
         it('should return 400 Bad Request when counselorId query parameter is missing', async () => {

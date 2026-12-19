@@ -158,6 +158,26 @@
             "priceUnavailable": "Prix sur demande",
             "viewProfile": "Voir le profil",
             "bookSession": "Réserver"
+        },
+        "details": {
+            "back": "Retour à nos conseillers",
+            "experience": "{years} ans d'expérience",
+            "priceDuration": "/ séance de {minutes} min",
+            "bookOnline": "Réserver une séance en ligne",
+            "aboutTitle": "À propos de ma pratique",
+            "specialtiesTitle": "Domaines d'intervention & spécialités",
+            "openSlotsTitle": "Rendez-vous ouverts",
+            "noSlots": "Aucun créneau disponible.",
+            "pricingTitle": "Tarification transparente",
+            "pricingSession": "Séance en ligne de {minutes} minutes",
+            "pricingNoFees": "Aucun frais de plateforme caché",
+            "pricingRematch": "Recorrespondance gratuite à tout moment",
+            "error": {
+                "title": "Impossible de charger le conseiller",
+                "description": "Nous n'avons pas pu charger ce profil. Vous pouvez réessayer.",
+                "retry": "Réessayer",
+                "back": "Retour aux conseillers"
+            }
         }
     },
     "homePage": {

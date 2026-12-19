@@ -158,6 +158,26 @@
             "priceUnavailable": "Precio a consultar",
             "viewProfile": "Ver perfil",
             "bookSession": "Reservar sesión"
+        },
+        "details": {
+            "back": "Volver a nuestros consejeros",
+            "experience": "{years} años de experiencia",
+            "priceDuration": "/ sesión de {minutes} min",
+            "bookOnline": "Reservar sesión en línea",
+            "aboutTitle": "Sobre mi práctica",
+            "specialtiesTitle": "Áreas de enfoque y especialidades",
+            "openSlotsTitle": "Citas abiertas",
+            "noSlots": "No hay horarios disponibles.",
+            "pricingTitle": "Precios transparentes",
+            "pricingSession": "Sesión en línea de {minutes} minutos",
+            "pricingNoFees": "Sin comisiones ocultas de la plataforma",
+            "pricingRematch": "Reasignación gratuita de consejero en cualquier momento",
+            "error": {
+                "title": "No se pudo cargar el consejero",
+                "description": "No pudimos cargar este perfil. Puedes intentarlo de nuevo.",
+                "retry": "Reintentar",
+                "back": "Volver a consejeros"
+            }
         }
     },
     "homePage": {

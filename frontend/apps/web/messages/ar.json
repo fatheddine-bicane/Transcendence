@@ -158,6 +158,26 @@
             "priceUnavailable": "السعر عند الطلب",
             "viewProfile": "عرض الملف",
             "bookSession": "حجز جلسة"
+        },
+        "details": {
+            "back": "العودة إلى مستشارينا",
+            "experience": "{years} سنوات خبرة",
+            "priceDuration": "/ جلسة {minutes} دقيقة",
+            "bookOnline": "حجز جلسة عبر الإنترنت",
+            "aboutTitle": "عن ممارستي",
+            "specialtiesTitle": "مجالات التركيز والتخصصات",
+            "openSlotsTitle": "المواعيد المفتوحة",
+            "noSlots": "لا توجد مواعيد متاحة.",
+            "pricingTitle": "تسعير شفاف",
+            "pricingSession": "جلسة عبر الإنترنت لمدة {minutes} دقيقة",
+            "pricingNoFees": "بدون رسوم منصة مخفية",
+            "pricingRematch": "إعادة مطابقة مجانية مع مستشار في أي وقت",
+            "error": {
+                "title": "تعذر تحميل المستشار",
+                "description": "لم نتمكن من تحميل هذا الملف. يمكنك المحاولة مرة أخرى.",
+                "retry": "إعادة المحاولة",
+                "back": "العودة إلى المستشارين"
+            }
         }
     },
     "homePage": {

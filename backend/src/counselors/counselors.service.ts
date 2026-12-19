@@ -1,11 +1,17 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { counselors_review_status } from '../generated/prisma/enums.js';
+import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 import { resolvePagination } from '../common/pagination/resolve-pagination.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ListCounselorsQueryDto } from './dto/list-counselors-query.dto.js';
 import { CounselorSortBy, SortOrder } from './enums/counselor-sort.enum.js';
-import type { CounselorDto, ListCounselorsResult } from './counselors.types.js';
+import type {
+    CounselorDetailsDto,
+    CounselorDto,
+    GetCounselorResult,
+    ListCounselorsResult,
+} from './counselors.types.js';
 
 const counselorListSelect = {
     id: true,
@@ -31,8 +37,17 @@ const counselorListSelect = {
     },
 } satisfies Prisma.counselorsSelect;
 
+const counselorDetailsSelect = {
+    ...counselorListSelect,
+    professional_title: true,
+} satisfies Prisma.counselorsSelect;
+
 type CounselorListRow = Prisma.counselorsGetPayload<{
     select: typeof counselorListSelect;
+}>;
+
+type CounselorDetailsRow = Prisma.counselorsGetPayload<{
+    select: typeof counselorDetailsSelect;
 }>;
 
 @Injectable()
@@ -63,6 +78,24 @@ export class CounselorsService {
             totalPages: pagination.totalPages,
             total,
         } satisfies ListCounselorsResult;
+    }
+
+    async getCounselor(counselorId: number): Promise<GetCounselorResult> {
+        const row = await this.prisma.counselors.findFirst({
+            where: {
+                id: counselorId,
+                review_status: counselors_review_status.APPROVED,
+            },
+            select: counselorDetailsSelect,
+        });
+
+        if (!row) {
+            throw new NotFoundException(
+                ERROR_MESSAGES.DB.NOT_FOUND('Counselor'),
+            );
+        }
+
+        return { counselor: this.toCounselorDetailsDto(row) };
     }
 
     private buildListWhere(query: ListCounselorsQueryDto) {
@@ -199,4 +232,11 @@ export class CounselorsService {
             languages: profile?.languages.map((l) => l.language.name) ?? [],
         };
     };
+
+    private readonly toCounselorDetailsDto = (
+        row: CounselorDetailsRow,
+    ): CounselorDetailsDto => ({
+        ...this.toCounselorDto(row),
+        title: row.professional_title,
+    });
 }

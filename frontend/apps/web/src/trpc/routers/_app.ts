@@ -4,6 +4,7 @@ import { catalogRouter } from './catalog';
 import { counselorsRouter } from './counselors';
 import { matchingRouter } from './matching';
 import { patientsRouter } from './patients';
+import { slotsRouter } from './slots';
 
 export const appRouter = createTRPCRouter({
     auth: authRouter,
@@ -11,6 +12,7 @@ export const appRouter = createTRPCRouter({
     counselors: counselorsRouter,
     matching: matchingRouter,
     patients: patientsRouter,
+    slots: slotsRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -12,10 +12,18 @@ export type CounselorDto = {
     languages: string[];
 };
 
+export type CounselorDetailsDto = CounselorDto & {
+    title: string | null;
+};
+
 export type ListCounselorsResult = {
     counselors: CounselorDto[];
     page: number;
     pageSize: number;
     total: number;
     totalPages: number;
+};
+
+export type GetCounselorResult = {
+    counselor: CounselorDetailsDto;
 };

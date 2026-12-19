@@ -58,8 +58,8 @@ export class SlotsController {
     async getCounselorSlots(
         @Query('counselorId', ParseIntPipe) counselorId: number,
     ) {
-        const couselorSlots =
+        const counselorSlots =
             await this.slotsService.getCounselorSlots(counselorId);
-        return { couselorSlots };
+        return { counselorSlots };
     }
 }

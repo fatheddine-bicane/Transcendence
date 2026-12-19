@@ -189,11 +189,11 @@ export class SlotsService {
         }
     }
 
-    async getCounselorSlots(couselorId: number) {
+    async getCounselorSlots(counselorId: number) {
         const slots = await this.prisma.slots.findMany({
             where: {
                 AND: [
-                    { counselor_id: couselorId },
+                    { counselor_id: counselorId },
                     { slot_state: slot_state.LIVE },
                 ],
             },

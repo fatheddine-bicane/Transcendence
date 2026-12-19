@@ -158,6 +158,26 @@
             "priceUnavailable": "Price on request",
             "viewProfile": "View Profile",
             "bookSession": "Book Session"
+        },
+        "details": {
+            "back": "Back to Our Counselors",
+            "experience": "{years} years experience",
+            "priceDuration": "/ {minutes}-min session",
+            "bookOnline": "Book Online Session",
+            "aboutTitle": "About My Practice",
+            "specialtiesTitle": "Areas of Focus & Specialties",
+            "openSlotsTitle": "Open Appointments",
+            "noSlots": "No open slots available.",
+            "pricingTitle": "Transparent Pricing",
+            "pricingSession": "{minutes}-minute online session",
+            "pricingNoFees": "Zero hidden platform fees",
+            "pricingRematch": "Free counselor rematching anytime",
+            "error": {
+                "title": "Unable to load counselor",
+                "description": "We couldn't load this counselor's profile. You can try again.",
+                "retry": "Try again",
+                "back": "Back to counselors"
+            }
         }
     },
     "homePage": {
