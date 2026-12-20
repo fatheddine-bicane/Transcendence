@@ -24,7 +24,7 @@ async function CounselorDashboard() {
         return (
             <HydrateClient>
                 <Suspense fallback={<CounselorDashboardSkeleton />}>
-                    <CounesolorOnboarding />
+                    <CounesolorOnboarding initialStatus={review.review_status} />
                 </Suspense>
             </HydrateClient>
         );

@@ -19,9 +19,9 @@ export const DEFAULT_SESSION_PRICE = 400;
 export const SCORE_RING_RADIUS = 34;
 export const SCORE_RING_CIRCUMFERENCE = 2 * Math.PI * SCORE_RING_RADIUS;
 
-export type EditableReviewStatus = Exclude<CounselorReviewStatus, 'APPROVED'>;
+export type OnboardingReviewStatus = Exclude<CounselorReviewStatus, 'APPROVED'>;
 
-export const STATUS_BADGE_CLASSNAMES: Record<EditableReviewStatus, string> = {
+export const STATUS_BADGE_CLASSNAMES: Record<OnboardingReviewStatus, string> = {
     DRAFT: 'bg-secondary-lighter text-secondary',
     PENDING: 'bg-warning-lighter text-warning',
     RESUBMIT: 'bg-warning-lighter text-warning',
@@ -68,7 +68,7 @@ export function createOnboardingDefaultValues(
 }
 
 export function createOnboardingFormSchema(
-    status: EditableReviewStatus,
+    status: OnboardingReviewStatus,
     v: ValidationTranslator,
 ) {
     return z

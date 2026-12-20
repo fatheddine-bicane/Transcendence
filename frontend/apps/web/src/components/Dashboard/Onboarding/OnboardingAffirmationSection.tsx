@@ -4,13 +4,13 @@ import { useTranslations } from 'next-intl';
 import { ArrowRight, Loader2, Scale } from 'lucide-react';
 import { withForm } from '@repo/ui/components/form';
 import { FieldError } from '@repo/ui/components/ui/field';
-import { onboardingFormOpts, type EditableReviewStatus } from './constants';
+import { onboardingFormOpts, type OnboardingReviewStatus } from './constants';
 import { OnboardingSectionCard } from './OnboardingSectionCard';
 
 const OnboardingAffirmationSection = withForm({
     ...onboardingFormOpts,
     props: {
-        status: 'DRAFT' as EditableReviewStatus,
+        status: 'DRAFT' as OnboardingReviewStatus,
         isEditable: true,
     },
     render: function Render({ form, status, isEditable }) {

@@ -133,7 +133,7 @@ function OnboardingDocumentsSection({
                                             fileInputRefs.current[docCard.type] = node;
                                         }}
                                         type="file"
-                                        accept="application/pdf,image/jpeg,image/png"
+                                        accept={ALLOWED_DOCUMENT_MIME_TYPES.join(',')}
                                         className="hidden"
                                         onChange={(event) => {
                                             const file = event.target.files?.[0] ?? null;

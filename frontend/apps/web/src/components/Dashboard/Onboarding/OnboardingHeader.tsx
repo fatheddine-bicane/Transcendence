@@ -9,13 +9,13 @@ import {
     computeOnboardingScore,
     onboardingFormOpts,
     STATUS_BADGE_CLASSNAMES,
-    type EditableReviewStatus,
+    type OnboardingReviewStatus,
 } from './constants';
 
 const OnboardingHeader = withForm({
     ...onboardingFormOpts,
     props: {
-        status: 'DRAFT' as EditableReviewStatus,
+        status: 'DRAFT' as OnboardingReviewStatus,
         uploadedDocCount: 0,
     },
     render: function Render({ form, status, uploadedDocCount }) {

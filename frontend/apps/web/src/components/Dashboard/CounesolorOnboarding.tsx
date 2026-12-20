@@ -16,7 +16,7 @@ import {
     createOnboardingFormSchema,
     onboardingFormOpts,
     toApplicationChanges,
-    type EditableReviewStatus,
+    type OnboardingReviewStatus,
 } from './Onboarding/constants';
 import { OnboardingAffirmationSection } from './Onboarding/OnboardingAffirmationSection';
 import {
@@ -30,7 +30,11 @@ import { OnboardingLanguagesSection } from './Onboarding/OnboardingLanguagesSect
 import { OnboardingRateSection } from './Onboarding/OnboardingRateSection';
 import { OnboardingSpecialtiesSection } from './Onboarding/OnboardingSpecialtiesSection';
 
-function CounesolorOnboarding() {
+type CounesolorOnboardingProps = {
+    initialStatus: OnboardingReviewStatus;
+};
+
+function CounesolorOnboarding({ initialStatus }: CounesolorOnboardingProps) {
     const t = useTranslations('counselorOnboardingPage');
     const v = useTranslations('validation');
     const trpc = useTRPC();
@@ -44,30 +48,23 @@ function CounesolorOnboarding() {
     const submitMutation = useMutation(trpc.counselors.submitReview.mutationOptions());
     const resubmitMutation = useMutation(trpc.counselors.resubmitReview.mutationOptions());
 
-    const status: EditableReviewStatus =
-        review.review_status === 'APPROVED' ? 'DRAFT' : review.review_status;
+    const status: OnboardingReviewStatus =
+        review.review_status !== 'APPROVED' ? review.review_status : initialStatus;
     const isEditable = status === 'DRAFT' || status === 'RESUBMIT';
 
     const latestDocumentByType = useMemo(() => {
         const map = new Map<CounselorApprovalDocumentType, UploadedDocSummary>();
         for (const doc of documentsData.documents) {
             if ((APPROVAL_DOCUMENT_TYPES as readonly string[]).includes(doc.documentType)) {
-                const docType = doc.documentType as CounselorApprovalDocumentType;
-                map.set(docType, {
-                    name: doc.name?.trim() || `${docType}.pdf`,
+                map.set(doc.documentType as CounselorApprovalDocumentType, {
+                    name: doc.name?.trim() || `${doc.documentType}.pdf`,
                 });
             }
         }
         return map;
     }, [documentsData.documents]);
 
-    const uploadedDocCount = useMemo(() => {
-        const missingCount = APPROVAL_DOCUMENT_TYPES.filter(
-            (docType) =>
-                !latestDocumentByType.has(docType) && review.missingDocuments.includes(docType),
-        ).length;
-        return APPROVAL_DOCUMENT_TYPES.length - missingCount;
-    }, [latestDocumentByType, review.missingDocuments]);
+    const uploadedDocCount = APPROVAL_DOCUMENT_TYPES.length - review.missingDocuments.length;
 
     const formSchema = useMemo(() => createOnboardingFormSchema(status, v), [status, v]);
 
@@ -86,15 +83,17 @@ function CounesolorOnboarding() {
                 const changes = toApplicationChanges(value);
 
                 try {
-                    const result =
-                        status === 'RESUBMIT'
-                            ? await resubmitMutation.mutateAsync(changes)
-                            : await submitMutation.mutateAsync({
-                                  ...changes,
-                                  credentialsConfirmed: true,
-                                  privacyPolicyAccepted: true,
-                              });
-                    toast.success(result.message);
+                    if (status === 'RESUBMIT') {
+                        const { message } = await resubmitMutation.mutateAsync(changes);
+                        toast.success(message);
+                    } else {
+                        const { message } = await submitMutation.mutateAsync({
+                            ...changes,
+                            credentialsConfirmed: true,
+                            privacyPolicyAccepted: true,
+                        });
+                        toast.success(message);
+                    }
                     return null;
                 } catch (error) {
                     return {
