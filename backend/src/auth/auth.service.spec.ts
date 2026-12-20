@@ -98,7 +98,7 @@ describe('AuthService', () => {
             );
         });
 
-        it('persists phone and city on users and seeds counselors.city for counselors', async () => {
+        it('persists phone and city on users for counselors', async () => {
             usersCreateMock.mockResolvedValue({ id: 8 });
             assignDefaultRoleMock.mockResolvedValue(undefined);
 
@@ -120,7 +120,7 @@ describe('AuthService', () => {
                 data: expect.objectContaining({
                     phone: '0661234567',
                     city: 'rabat',
-                    counselors: { create: { city: 'rabat' } },
+                    counselors: { create: {} },
                 }),
                 select: { id: true },
             });

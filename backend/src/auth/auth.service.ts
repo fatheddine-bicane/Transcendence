@@ -165,7 +165,7 @@ export class AuthService {
                         phone: data.phone,
                         city: data.city,
                         hashed_password: hashedPassword,
-                        ...this.createUserRelation(userType, data.city),
+                        ...this.createUserRelation(userType),
                     },
                     select: { id: true },
                 });
@@ -373,13 +373,13 @@ export class AuthService {
         return UserType.COUNSELOR;
     }
 
-    private createUserRelation(user_type: UserType, city?: string) {
+    private createUserRelation(user_type: UserType) {
         switch (user_type) {
             case UserType.INTERNAL:
                 return { internals: { create: {} } };
 
             case UserType.COUNSELOR:
-                return { counselors: { create: city ? { city } : {} } };
+                return { counselors: { create: {} } };
 
             case UserType.PATIENT:
                 return { patients: { create: {} } };

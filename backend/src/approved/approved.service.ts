@@ -25,6 +25,7 @@ const USER_SUMMARY = {
     first_name: true,
     last_name: true,
     email: true,
+    city: true,
     created_at: true,
 } as const;
 
@@ -41,7 +42,6 @@ const COUNSELOR_SUMMARY = {
 const APPLICATION_DETAILS = {
     professional_title: true,
     license_number: true,
-    city: true,
     other_specialties: true,
     specialties: { select: { specialty_id: true } },
 } as const;
@@ -90,7 +90,7 @@ export class ApprovedService {
                 price: true,
                 review_status: true,
                 review_feedback: true,
-                users: { select: PROFILE_LANGUAGES },
+                users: { select: { city: true, ...PROFILE_LANGUAGES } },
                 documents: {
                     where: {
                         document_type: { in: APPROVAL_DOCUMENT_TYPES },
@@ -106,7 +106,7 @@ export class ApprovedService {
             professionalTitle:
                 changes.professionalTitle ?? counselor.professional_title,
             licenseNumber: changes.licenseNumber ?? counselor.license_number,
-            city: changes.city ?? counselor.city,
+            city: changes.city ?? counselor.users.city,
             specialtyIds:
                 changes.specialtyIds ??
                 counselor.specialties.map((s) => s.specialty_id),
@@ -256,10 +256,12 @@ export class ApprovedService {
             data: {
                 professional_title: changes.professionalTitle,
                 license_number: changes.licenseNumber,
-                city: changes.city,
                 other_specialties: changes.otherSpecialties,
                 price: changes.price,
                 exp_years: changes.expYears,
+                ...(changes.city !== undefined && {
+                    users: { update: { city: changes.city } },
+                }),
                 specialties: changes.specialtyIds && {
                     deleteMany: {},
                     createMany: {

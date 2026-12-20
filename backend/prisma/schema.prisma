@@ -140,7 +140,6 @@ model counselors {
     // Application details can be empty while the counselor is drafting.
     professional_title String? @db.VarChar(150)
     license_number     String? @db.VarChar(100)
-    city               String? @db.VarChar(150)
     other_specialties  String? @db.Text
 
     // approval review fields

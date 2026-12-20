@@ -179,14 +179,6 @@ async function seedUsersWithRoles(hashedPassword: string) {
 			update: {
 				phone,
 				city,
-				...(user.relation === 'counselors' && {
-					counselors: {
-						upsert: {
-							create: { city },
-							update: { city },
-						},
-					},
-				}),
 			},
 			create: {
 				email: user.email,
@@ -197,9 +189,7 @@ async function seedUsersWithRoles(hashedPassword: string) {
 				hashed_password: hashedPassword,
 				email_verified_at: new Date(),
 				profile: { create: {} },
-				[user.relation]: {
-					create: user.relation === 'counselors' ? { city } : {},
-				},
+				[user.relation]: { create: {} },
 			},
 			select: { id: true },
 		});
@@ -633,13 +623,11 @@ async function seedMatchingFixtures(hashedPassword: string) {
 						create: {
 							exp_years: c.exp_years,
 							price: c.price,
-							city,
 							review_status: c.reviewStatus,
 						},
 						update: {
 							exp_years: c.exp_years,
 							price: c.price,
-							city,
 							review_status: c.reviewStatus,
 						},
 					},
@@ -663,7 +651,6 @@ async function seedMatchingFixtures(hashedPassword: string) {
 					create: {
 						exp_years: c.exp_years,
 						price: c.price,
-						city,
 						review_status: c.reviewStatus,
 					},
 				},
