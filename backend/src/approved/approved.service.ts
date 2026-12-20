@@ -54,9 +54,11 @@ const PROFILE_LANGUAGES = {
 export class ApprovedService {
     constructor(private readonly prisma: PrismaService) {}
 
-    async getPendingCounselors() {
+    async getPendingCounselors(
+        status: counselors_review_status = counselors_review_status.PENDING,
+    ) {
         return this.prisma.counselors.findMany({
-            where: { review_status: counselors_review_status.PENDING },
+            where: { review_status: status },
             select: COUNSELOR_SUMMARY,
             orderBy: { users: { created_at: 'asc' } },
         });
@@ -157,8 +159,40 @@ export class ApprovedService {
                 ? {
                       ...COUNSELOR_SUMMARY,
                       ...APPLICATION_DETAILS,
+                      specialties: {
+                          select: {
+                              specialty_id: true,
+                              specialty: { select: { name: true } },
+                          },
+                      },
+                      documents: {
+                          where: {
+                              document_type: { in: APPROVAL_DOCUMENT_TYPES },
+                              status: document_status.UPLOADED,
+                          },
+                          orderBy: { id: 'desc' },
+                          select: {
+                              id: true,
+                              name: true,
+                              document_type: true,
+                          },
+                      },
                       users: {
-                          select: { ...USER_SUMMARY, ...PROFILE_LANGUAGES },
+                          select: {
+                              ...USER_SUMMARY,
+                              profile: {
+                                  select: {
+                                      languages: {
+                                          select: {
+                                              language_id: true,
+                                              language: {
+                                                  select: { name: true },
+                                              },
+                                          },
+                                      },
+                                  },
+                              },
+                          },
                       },
                   }
                 : COUNSELOR_SUMMARY,

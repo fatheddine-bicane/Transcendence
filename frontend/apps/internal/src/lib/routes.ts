@@ -1,4 +1,5 @@
-import { LayoutDashboard, Shield, Users } from 'lucide-react';
+import { LayoutDashboard, Shield, Stethoscope, Users } from 'lucide-react';
+import { Permission, type PermissionKey } from '@/lib/permissions';
 import {
     DEFAULT_SORT_BY,
     DEFAULT_SORT_ORDER,
@@ -49,13 +50,30 @@ const routes = {
     rolesPage: (page: number) =>
         page <= 1 ? '/dashboard/roles' : `/dashboard/roles?page=${page}`,
     role: (id: number | string) => `/dashboard/roles/${id}`,
+    counselors: '/dashboard/counselors',
+    counselor: (id: number | string) => `/dashboard/counselors/${id}`,
 } as const;
 
-const dashboardNavItems = [
+type DashboardNavItem = {
+    href: string;
+    label: string;
+    icon: typeof LayoutDashboard;
+    exact: boolean;
+    permission?: PermissionKey;
+};
+
+const dashboardNavItems: readonly DashboardNavItem[] = [
     { href: routes.dashboard, label: 'Dashboard', icon: LayoutDashboard, exact: true },
     { href: routes.users, label: 'Users', icon: Users, exact: false },
     { href: routes.roles, label: 'Roles', icon: Shield, exact: false },
-] as const;
+    {
+        href: routes.counselors,
+        label: 'Counselors',
+        icon: Stethoscope,
+        exact: false,
+        permission: Permission.COUNSELORS_REVIEW,
+    },
+];
 
 export { dashboardNavItems, routes };
 export type { UsersListParams };
