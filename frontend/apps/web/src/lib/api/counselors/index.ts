@@ -5,7 +5,12 @@ import { withQuery } from '@repo/api/query';
 import { logger } from '@/lib/logger.server';
 import type { ListCounselorsInput } from '@/validation/list-counselors';
 import type {
+    ApplicationChangesInput,
+    SubmitCounselorReviewInput,
+} from '@/validation/counselor-onboarding';
+import type {
     CounselorDetailsDto,
+    CounselorReviewMutationResult,
     CounselorReviewResult,
     GetCounselorResult,
     ListCounselorsResult,
@@ -73,12 +78,44 @@ async function getMyCounselorReview(accessToken: string, lang?: string) {
     );
 }
 
-export { listCounselors, getCounselor, resolveCounselorDetails, getMyCounselorReview };
+async function submitCounselorReview(
+    accessToken: string,
+    body: SubmitCounselorReviewInput,
+    lang?: string,
+) {
+    return apiFetchAuth<CounselorReviewMutationResult>(
+        `${COUNSELORS_BASE}/review/submit`,
+        { method: 'PATCH', body, logger, caller: `${component}.submitReview`, lang },
+        accessToken,
+    );
+}
+
+async function resubmitCounselorReview(
+    accessToken: string,
+    body: ApplicationChangesInput,
+    lang?: string,
+) {
+    return apiFetchAuth<CounselorReviewMutationResult>(
+        `${COUNSELORS_BASE}/review/resubmit`,
+        { method: 'PATCH', body, logger, caller: `${component}.resubmitReview`, lang },
+        accessToken,
+    );
+}
+
+export {
+    listCounselors,
+    getCounselor,
+    resolveCounselorDetails,
+    getMyCounselorReview,
+    submitCounselorReview,
+    resubmitCounselorReview,
+};
 export type {
     CounselorApprovalDocumentType,
     CounselorGender,
     CounselorDto,
     CounselorDetailsDto,
+    CounselorReviewMutationResult,
     CounselorReviewProfileDto,
     CounselorReviewResult,
     CounselorReviewStatus,

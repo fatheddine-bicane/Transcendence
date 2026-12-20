@@ -15,14 +15,20 @@ async function CounselorDashboard() {
     const review = await queryClient.query(trpc.counselors.myReview.queryOptions());
 
     if (review.review_status !== 'APPROVED') {
+        await Promise.all([
+            queryClient.query(trpc.catalog.specialties.queryOptions()),
+            queryClient.query(trpc.catalog.languages.queryOptions()),
+            queryClient.query(trpc.documents.approval.queryOptions()),
+        ]);
+
         return (
             <HydrateClient>
-                <CounesolorOnboarding />
+                <Suspense fallback={<CounselorDashboardSkeleton />}>
+                    <CounesolorOnboarding />
+                </Suspense>
             </HydrateClient>
         );
     }
-
-    const greetingPeriod = greetingPeriodForHour(new Date().getHours());
 
     await Promise.all([
         queryClient.query(trpc.appointments.mine.queryOptions()),
@@ -32,7 +38,9 @@ async function CounselorDashboard() {
     return (
         <HydrateClient>
             <Suspense fallback={<CounselorDashboardSkeleton />}>
-                <CounselorDashboardContent greetingPeriod={greetingPeriod} />
+                <CounselorDashboardContent
+                    greetingPeriod={greetingPeriodForHour(new Date().getHours())}
+                />
             </Suspense>
         </HydrateClient>
     );

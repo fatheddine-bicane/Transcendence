@@ -67,3 +67,8 @@ export type CounselorReviewResult = {
     canSubmit: boolean;
     canResubmit: boolean;
 };
+
+export type CounselorReviewMutationResult = {
+    message: string;
+    status: CounselorReviewStatus;
+};
