@@ -5,6 +5,7 @@ import { getLocaleTxtDir } from '@/i18n/routing';
 import { SidebarSignOut } from '@/components/Dashboard/SidebarSignOut';
 import { getValidAccessToken, isCounselorAccessToken, isPatientAccessToken } from '@/lib/api/auth';
 import { routes } from '@/lib/routes';
+import { getQueryClient, trpc } from '@/trpc/server';
 import {
     Sidebar,
     SidebarContent,
@@ -26,6 +27,12 @@ async function DashboardSidebar() {
     const accessToken = await getValidAccessToken();
     const isPatient = accessToken != null && isPatientAccessToken(accessToken);
     const isCounselor = accessToken != null && isCounselorAccessToken(accessToken);
+    let isApprovedCounselor = false;
+    if (isCounselor) {
+        const queryClient = getQueryClient();
+        const review = await queryClient.query(trpc.counselors.myReview.queryOptions());
+        isApprovedCounselor = review.review_status === 'APPROVED';
+    }
 
     return (
         <Sidebar collapsible="icon" side={side} dir={side === 'right' ? 'rtl' : 'ltr'}>
@@ -59,7 +66,7 @@ async function DashboardSidebar() {
                                     <span>{t('home')}</span>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
-                            {isCounselor && (
+                            {isApprovedCounselor && (
                                 <>
                                     <SidebarMenuItem>
                                         <SidebarMenuButton
