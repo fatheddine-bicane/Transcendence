@@ -1,4 +1,11 @@
-import { Controller, Get, Query, ValidationPipe } from '@nestjs/common';
+import {
+    Controller,
+    Get,
+    Param,
+    ParseIntPipe,
+    Query,
+    ValidationPipe,
+} from '@nestjs/common';
 import { RequiredUserTypes } from '../auth/decorators/auth.decorator.js';
 import { UserType } from '../auth/enums/user-type.enum.js';
 import { CounselorsService } from './counselors.service.js';
@@ -21,5 +28,10 @@ export class CounselorsController {
         query: ListCounselorsQueryDto,
     ) {
         return this.counselorsService.listCounselors(query);
+    }
+
+    @Get(':id')
+    async getCounselor(@Param('id', ParseIntPipe) id: number) {
+        return this.counselorsService.getCounselor(id);
     }
 }

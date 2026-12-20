@@ -15,12 +15,44 @@
         "closeMenu": "إغلاق"
     },
     "sidenav": {
+        "home": "الرئيسية",
         "brand": "NafsCare",
         "menu": "القائمة",
         "appointments": "المواعيد",
+        "availability": "التوفر",
         "counselors": "المستشارون",
         "preferences": "التفضيلات",
         "logout": "تسجيل الخروج"
+    },
+    "availabilityPage": {
+        "title": "توفرك",
+        "description": "أنشئ مواعيد مفتوحة يمكن للمرضى حجزها. يجب أن يبدأ كل موعد بعد 30 دقيقة على الأقل من الآن وأن يستمر ساعة واحدة على الأقل.",
+        "createTitle": "إنشاء موعد",
+        "createDescription": "اختر وقت البداية والنهاية لموعد مفتوح جديد.",
+        "startLabel": "يبدأ",
+        "endLabel": "ينتهي",
+        "pickDateTime": "اختر التاريخ والوقت",
+        "timeLabel": "الوقت",
+        "createCta": "إنشاء الموعد",
+        "creating": "جارٍ الإنشاء…",
+        "listTitle": "المواعيد المفتوحة",
+        "listDescription": "المواعيد النشطة الظاهرة للمرضى على ملفك.",
+        "empty": "ليس لديك مواعيد مفتوحة بعد.",
+        "until": "حتى {time}",
+        "cancelCta": "إلغاء الموعد",
+        "canceling": "جارٍ الإلغاء…",
+        "deleteDialogTitle": "إلغاء الموعد المفتوح",
+        "deleteDialogDescription": "إلغاء الموعد في {when}؟ لن يتمكن المرضى من حجزه بعد ذلك.",
+        "deleteDialogKeep": "الإبقاء على الموعد",
+        "deleteDialogConfirm": "إلغاء الموعد",
+        "deleteDialogConfirming": "جارٍ الإلغاء…",
+        "deleteSuccess": "تم إلغاء الموعد.",
+        "errors": {
+            "invalidTimes": "أدخل أوقات بداية ونهاية صالحة.",
+            "minDuration": "يجب أن تستمر المواعيد ساعة واحدة على الأقل.",
+            "createFailed": "تعذر إنشاء هذا الموعد. حاول مرة أخرى.",
+            "deleteFailed": "تعذر إلغاء هذا الموعد. حاول مرة أخرى."
+        }
     },
     "dashboardPage": {
         "patient": {
@@ -54,9 +86,41 @@
             "footerPrompt": "هل أنت مستعد للبدء؟ خذ دقيقة لاكتشاف مستشارين يتوافقون مع وضعك.",
             "footerExplore": "استكشاف المستشارين الموصى بهم"
         },
+        "appointments": {
+            "title": "المواعيد القادمة",
+            "descriptionPatient": "جلساتك المحجوزة. تُعرض الأوقات حسب منطقتك الزمنية.",
+            "descriptionCounselor": "جلسات معلّقة حجزها المرضى. تُعرض الأوقات حسب منطقتك الزمنية.",
+            "empty": "لا توجد مواعيد قادمة بعد.",
+            "patientLabel": "المريض رقم {id}",
+            "counselorLabel": "المستشار رقم {id}",
+            "sessionTag": "جلسة مشفّرة",
+            "cancelCta": "إلغاء",
+            "canceling": "جارٍ الإلغاء…",
+            "cancelDialogTitle": "إلغاء الموعد",
+            "cancelDialogDescription": "إلغاء الجلسة مع {party} في {when}؟ لا يمكن التراجع عن هذا الإجراء.",
+            "cancelDialogKeep": "الإبقاء على الموعد",
+            "cancelDialogConfirm": "إلغاء الموعد",
+            "cancelSuccess": "تم إلغاء الموعد.",
+            "cancelFailed": "تعذر إلغاء هذا الموعد. حاول مرة أخرى."
+        },
         "counselor": {
-            "title": "لوحة المستشار",
-            "description": "ستظهر مساحة المستشار هنا قريبًا."
+            "greeting": {
+                "morning": "صباح الخير",
+                "afternoon": "مساء الخير",
+                "evening": "مساء الخير"
+            },
+            "badgeVerified": "موثّق لدى الهيئة الوطنية",
+            "badgeRemote": "ممارسة عن بُعد بنسبة 100٪",
+            "subtitle": "غرف الممارسة المشفّرة جاهزة. راجع الجلسات القادمة وافتح مواعيد جديدة للمرضى.",
+            "kpiUpcomingLabel": "المواعيد القادمة",
+            "kpiUpcomingBadge": "مجدولة",
+            "kpiSlotsLabel": "المواعيد المفتوحة",
+            "kpiSlotsBadge": "نشطة",
+            "quickActionsTitle": "إجراءات سريعة",
+            "manageAvailability": "إدارة التوفر",
+            "viewAllSlots": "عرض كل المواعيد المفتوحة",
+            "cndpTitle": "السرية — قانون CNDP 09-08",
+            "cndpBody": "تظل الملاحظات السريرية وبيانات الجلسات مشفّرة وسرية وفق القانون المغربي 09-08."
         }
     },
     "preferencesPage": {
@@ -156,8 +220,39 @@
             "priceAmount": "{price} درهم",
             "priceDuration": "/ {minutes} دقيقة",
             "priceUnavailable": "السعر عند الطلب",
+            "openSlots": "{count, plural, =0 {لا مواعيد مفتوحة} one {موعد مفتوح واحد} other {# مواعيد مفتوحة}}",
             "viewProfile": "عرض الملف",
             "bookSession": "حجز جلسة"
+        },
+        "details": {
+            "back": "العودة إلى مستشارينا",
+            "experience": "{years} سنوات خبرة",
+            "priceDuration": "/ جلسة {minutes} دقيقة",
+            "bookOnline": "حجز جلسة عبر الإنترنت",
+            "aboutTitle": "عن ممارستي",
+            "specialtiesTitle": "مجالات التركيز والتخصصات",
+            "languagesTitle": "اللغات",
+            "openSlotsTitle": "المواعيد المفتوحة",
+            "slotUntil": "حتى {time}",
+            "noSlots": "لا توجد مواعيد متاحة.",
+            "bookSlotCta": "حجز",
+            "booking": "جارٍ الحجز…",
+            "bookDialogTitle": "حجز هذه الجلسة",
+            "bookDialogDescription": "تأكيد الحجز في {when}؟ سيُحجز الموعد مع هذا المستشار.",
+            "bookDialogCancel": "ليس الآن",
+            "bookDialogConfirm": "تأكيد الحجز",
+            "bookSuccess": "تم حجز الموعد.",
+            "bookFailed": "تعذر حجز هذا الموعد. حاول مرة أخرى.",
+            "pricingTitle": "تسعير شفاف",
+            "pricingSession": "جلسة عبر الإنترنت لمدة {minutes} دقيقة",
+            "pricingNoFees": "بدون رسوم منصة مخفية",
+            "pricingRematch": "إعادة مطابقة مجانية مع مستشار في أي وقت",
+            "error": {
+                "title": "تعذر تحميل المستشار",
+                "description": "لم نتمكن من تحميل هذا الملف. يمكنك المحاولة مرة أخرى.",
+                "retry": "إعادة المحاولة",
+                "back": "العودة إلى المستشارين"
+            }
         }
     },
     "homePage": {
@@ -424,6 +519,8 @@
         "passwordsMatch": "كلمتا المرور غير متطابقتين.",
         "phone": "أدخل رقم هاتف مغربي صالحًا.",
         "terms": "يجب قبول الشروط للمتابعة.",
+        "endAfterStart": "يجب أن يكون وقت الانتهاء بعد وقت البداية.",
+        "minDuration": "يجب أن تستمر المواعيد ساعة واحدة على الأقل.",
         "invalid": "إدخال غير صالح."
     },
     "notFoundPage": {

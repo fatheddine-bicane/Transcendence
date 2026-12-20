@@ -1,15 +1,29 @@
-import { getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
+import { CounselorDashboardContent } from '@/components/Dashboard/CounselorDashboardContent';
+import { CounselorDashboardSkeleton } from '@/components/Dashboard/CounselorDashboardSkeleton';
+import { getQueryClient, HydrateClient, trpc } from '@/trpc/server';
+
+function greetingPeriodForHour(hour: number) {
+    if (hour < 12) return 'morning' as const;
+    if (hour < 18) return 'afternoon' as const;
+    return 'evening' as const;
+}
 
 async function CounselorDashboard() {
-    const t = await getTranslations('dashboardPage.counselor');
+    const queryClient = getQueryClient();
+    const greetingPeriod = greetingPeriodForHour(new Date().getHours());
+
+    await Promise.all([
+        queryClient.query(trpc.appointments.mine.queryOptions()),
+        queryClient.query(trpc.slots.mine.queryOptions()),
+    ]);
 
     return (
-        <main className="flex flex-1 flex-col gap-3">
-            <h1 className="font-jakarta text-neutral-light text-3xl font-semibold tracking-tight">
-                {t('title')}
-            </h1>
-            <p className="text-foreground max-w-2xl text-base leading-7">{t('description')}</p>
-        </main>
+        <HydrateClient>
+            <Suspense fallback={<CounselorDashboardSkeleton />}>
+                <CounselorDashboardContent greetingPeriod={greetingPeriod} />
+            </Suspense>
+        </HydrateClient>
     );
 }
 

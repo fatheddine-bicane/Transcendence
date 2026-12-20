@@ -15,12 +15,44 @@
         "closeMenu": "Cerrar"
     },
     "sidenav": {
+        "home": "Inicio",
         "brand": "NafsCare",
         "menu": "Menú",
         "appointments": "Citas",
+        "availability": "Disponibilidad",
         "counselors": "Consejeros",
         "preferences": "Preferencias",
         "logout": "Cerrar sesión"
+    },
+    "availabilityPage": {
+        "title": "Tu disponibilidad",
+        "description": "Crea franjas abiertas que los pacientes puedan reservar. Cada franja debe empezar al menos 30 minutos desde ahora y durar al menos una hora.",
+        "createTitle": "Crear una franja",
+        "createDescription": "Elige hora de inicio y fin para una nueva cita abierta.",
+        "startLabel": "Inicio",
+        "endLabel": "Fin",
+        "pickDateTime": "Elige fecha y hora",
+        "timeLabel": "Hora",
+        "createCta": "Crear franja",
+        "creating": "Creando…",
+        "listTitle": "Franjas abiertas",
+        "listDescription": "Franjas en vivo visibles para los pacientes en tu perfil.",
+        "empty": "Aún no tienes franjas abiertas.",
+        "until": "Hasta {time}",
+        "cancelCta": "Cancelar franja",
+        "canceling": "Cancelando…",
+        "deleteDialogTitle": "Cancelar franja abierta",
+        "deleteDialogDescription": "¿Cancelar la franja del {when}? Los pacientes ya no podrán reservarla.",
+        "deleteDialogKeep": "Mantener franja",
+        "deleteDialogConfirm": "Cancelar franja",
+        "deleteDialogConfirming": "Cancelando…",
+        "deleteSuccess": "Franja cancelada.",
+        "errors": {
+            "invalidTimes": "Introduce horas de inicio y fin válidas.",
+            "minDuration": "Las franjas deben durar al menos una hora.",
+            "createFailed": "No se pudo crear esta franja. Inténtalo de nuevo.",
+            "deleteFailed": "No se pudo cancelar esta franja. Inténtalo de nuevo."
+        }
     },
     "dashboardPage": {
         "patient": {
@@ -54,9 +86,41 @@
             "footerPrompt": "¿Listo para empezar? Tómate un minuto para descubrir consejeros alineados con tu situación.",
             "footerExplore": "Explorar consejeros recomendados"
         },
+        "appointments": {
+            "title": "Citas próximas",
+            "descriptionPatient": "Tus sesiones reservadas. Los horarios se muestran en tu zona horaria local.",
+            "descriptionCounselor": "Sesiones pendientes reservadas por pacientes. Horarios en tu zona horaria local.",
+            "empty": "Aún no hay citas próximas.",
+            "patientLabel": "Paciente #{id}",
+            "counselorLabel": "Consejero #{id}",
+            "sessionTag": "Sesión cifrada",
+            "cancelCta": "Cancelar",
+            "canceling": "Cancelando…",
+            "cancelDialogTitle": "Cancelar cita",
+            "cancelDialogDescription": "¿Cancelar la sesión con {party} el {when}? Esta acción no se puede deshacer.",
+            "cancelDialogKeep": "Mantener cita",
+            "cancelDialogConfirm": "Cancelar cita",
+            "cancelSuccess": "Cita cancelada.",
+            "cancelFailed": "No se pudo cancelar esta cita. Inténtalo de nuevo."
+        },
         "counselor": {
-            "title": "Panel del consejero",
-            "description": "Tu espacio de consejero aparecerá aquí pronto."
+            "greeting": {
+                "morning": "Buenos días",
+                "afternoon": "Buenas tardes",
+                "evening": "Buenas noches"
+            },
+            "badgeVerified": "SGG / Ordre National verificado",
+            "badgeRemote": "Telepráctica 100% remota",
+            "subtitle": "Tus salas de telepráctica cifradas están listas. Revisa las próximas sesiones y abre nuevas franjas para los pacientes.",
+            "kpiUpcomingLabel": "Citas próximas",
+            "kpiUpcomingBadge": "Programadas",
+            "kpiSlotsLabel": "Franjas abiertas",
+            "kpiSlotsBadge": "En vivo",
+            "quickActionsTitle": "Acciones rápidas",
+            "manageAvailability": "Gestionar disponibilidad",
+            "viewAllSlots": "Ver todas las franjas abiertas",
+            "cndpTitle": "Confidencialidad — Ley CNDP 09-08",
+            "cndpBody": "Las notas clínicas y los datos de sesión permanecen cifrados y confidenciales según la ley marroquí 09-08."
         }
     },
     "preferencesPage": {
@@ -156,8 +220,39 @@
             "priceAmount": "{price} MAD",
             "priceDuration": "/ {minutes} min",
             "priceUnavailable": "Precio a consultar",
+            "openSlots": "{count, plural, =0 {Sin franjas abiertas} one {1 franja abierta} other {# franjas abiertas}}",
             "viewProfile": "Ver perfil",
             "bookSession": "Reservar sesión"
+        },
+        "details": {
+            "back": "Volver a nuestros consejeros",
+            "experience": "{years} años de experiencia",
+            "priceDuration": "/ sesión de {minutes} min",
+            "bookOnline": "Reservar sesión en línea",
+            "aboutTitle": "Sobre mi práctica",
+            "specialtiesTitle": "Áreas de enfoque y especialidades",
+            "languagesTitle": "Idiomas",
+            "openSlotsTitle": "Citas abiertas",
+            "slotUntil": "Hasta {time}",
+            "noSlots": "No hay horarios disponibles.",
+            "bookSlotCta": "Reservar",
+            "booking": "Reservando…",
+            "bookDialogTitle": "Reservar esta sesión",
+            "bookDialogDescription": "¿Confirmar la reserva para {when}? Esto reserva la franja con este consejero.",
+            "bookDialogCancel": "Ahora no",
+            "bookDialogConfirm": "Confirmar reserva",
+            "bookSuccess": "Cita reservada.",
+            "bookFailed": "No se pudo reservar esta franja. Inténtalo de nuevo.",
+            "pricingTitle": "Precios transparentes",
+            "pricingSession": "Sesión en línea de {minutes} minutos",
+            "pricingNoFees": "Sin comisiones ocultas de la plataforma",
+            "pricingRematch": "Reasignación gratuita de consejero en cualquier momento",
+            "error": {
+                "title": "No se pudo cargar el consejero",
+                "description": "No pudimos cargar este perfil. Puedes intentarlo de nuevo.",
+                "retry": "Reintentar",
+                "back": "Volver a consejeros"
+            }
         }
     },
     "homePage": {
@@ -424,6 +519,8 @@
         "passwordsMatch": "Las contraseñas no coinciden.",
         "phone": "Introduce un número móvil marroquí válido.",
         "terms": "Debes aceptar los términos para continuar.",
+        "endAfterStart": "La hora de fin debe ser posterior a la de inicio.",
+        "minDuration": "Las franjas deben durar al menos una hora.",
         "invalid": "Entrada no válida."
     },
     "notFoundPage": {

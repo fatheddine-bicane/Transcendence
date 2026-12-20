@@ -1,4 +1,5 @@
 import { CounselorsList } from '@/components/Counselors/CounselorsList';
+import { CounselorsPageHeader } from '@/components/Counselors/CounselorsPageHeader';
 import { SUGGESTIONS_LIMIT, shouldShowSuggestedMatches } from '@/lib/matching';
 import { getQueryClient, HydrateClient, trpc } from '@/trpc/server';
 import { listCounselorsInputSchema } from '@/validation/list-counselors';
@@ -28,7 +29,10 @@ async function CounselorsPage({ searchParams }: CounselorsPageProps) {
 
     return (
         <HydrateClient>
-            <CounselorsList filters={filters} />
+            <div className="space-y-6">
+                <CounselorsPageHeader />
+                <CounselorsList filters={filters} />
+            </div>
         </HydrateClient>
     );
 }

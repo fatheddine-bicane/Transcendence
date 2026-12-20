@@ -1,14 +1,13 @@
 import type { Metadata } from 'next';
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { cn } from '@repo/ui/lib/utils';
+import { Toaster } from '@repo/ui/components/ui/toast';
 import '@repo/ui/styles.css';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { headers } from 'next/headers';
-import { Suspense, type ReactNode } from 'react';
-import { REQUEST_ID_HEADER } from '@repo/logger/schema';
+import { Suspense } from 'react';
 import { getLocaleTxtDir, routing } from '@/i18n/routing';
-import { RequestIdProvider } from '@/lib/client-logger';
+import { RequestIdProvider } from '@/lib/request-id-provider';
 import { TRPCReactProvider } from '@/trpc/client';
 
 const inter = Inter({
@@ -34,14 +33,6 @@ export async function generateMetadata(): Promise<Metadata> {
     };
 }
 
-// `headers()` blocks prerendering under Cache Components, so it lives
-// in this async component inside a Suspense boundary in the layout.
-async function RequestIdProviderWithHeaders({ children }: { children: ReactNode }) {
-    const requestId = (await headers()).get(REQUEST_ID_HEADER) ?? '';
-
-    return <RequestIdProvider requestId={requestId}>{children}</RequestIdProvider>;
-}
-
 async function RootLayout({ children }: LayoutProps<'/[locale]'>) {
     const locale = await getLocale();
 
@@ -56,13 +47,15 @@ async function RootLayout({ children }: LayoutProps<'/[locale]'>) {
             )}
         >
             <body className="size-full">
-                <Suspense fallback={null}>
-                    <RequestIdProviderWithHeaders>
-                        <TRPCReactProvider locale={locale}>
-                            <NextIntlClientProvider>{children}</NextIntlClientProvider>
-                        </TRPCReactProvider>
-                    </RequestIdProviderWithHeaders>
-                </Suspense>
+                <Toaster>
+                    <Suspense fallback={null}>
+                        <RequestIdProvider>
+                            <TRPCReactProvider locale={locale}>
+                                <NextIntlClientProvider>{children}</NextIntlClientProvider>
+                            </TRPCReactProvider>
+                        </RequestIdProvider>
+                    </Suspense>
+                </Toaster>
             </body>
         </html>
     );

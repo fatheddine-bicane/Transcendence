@@ -12,6 +12,14 @@ import {
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Button } from '@repo/ui/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@repo/ui/components/ui/card';
+import { AppointmentCard } from '@/components/Dashboard/AppointmentCard';
 import { SuggestedMatches } from '@/components/Counselors/SuggestedMatches';
 import { Link } from '@/i18n/navigation';
 import { routes } from '@/lib/routes';
@@ -19,8 +27,10 @@ import { useTRPC } from '@/trpc/client';
 
 function PatientDashboardContent() {
     const t = useTranslations('dashboardPage.patient');
+    const tAppointments = useTranslations('dashboardPage.appointments');
     const trpc = useTRPC();
     const { data: preferences } = useSuspenseQuery(trpc.patients.preferences.queryOptions());
+    const { data: appointments } = useSuspenseQuery(trpc.appointments.mine.queryOptions());
     const hasPreferences = preferences.primaryConcernId != null;
 
     return (
@@ -83,6 +93,29 @@ function PatientDashboardContent() {
                     </ul>
                 </div>
             </section>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-xl">{tAppointments('title')}</CardTitle>
+                    <CardDescription>{tAppointments('descriptionPatient')}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {appointments.length === 0 && (
+                        <p className="text-muted-foreground text-sm">{tAppointments('empty')}</p>
+                    )}
+                    {appointments.length > 0 && (
+                        <ul className="flex flex-col gap-3">
+                            {appointments.map((appointment) => (
+                                <AppointmentCard
+                                    key={appointment.id}
+                                    appointment={appointment}
+                                    viewer="patient"
+                                />
+                            ))}
+                        </ul>
+                    )}
+                </CardContent>
+            </Card>
 
             <div className="flex min-w-0 flex-col gap-6 xl:flex-row">
                 <div className="flex min-w-0 flex-1 flex-col gap-6">

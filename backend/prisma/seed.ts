@@ -6,6 +6,7 @@ import {
 	PrismaClient,
 	counselors_review_status,
 	gender,
+	slot_state,
 } from '../src/generated/prisma/client.js';
 import {
 	SystemRole,
@@ -113,6 +114,31 @@ async function assignUserRole(userId: number, roleName: SystemRoleName) {
 			user_id: userId,
 			role_id: role.id,
 		},
+	});
+}
+
+function buildFutureOpenSlots(
+	counselorId: number,
+	count: number,
+): Array<{
+	counselor_id: number;
+	start_time: Date;
+	end_time: Date;
+	slot_state: typeof slot_state.LIVE;
+}> {
+	const hourMs = 60 * 60 * 1000;
+
+	return Array.from({ length: count }, (_, slotIndex) => {
+		const start = new Date();
+		start.setDate(start.getDate() + 1 + slotIndex);
+		start.setHours(10 + (slotIndex % 4), 0, 0, 0);
+
+		return {
+			counselor_id: counselorId,
+			start_time: start,
+			end_time: new Date(start.getTime() + hourMs),
+			slot_state: slot_state.LIVE,
+		};
 	});
 }
 
@@ -529,7 +555,7 @@ async function seedMatchingFixtures(hashedPassword: string) {
 		},
 	];
 
-	for (const c of mockCounselors) {
+	for (const [index, c] of mockCounselors.entries()) {
 		const counselorUser = await prisma.users.upsert({
 			where: { email: c.email },
 			update: {
@@ -612,6 +638,22 @@ async function seedMatchingFixtures(hashedPassword: string) {
 				specialty_id,
 			})),
 		});
+
+		await prisma.slots.deleteMany({
+			where: { counselor_id: counselorUser.counselors.id },
+		});
+
+		if (c.reviewStatus === counselors_review_status.APPROVED) {
+			const openSlotCount = [3, 2, 1, 0, 3, 2][index % 6];
+			if (openSlotCount > 0) {
+				await prisma.slots.createMany({
+					data: buildFutureOpenSlots(
+						counselorUser.counselors.id,
+						openSlotCount,
+					),
+				});
+			}
+		}
 
 		await assignUserRole(counselorUser.id, SystemRole.COUNSELOR);
 	}

@@ -4,32 +4,33 @@ import { apiFetchAuth } from '@repo/api/fetch';
 import { withQuery } from '@repo/api/query';
 import { logger } from '@/lib/logger.server';
 import type { ListCounselorsInput } from '@/validation/list-counselors';
+import type {
+    CounselorDetailsDto,
+    GetCounselorResult,
+    ListCounselorsResult,
+} from './types';
 
 const COUNSELORS_BASE = '/counselors';
-
-export type CounselorGender = 'FEMALE' | 'MALE' | 'OTHER';
-
-export type CounselorDto = {
-    counselorId: number;
-    firstName: string;
-    lastName: string;
-    bio: string | null;
-    gender: CounselorGender | null;
-    expYears: number | null;
-    price: number | null;
-    specialties: string[];
-    languages: string[];
-};
-
-export type ListCounselorsResult = {
-    counselors: CounselorDto[];
-    page: number;
-    pageSize: number;
-    total: number;
-    totalPages: number;
-};
-
 const component = 'web.counselors';
+
+function aboutParagraphsFromBio(bio: string | null): string[] {
+    if (!bio) {
+        return [];
+    }
+    return bio
+        .split(/\n{2,}/)
+        .map((part) => part.trim())
+        .filter(Boolean);
+}
+
+function toCounselorDetails(payload: GetCounselorResult): CounselorDetailsDto {
+    const { counselor } = payload;
+    return {
+        ...counselor,
+        avatarUrl: null,
+        aboutParagraphs: aboutParagraphsFromBio(counselor.bio),
+    };
+}
 
 async function listCounselors(
     accessToken: string,
@@ -43,4 +44,31 @@ async function listCounselors(
     );
 }
 
-export { listCounselors };
+async function getCounselor(accessToken: string, counselorId: number, lang?: string) {
+    return apiFetchAuth<GetCounselorResult>(
+        `${COUNSELORS_BASE}/${counselorId}`,
+        { method: 'GET', logger, caller: `${component}.get`, lang },
+        accessToken,
+    );
+}
+
+async function resolveCounselorDetails(
+    accessToken: string,
+    counselorId: number,
+    lang?: string,
+): Promise<CounselorDetailsDto> {
+    const { data, error } = await getCounselor(accessToken, counselorId, lang);
+    if (error) {
+        throw error;
+    }
+    return toCounselorDetails(data);
+}
+
+export { listCounselors, getCounselor, resolveCounselorDetails };
+export type {
+    CounselorGender,
+    CounselorDto,
+    CounselorDetailsDto,
+    ListCounselorsResult,
+    GetCounselorResult,
+} from './types';

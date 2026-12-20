@@ -26,7 +26,9 @@
         "@tanstack/react-form": "^1.33.5",
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
-        "lucide-react": "^1.77.0"
+        "date-fns": "^4.4.0",
+        "lucide-react": "^1.77.0",
+        "react-day-picker": "^10.0.3"
     },
     "devDependencies": {
         "@repo/eslint-config": "*",

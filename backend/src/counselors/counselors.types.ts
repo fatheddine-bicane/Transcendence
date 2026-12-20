@@ -10,6 +10,11 @@ export type CounselorDto = {
     price: number | null;
     specialties: string[];
     languages: string[];
+    openSlotCount: number;
+};
+
+export type CounselorDetailsDto = CounselorDto & {
+    title: string | null;
 };
 
 export type ListCounselorsResult = {
@@ -18,4 +23,8 @@ export type ListCounselorsResult = {
     pageSize: number;
     total: number;
     totalPages: number;
+};
+
+export type GetCounselorResult = {
+    counselor: CounselorDetailsDto;
 };
