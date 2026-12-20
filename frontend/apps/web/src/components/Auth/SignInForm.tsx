@@ -79,17 +79,7 @@ function SignInForm() {
                     )}
                 </form.AppField>
 
-                <form.AppField name="remember">
-                    {(field) => (
-                        <field.CheckboxField
-                            id="signin-remember"
-                            className="pt-1"
-                            label={t('rememberDevice')}
-                        />
-                    )}
-                </form.AppField>
-
-                <div className="mt-8">
+                <div className="mt-6">
                     <form.SubmitButton
                         size="lg"
                         submittingLabel={t('submitting')}

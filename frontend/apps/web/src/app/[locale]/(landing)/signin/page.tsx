@@ -108,7 +108,7 @@ export default async function SignIn() {
 
                             <CardFooter className="relative flex-col items-stretch gap-3 pt-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
                                 <Link
-                                    href="/signin"
+                                    href="/signup"
                                     className="text-primary-light flex flex-1 items-start gap-1 text-sm leading-5 font-medium hover:underline"
                                 >
                                     <ClipboardList
@@ -118,7 +118,7 @@ export default async function SignIn() {
                                     <span>{t('matchingLink')}</span>
                                 </Link>
                                 <Link
-                                    href="/for-professionals"
+                                    href="/signup/counselor"
                                     className="text-secondary flex flex-1 items-start gap-1 text-sm leading-5 font-medium hover:underline sm:justify-end"
                                 >
                                     <Stethoscope className="mt-0.5 size-3.5 shrink-0" aria-hidden />
