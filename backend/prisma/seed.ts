@@ -17,6 +17,34 @@ import { seedReferenceCatalog } from './seed-reference-catalog.js';
 
 const SEED_PASSWORD = 'Password123!';
 
+const MOROCCAN_CITIES = [
+	'casablanca',
+	'rabat',
+	'marrakech',
+	'fes',
+	'tangier',
+	'agadir',
+	'meknes',
+	'oujda',
+	'kenitra',
+	'tetouan',
+] as const;
+
+const MOROCCAN_PHONE_PREFIXES = ['06', '07', '05'] as const;
+
+function randomCity(): string {
+	return MOROCCAN_CITIES[Math.floor(Math.random() * MOROCCAN_CITIES.length)]!;
+}
+
+function randomMoroccanPhone(): string {
+	const prefix =
+		MOROCCAN_PHONE_PREFIXES[
+			Math.floor(Math.random() * MOROCCAN_PHONE_PREFIXES.length)
+		]!;
+	const subscriber = String(Math.floor(10_000_000 + Math.random() * 90_000_000));
+	return `${prefix}${subscriber}`;
+}
+
 type SeedUser = {
 	email: string;
 	first_name: string;
@@ -144,17 +172,34 @@ function buildFutureOpenSlots(
 
 async function seedUsersWithRoles(hashedPassword: string) {
 	for (const user of seedUsers) {
+		const phone = randomMoroccanPhone();
+		const city = randomCity();
 		const dbUser = await prisma.users.upsert({
 			where: { email: user.email },
-			update: {},
+			update: {
+				phone,
+				city,
+				...(user.relation === 'counselors' && {
+					counselors: {
+						upsert: {
+							create: { city },
+							update: { city },
+						},
+					},
+				}),
+			},
 			create: {
 				email: user.email,
 				first_name: user.first_name,
 				last_name: user.last_name,
+				phone,
+				city,
 				hashed_password: hashedPassword,
 				email_verified_at: new Date(),
 				profile: { create: {} },
-				[user.relation]: { create: {} },
+				[user.relation]: {
+					create: user.relation === 'counselors' ? { city } : {},
+				},
 			},
 			select: { id: true },
 		});
@@ -186,16 +231,22 @@ async function seedMatchingFixtures(hashedPassword: string) {
 		lastName: string;
 		languageIds: number[];
 	}) {
+		const phone = randomMoroccanPhone();
+		const city = randomCity();
 		const user = await prisma.users.upsert({
 			where: { email: input.email },
 			update: {
 				first_name: input.firstName,
 				last_name: input.lastName,
+				phone,
+				city,
 			},
 			create: {
 				first_name: input.firstName,
 				last_name: input.lastName,
 				email: input.email,
+				phone,
+				city,
 				hashed_password: hashedPassword,
 				email_verified_at: new Date(),
 				profile: {
@@ -556,11 +607,15 @@ async function seedMatchingFixtures(hashedPassword: string) {
 	];
 
 	for (const [index, c] of mockCounselors.entries()) {
+		const phone = randomMoroccanPhone();
+		const city = randomCity();
 		const counselorUser = await prisma.users.upsert({
 			where: { email: c.email },
 			update: {
 				first_name: c.first_name,
 				last_name: c.last_name,
+				phone,
+				city,
 				profile: {
 					upsert: {
 						create: {
@@ -578,11 +633,13 @@ async function seedMatchingFixtures(hashedPassword: string) {
 						create: {
 							exp_years: c.exp_years,
 							price: c.price,
+							city,
 							review_status: c.reviewStatus,
 						},
 						update: {
 							exp_years: c.exp_years,
 							price: c.price,
+							city,
 							review_status: c.reviewStatus,
 						},
 					},
@@ -592,6 +649,8 @@ async function seedMatchingFixtures(hashedPassword: string) {
 				first_name: c.first_name,
 				last_name: c.last_name,
 				email: c.email,
+				phone,
+				city,
 				hashed_password: hashedPassword,
 				email_verified_at: new Date(),
 				profile: {
@@ -604,6 +663,7 @@ async function seedMatchingFixtures(hashedPassword: string) {
 					create: {
 						exp_years: c.exp_years,
 						price: c.price,
+						city,
 						review_status: c.reviewStatus,
 					},
 				},

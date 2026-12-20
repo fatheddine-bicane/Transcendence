@@ -162,8 +162,10 @@ export class AuthService {
                         first_name: data.firstName,
                         last_name: data.lastName,
                         email: data.email,
+                        phone: data.phone,
+                        city: data.city,
                         hashed_password: hashedPassword,
-                        ...this.createUserRelation(userType),
+                        ...this.createUserRelation(userType, data.city),
                     },
                     select: { id: true },
                 });
@@ -371,13 +373,13 @@ export class AuthService {
         return UserType.COUNSELOR;
     }
 
-    private createUserRelation(user_type: UserType) {
+    private createUserRelation(user_type: UserType, city?: string) {
         switch (user_type) {
             case UserType.INTERNAL:
                 return { internals: { create: {} } };
 
             case UserType.COUNSELOR:
-                return { counselors: { create: {} } };
+                return { counselors: { create: city ? { city } : {} } };
 
             case UserType.PATIENT:
                 return { patients: { create: {} } };

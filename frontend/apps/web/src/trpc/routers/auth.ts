@@ -18,7 +18,11 @@ import {
     setAuthCookies,
 } from '@repo/api/auth/cookies';
 import { createSignInSchema, signInInputSchema } from '@/validation/sign-in';
-import { createSignUpSchema, signUpInputSchema } from '@/validation/sign-up';
+import {
+    SIGN_UP_USER_TYPES,
+    createSignUpSchema,
+    signUpInputSchema,
+} from '@/validation/sign-up';
 import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/init';
 import { localizedInput } from '@/trpc/localized-input';
 
@@ -78,7 +82,11 @@ export const authRouter = createTRPCRouter({
 
     signUp: baseProcedure
         .use(localizedInput(createSignUpSchema))
-        .input(signUpInputSchema)
+        .input(
+            signUpInputSchema.extend({
+                userType: z.enum(SIGN_UP_USER_TYPES).default('patient'),
+            }),
+        )
         .mutation(async ({ ctx, input }) => {
             const t = await getTranslations({
                 locale: ctx.locale,
@@ -88,9 +96,12 @@ export const authRouter = createTRPCRouter({
 
             const { data, error } = await authSignUp(
                 {
+                    userType: input.userType,
                     firstName: input.firstName,
                     lastName: input.lastName,
                     email: input.email,
+                    phone: input.phone,
+                    city: input.city,
                     password: input.password,
                 },
                 ctx.locale,

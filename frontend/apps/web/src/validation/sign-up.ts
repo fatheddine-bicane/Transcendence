@@ -8,6 +8,10 @@ const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).+$/;
 
 const MOROCCO_PHONE_PATTERN = /^0?[5-7]\d{8}$/;
 
+const SIGN_UP_USER_TYPES = ['patient', 'counselor'] as const;
+
+type SignUpUserType = (typeof SIGN_UP_USER_TYPES)[number];
+
 const CITY_VALUES = [
     'casablanca',
     'rabat',
@@ -96,10 +100,11 @@ function getPasswordStrength(password: string) {
 
 export {
     CITY_VALUES,
+    SIGN_UP_USER_TYPES,
     createSignUpSchema,
     getPasswordStrength,
     signUpDefaultValues,
     signUpInputSchema,
     useSignUpSchema,
 };
-export type { CityValue, SignUpPayload };
+export type { CityValue, SignUpPayload, SignUpUserType };

@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { Lock, Shield } from 'lucide-react';
+import { Shield } from 'lucide-react';
 import SignUpForm from '@/components/Auth/SignUpForm';
 
 export default async function SignUp() {
@@ -19,11 +19,7 @@ export default async function SignUp() {
             <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 md:gap-8 md:px-6 lg:px-8">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div className="flex max-w-xl flex-col gap-1">
-                        <p className="bg-primary-lighter text-primary-light inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-medium tracking-wide">
-                            <Lock className="size-3.5 shrink-0" aria-hidden />
-                            {t('stepBadge')}
-                        </p>
-                        <h1 className="font-jakarta text-input pt-1 text-[1.875rem] leading-9.5 font-semibold tracking-tight">
+                        <h1 className="font-jakarta text-input text-[1.875rem] leading-9.5 font-semibold tracking-tight">
                             {t('title')}
                         </h1>
                         <p className="text-foreground text-base leading-6">{t('description')}</p>

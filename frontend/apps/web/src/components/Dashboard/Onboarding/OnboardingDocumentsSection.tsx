@@ -24,7 +24,6 @@ function isAllowedMime(type: string): type is AllowedMime {
 }
 
 type UploadedDocSummary = {
-    id: number;
     name: string;
 };
 
