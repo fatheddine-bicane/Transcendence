@@ -5,10 +5,12 @@ import {
     Param,
     ParseIntPipe,
     Patch,
+    Query,
     Req,
 } from '@nestjs/common';
 
 import { ApprovedService } from './approved.service.js';
+import { ListReviewCounselorsQueryDto } from './dto/list-review-counselors-query.dto.js';
 import { ReviewCounselorDto } from './dto/review-counselor.dto.js';
 import {
     ApplicationChangesDto,
@@ -32,8 +34,11 @@ export class ApprovedController {
 
     @Get('pending')
     @RequiredUserTypes(UserType.INTERNAL)
-    getPendingCounselors() {
-        return this.approvedService.getPendingCounselors();
+    @RequiredPermissions(Permission.COUNSELORS_REVIEW)
+    getPendingCounselors(
+        @Query(StrictValidationPipe) query: ListReviewCounselorsQueryDto,
+    ) {
+        return this.approvedService.getPendingCounselors(query.status);
     }
 
     @Get('me')

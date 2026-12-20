@@ -32,3 +32,43 @@ export type GetCounselorResult = {
         title: string | null;
     };
 };
+
+export type CounselorReviewStatus =
+    | 'DRAFT'
+    | 'PENDING'
+    | 'APPROVED'
+    | 'REJECTED'
+    | 'RESUBMIT';
+
+export type CounselorApprovalDocumentType =
+    | 'PROFESSIONAL_LICENCE'
+    | 'ID_CARD'
+    | 'BACKGROUND_CHECK';
+
+export type CounselorReviewProfileDto = {
+    professionalTitle: string | null;
+    licenseNumber: string | null;
+    city: string | null;
+    specialtyIds: number[];
+    otherSpecialties: string | null;
+    languageIds: number[];
+    price: number | null;
+    expYears: number | null;
+};
+
+export type CounselorReviewResult = {
+    review_status: CounselorReviewStatus;
+    review_feedback: string[];
+    profile: CounselorReviewProfileDto;
+    profileComplete: boolean;
+    documentsComplete: boolean;
+    missingProfileFields: string[];
+    missingDocuments: CounselorApprovalDocumentType[];
+    canSubmit: boolean;
+    canResubmit: boolean;
+};
+
+export type CounselorReviewMutationResult = {
+    message: string;
+    status: CounselorReviewStatus;
+};

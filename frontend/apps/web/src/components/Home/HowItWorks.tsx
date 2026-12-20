@@ -119,7 +119,7 @@ async function HowItWorks() {
                         <p className="text-input text-base leading-6">{t('quizPrompt')}</p>
                     </div>
                     <Link
-                        href="/psychologists"
+                        href="/signin"
                         className="text-primary-light shrink-0 rounded-xl bg-white px-5 py-2.5 text-sm font-medium shadow-sm transition-colors hover:bg-white/80"
                     >
                         {t('quizCta')}

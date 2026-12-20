@@ -162,6 +162,8 @@ export class AuthService {
                         first_name: data.firstName,
                         last_name: data.lastName,
                         email: data.email,
+                        phone: data.phone,
+                        city: data.city,
                         hashed_password: hashedPassword,
                         ...this.createUserRelation(userType),
                     },

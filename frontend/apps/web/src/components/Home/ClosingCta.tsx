@@ -25,7 +25,7 @@ async function ClosingCta() {
 
                     <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
                         <Link
-                            href="/psychologists"
+                            href="/signin"
                             className={cn(
                                 buttonVariants({ size: 'lg' }),
                                 'h-auto gap-2 rounded-xl px-8 py-4 text-base font-semibold shadow-md',
@@ -35,7 +35,7 @@ async function ClosingCta() {
                             <ArrowRight className="icon-forward size-3.5" aria-hidden />
                         </Link>
                         <Link
-                            href="/psychologists"
+                            href="/signin"
                             className={cn(
                                 buttonVariants({ size: 'lg' }),
                                 'text-input h-auto gap-2 rounded-xl bg-white px-8 py-4 text-base font-semibold shadow-sm hover:bg-white/90',

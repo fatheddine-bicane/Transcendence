@@ -404,22 +404,21 @@
         "ribbonTitle": "Portal protegido para pacientes y clínicos",
         "cndpBadge": "Conforme a la ley CNDP 09-08",
         "sslBadge": "Cifrado SSL de 256 bits",
-        "title": "Bienvenido a tu santuario de paciente",
-        "description": "Inicia sesión para acceder a citas confidenciales, tu diario y conectar con tu terapeuta marroquí colegiado.",
-        "emailLabel": "Correo electrónico personal",
-        "emailPlaceholder": "patient1@example.com",
+        "title": "Bienvenido a NafsCare",
+        "description": "Inicia sesión para acceder a tu espacio NafsCare y gestionar tus citas confidenciales, disponibilidad y atención.",
+        "emailLabel": "Correo electrónico",
+        "emailPlaceholder": "tu@example.com",
         "passwordLabel": "Contraseña",
         "forgotPassword": "¿Olvidaste tu contraseña?",
         "passwordPlaceholder": "Introduce tu contraseña",
         "showPassword": "Mostrar contraseña",
         "hidePassword": "Ocultar contraseña",
-        "rememberDevice": "Recordar este dispositivo durante 30 días",
-        "submit": "Entrar al espacio del paciente",
+        "submit": "Iniciar sesión",
         "submitting": "Iniciando sesión…",
         "invalidCredentials": "Correo o contraseña incorrectos.",
         "genericError": "Algo salió mal. Inténtalo de nuevo.",
-        "matchingLink": "¿Nuevo en NafsCare? Haz la evaluación de emparejamiento",
-        "counselorLink": "¿Consejero colegiado? Únete a la red",
+        "matchingLink": "¿Paciente nuevo? Crea una cuenta",
+        "counselorLink": "¿Consejero colegiado? Crea una cuenta",
         "confidentialityTitle": "Garantía de confidencialidad",
         "confidentialityBody": "Todas las consultas cumplen la ley marroquí 09-08 sobre protección de datos personales. El cifrado de extremo a extremo garantiza que las sesiones, registros clínicos y evaluaciones permanezcan estrictamente confidenciales entre paciente y médico certificado.",
         "dataResidency": "Datos almacenados de forma segura en servidores soberanos de Casablanca",
@@ -432,20 +431,9 @@
     },
     "counselorSignUpPage": {
         "title": "Únete como consejero",
-        "description": "Crea tu cuenta profesional para solicitar unirte a la red NafsCare.",
-        "firstNameLabel": "Nombre",
-        "firstNamePlaceholder": "Kenza",
-        "lastNameLabel": "Apellido",
-        "lastNamePlaceholder": "Benani",
-        "passwordLabel": "Contraseña",
-        "passwordPlaceholder": "Crea una contraseña segura",
-        "showPassword": "Mostrar contraseña",
-        "hidePassword": "Ocultar contraseña",
-        "submit": "Continuar",
-        "submitting": "Guardando…"
+        "description": "Crea tu cuenta profesional para solicitar unirte a la red NafsCare."
     },
     "signUpPage": {
-        "stepBadge": "PASO 1 DE 2 • INFORMACIÓN PERSONAL",
         "title": "Inscripción segura de paciente",
         "description": "Completa tu identidad privada a continuación. En Marruecos, todas las consultas respetan una estricta discreción en salud mental.",
         "cndpEyebrow": "ESTÁNDAR REGULATORIO CNDP",
@@ -488,20 +476,8 @@
         "showPassword": "Mostrar contraseña",
         "hidePassword": "Ocultar contraseña",
         "termsLabel": "Acepto los <terms>Términos y condiciones</terms> de NafsCare y consiento el tratamiento de datos médicos conforme a los <standards>estándares marroquíes CNDP de datos de salud</standards> (ley 09-08 sobre privacidad).",
-        "submit": "Continuar a la verificación de correo",
+        "submit": "Registrarse",
         "submitting": "Creando tu cuenta…",
-        "verifyStatus": "EN ESPERA",
-        "verifyTitle": "Verifica tu correo electrónico",
-        "verifyDescription": "Para activar tu cuenta y emparejarte con consejeros marroquíes colegiados, introduce el PIN de 6 dígitos enviado a:",
-        "emailPreviewPlaceholder": "tu.correo@example.ma",
-        "otpLabel": "Código de verificación",
-        "otpHint": "6 dígitos",
-        "otpUnavailable": "Los códigos de verificación por correo aún no están disponibles. Tu cuenta se crea al enviar el formulario.",
-        "resendPending": "Reenvío disponible tras el registro",
-        "changeEmail": "Cambiar correo electrónico",
-        "verifySubmit": "Verificar y acceder a la atención",
-        "queueTitle": "Cola de emparejamiento automático",
-        "queueBody": "Tu coincidencia de terapeuta se reserva durante 15 minutos.",
         "discretionTitle": "Discreción del paciente garantizada",
         "discretion1Title": "Darija y francés",
         "discretion1Body": "Terapeutas fluidos en matices locales.",
@@ -509,6 +485,136 @@
         "discretion2Body": "Descripciones discretas en el extracto bancario.",
         "emailInUse": "Ya existe una cuenta con este correo.",
         "genericError": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "counselorOnboardingPage": {
+        "statusLabel": "Estado",
+        "status": {
+            "DRAFT": {
+                "badge": "Borrador de solicitud",
+                "headline": "Solicitud de profesional clínico",
+                "subtitle": "Completa tus credenciales profesionales, especialidades clínicas, tarifa por sesión y documentos de verificación para enviar tu solicitud a revisión.",
+                "cardTitle": "Verificación de licencia",
+                "cardCaption": "Pendiente de envío"
+            },
+            "PENDING": {
+                "badge": "En revisión",
+                "headline": "Solicitud en revisión",
+                "subtitle": "Tus credenciales y documentos de verificación se han enviado y están siendo revisados por nuestro equipo.",
+                "cardTitle": "Revisión en curso",
+                "cardCaption": "Esperando decisión"
+            },
+            "RESUBMIT": {
+                "badge": "Cambios solicitados",
+                "headline": "Reenviar solicitud de profesional",
+                "subtitle": "Revisa los comentarios a continuación, actualiza la información o los documentos solicitados y vuelve a enviar tu solicitud.",
+                "cardTitle": "Acción requerida",
+                "cardCaption": "Reenvío disponible"
+            },
+            "REJECTED": {
+                "badge": "Solicitud rechazada",
+                "headline": "Solicitud no aprobada",
+                "subtitle": "Tu solicitud no fue aprobada y ya no puede volver a enviarse. Revisa los comentarios a continuación para más detalles.",
+                "cardTitle": "Revisión finalizada",
+                "cardCaption": "Decisión final"
+            }
+        },
+        "progressComplete": "Todos los campos y documentos requeridos están completos",
+        "progressRemaining": "{count, plural, one {# elemento requerido pendiente} other {# elementos requeridos pendientes}}",
+        "progressPercent": "{percent}% completado",
+        "feedbackTitle": "Comentarios del revisor",
+        "identity": {
+            "eyebrow": "Sección 01",
+            "title": "Identificación personal y legal",
+            "description": "Tus credenciales deben coincidir con los registros oficiales de licencias.",
+            "professionalTitleLabel": "Título profesional *",
+            "professionalTitlePlaceholder": "ej. Psicólogo clínico",
+            "expYearsLabel": "Años de experiencia",
+            "expYearsPlaceholder": "ej. 5",
+            "licenseNumberLabel": "Número de licencia / CNOM / SGG *",
+            "licenseNumberPlaceholder": "ej. SGG/AUT-8931-CAS",
+            "licenseNumberHint": "Código de reconocimiento de la Secretaría General del Gobierno o CNOM.",
+            "cityLabel": "Ciudad principal en Marruecos *",
+            "cityPlaceholder": "ej. Casablanca",
+            "cityHint": "Residencia base para el registro fiscal y normativo."
+        },
+        "specialties": {
+            "eyebrow": "Sección 02",
+            "title": "Especialidades clínicas y áreas de enfoque",
+            "description": "Selecciona las áreas en las que tienes competencia clínica certificada para emparejarte mejor con pacientes.",
+            "otherLabel": "Otras especialidades / subespecialidades",
+            "otherPlaceholder": "ej. Terapia cognitiva basada en mindfulness (MBCT)"
+        },
+        "languages": {
+            "eyebrow": "Sección 03",
+            "title": "Idiomas de consulta",
+            "description": "Selecciona todos los idiomas o dialectos en los que realizas sesiones con fluidez."
+        },
+        "rate": {
+            "eyebrow": "Sección 04",
+            "title": "Tarifa de sesión en línea",
+            "description": "Define tu tarifa estándar en dírhams marroquíes (MAD) por sesión clínica.",
+            "targetLabel": "Tarifa objetivo por sesión de 50 min",
+            "targetHint": "Estándar recomendado en Marruecos: 350 – 500 MAD",
+            "currency": "MAD",
+            "sliderAria": "Tarifa objetivo por sesión de 50 min en MAD",
+            "minLabel": "250 MAD (Accesible)",
+            "medianLabel": "500 MAD (Media)",
+            "maxLabel": "800 MAD (Especialista sénior)"
+        },
+        "documents": {
+            "eyebrow": "Sección 05",
+            "title": "Carga de credenciales y documentos",
+            "description": "Sube copias válidas y legibles de los tres documentos requeridos (PDF, JPG o PNG, máx. 50 MB).",
+            "replace": "Reemplazar archivo",
+            "uploading": "Subiendo…",
+            "maxSize": "Tamaño máximo: 50 MB",
+            "uploadSuccess": "Documento subido correctamente.",
+            "uploadFailed": "Error al subir el documento. Inténtalo de nuevo.",
+            "invalidType": "Solo se permiten archivos PDF, JPEG y PNG.",
+            "invalidSize": "El archivo debe pesar menos de 50 MB.",
+            "items": {
+                "PROFESSIONAL_LICENCE": {
+                    "title": "Autorización de práctica",
+                    "description": "Copia certificada de tu licencia o autorización profesional (PDF/JPG/PNG).",
+                    "upload": "Subir licencia"
+                },
+                "ID_CARD": {
+                    "title": "Documento de identidad (CIN)",
+                    "description": "Escaneo legible de tu Documento Nacional de Identidad marroquí (PDF/JPG/PNG).",
+                    "upload": "Subir CIN"
+                },
+                "BACKGROUND_CHECK": {
+                    "title": "Antecedentes penales",
+                    "description": "Certificado oficial de antecedentes penales (PDF/JPG/PNG).",
+                    "upload": "Subir certificado"
+                }
+            }
+        },
+        "affirmation": {
+            "eyebrow": "Sección 06",
+            "title": "Revisión y declaración",
+            "credentialsLabel": "Confirmo que todas las credenciales y autorizaciones enviadas son auténticas, no están alteradas y cumplen las normas éticas aplicables.",
+            "privacyLabel": "Acepto mantener un entorno remoto confidencial y cumplir la política de privacidad de la plataforma.",
+            "submit": "Enviar solicitud para revisión",
+            "resubmit": "Reenviar solicitud para revisión",
+            "submitting": "Enviando…",
+            "lockedPending": "Tu solicitud está bloqueada mientras se revisa.",
+            "lockedRejected": "Esta solicitud se ha cerrado y ya no se puede editar."
+        },
+        "integrity": {
+            "title": "Puntuación de integridad",
+            "readyTitle": "Listo para revisión",
+            "readyBody": "Todos los campos y documentos requeridos han sido proporcionados.",
+            "incompleteTitle": "Perfil incompleto",
+            "incompleteBody": "{count, plural, one {Aún falta # elemento requerido para la revisión.} other {Aún faltan # elementos requeridos para la revisión.}}",
+            "identityDetails": "Datos de identidad",
+            "specialtiesLanguages": "Especialidades e idiomas",
+            "documentVerifications": "Documentos de verificación"
+        },
+        "errors": {
+            "missingDocuments": "Sube los tres documentos de verificación requeridos antes de enviar.",
+            "submitFailed": "No se pudo enviar tu solicitud. Inténtalo de nuevo."
+        }
     },
     "validation": {
         "required": "Este campo es obligatorio.",
@@ -521,7 +627,15 @@
         "terms": "Debes aceptar los términos para continuar.",
         "endAfterStart": "La hora de fin debe ser posterior a la de inicio.",
         "minDuration": "Las franjas deben durar al menos una hora.",
-        "invalid": "Entrada no válida."
+        "invalid": "Entrada no válida.",
+        "max100": "Debe tener como máximo 100 caracteres.",
+        "max150": "Debe tener como máximo 150 caracteres.",
+        "nonNegativeInt": "Debe ser un número entero no negativo.",
+        "selectSpecialty": "Selecciona al menos una especialidad clínica.",
+        "selectLanguage": "Selecciona al menos un idioma de consulta.",
+        "positiveRate": "La tarifa por sesión debe ser mayor que 0.",
+        "confirmCredentials": "Confirma que tus credenciales son auténticas.",
+        "acceptPrivacy": "Acepta la política de privacidad de la plataforma."
     },
     "notFoundPage": {
         "title": "Página no encontrada",
