@@ -140,8 +140,7 @@ function OnboardingDocumentsSection({
                                             void handleFileSelected(docCard.type, file);
                                         }}
                                     />
-
-                                    {uploaded ? (
+                                    {uploaded && (
                                         <>
                                             <span className="bg-secondary-lighter text-secondary inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold">
                                                 <Check className="size-3 shrink-0" aria-hidden />
@@ -171,7 +170,9 @@ function OnboardingDocumentsSection({
                                                 </Button>
                                             )}
                                         </>
-                                    ) : (
+                                    )}
+
+                                    {!uploaded && (
                                         <>
                                             <Button
                                                 type="button"
