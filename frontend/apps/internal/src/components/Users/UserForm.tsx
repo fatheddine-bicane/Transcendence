@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { AppForm, useAppForm } from '@repo/ui/components/form';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@repo/ui/components/ui/field';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { routes } from '@/lib/routes';
 import { useTRPC } from '@/trpc/client';
 import { getClientErrorMessage } from '@/trpc/get-client-error-message';
@@ -110,26 +111,28 @@ function UserForm({ userId, canUpdate, canChangeRole, initialValues }: UserFormP
                             return (
                                 <Field data-invalid={isInvalid || undefined}>
                                     <FieldLabel htmlFor="user-role">Role</FieldLabel>
-                                    <select
+                                    <FilterSelect
                                         id="user-role"
-                                        name={field.name}
-                                        value={field.state.value ?? ''}
-                                        onBlur={field.handleBlur}
-                                        onChange={(event) =>
-                                            field.handleChange(
-                                                Number(event.target.value) || undefined,
-                                            )
+                                        label="Role"
+                                        value={
+                                            field.state.value != null
+                                                ? String(field.state.value)
+                                                : ''
                                         }
                                         disabled={!canUpdate}
-                                        aria-invalid={isInvalid}
-                                        className="border-input bg-accent text-input focus-visible:ring-primary-light/30 aria-invalid:ring-destructive/20 h-12 w-full rounded-xl border px-4 text-base outline-none focus-visible:ring-3 disabled:opacity-50 aria-invalid:ring-3"
-                                    >
-                                        {roleOptions.map((role) => (
-                                            <option key={role.id} value={role.id}>
-                                                {role.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        startIcon={null}
+                                        className="sm:w-full"
+                                        triggerClassName="bg-accent text-input focus-visible:ring-primary-light/30 data-[size=default]:h-auto h-auto border-0 px-4 py-4 text-base font-normal"
+                                        contentClassName="bg-accent"
+                                        options={roleOptions.map((role) => ({
+                                            value: String(role.id),
+                                            label: role.name,
+                                        }))}
+                                        onValueChange={(value) => {
+                                            field.handleChange(Number(value) || undefined);
+                                            field.handleBlur();
+                                        }}
+                                    />
                                     {isInvalid && <FieldError errors={field.state.meta.errors} />}
                                 </Field>
                             );
@@ -138,7 +141,9 @@ function UserForm({ userId, canUpdate, canChangeRole, initialValues }: UserFormP
                 )}
 
                 {canUpdate && (
-                    <form.SubmitButton submittingLabel="Saving…">Save changes</form.SubmitButton>
+                    <form.SubmitButton size="lg" className="h-11 px-6" submittingLabel="Saving…">
+                        Save changes
+                    </form.SubmitButton>
                 )}
             </FieldGroup>
         </AppForm>

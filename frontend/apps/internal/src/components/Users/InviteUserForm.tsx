@@ -1,11 +1,10 @@
 'use client';
 
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { AppForm, useAppForm } from '@repo/ui/components/form';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@repo/ui/components/ui/field';
 import { toast } from '@repo/ui/components/ui/toast';
-import { routes } from '@/lib/routes';
+import { FilterSelect } from '@/components/ui/FilterSelect';
 import { useTRPC } from '@/trpc/client';
 import { getClientErrorMessage } from '@/trpc/get-client-error-message';
 import {
@@ -14,9 +13,13 @@ import {
     isInviteAssignableRole,
 } from '@/validation/user';
 
-function InviteUserForm() {
-    const router = useRouter();
+type InviteUserFormProps = {
+    onSuccess?: () => void;
+};
+
+function InviteUserForm({ onSuccess }: InviteUserFormProps) {
     const trpc = useTRPC();
+    const queryClient = useQueryClient();
     const inviteMutation = useMutation(trpc.users.invite.mutationOptions());
     const { data: roleOptions } = useSuspenseQuery(
         trpc.roles.listAll.queryOptions(undefined, {
@@ -38,15 +41,16 @@ function InviteUserForm() {
                 }
             },
         },
-        onSubmit: async () => {
-            router.push(routes.users);
-            router.refresh();
+        onSubmit: async ({ formApi }) => {
+            await queryClient.invalidateQueries(trpc.users.list.queryFilter());
+            formApi.reset();
+            onSuccess?.();
         },
     });
 
     return (
         <AppForm form={form}>
-            <FieldGroup className="w-full max-w-xl gap-4">
+            <FieldGroup className="w-full gap-4">
                 <form.FormSubmitError />
 
                 <form.AppField name="firstName">
@@ -74,31 +78,39 @@ function InviteUserForm() {
                         return (
                             <Field data-invalid={isInvalid || undefined}>
                                 <FieldLabel htmlFor="invite-role">Role</FieldLabel>
-                                <select
+                                <FilterSelect
                                     id="invite-role"
-                                    name={field.name}
-                                    value={field.state.value || ''}
-                                    onBlur={field.handleBlur}
-                                    onChange={(event) =>
-                                        field.handleChange(Number(event.target.value) || 0)
-                                    }
-                                    aria-invalid={isInvalid}
-                                    className="border-input bg-accent text-input focus-visible:ring-primary-light/30 aria-invalid:ring-destructive/20 h-12 w-full rounded-xl border px-4 text-base outline-none focus-visible:ring-3 aria-invalid:ring-3"
-                                >
-                                    <option value="">Select a role</option>
-                                    {roleOptions.map((role) => (
-                                        <option key={role.id} value={role.id}>
-                                            {role.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                    label="Role"
+                                    value={field.state.value ? String(field.state.value) : ''}
+                                    startIcon={null}
+                                    className="sm:w-full"
+                                    triggerClassName="bg-accent text-input focus-visible:ring-primary-light/30 data-[size=default]:h-auto h-auto border-0 px-4 py-4 text-base font-normal"
+                                    contentClassName="bg-accent"
+                                    options={[
+                                        { value: '', label: 'Select a role' },
+                                        ...roleOptions.map((role) => ({
+                                            value: String(role.id),
+                                            label: role.name,
+                                        })),
+                                    ]}
+                                    onValueChange={(value) => {
+                                        field.handleChange(Number(value) || 0);
+                                        field.handleBlur();
+                                    }}
+                                />
                                 {isInvalid && <FieldError errors={field.state.meta.errors} />}
                             </Field>
                         );
                     }}
                 </form.AppField>
 
-                <form.SubmitButton submittingLabel="Sending invite…">Send invite</form.SubmitButton>
+                <form.SubmitButton
+                    size="lg"
+                    className="h-11 px-6"
+                    submittingLabel="Sending invite…"
+                >
+                    Send invite
+                </form.SubmitButton>
             </FieldGroup>
         </AppForm>
     );

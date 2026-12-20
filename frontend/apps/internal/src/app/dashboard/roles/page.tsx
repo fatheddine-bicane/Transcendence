@@ -36,7 +36,12 @@ async function RolesPage(props: PageProps<'/dashboard/roles'>) {
                         </p>
                     </div>
                     {canCreate && (
-                        <Button nativeButton={false} render={<Link href={routes.rolesNew} />}>
+                        <Button
+                            size="lg"
+                            className="h-11 px-5"
+                            nativeButton={false}
+                            render={<Link href={routes.rolesNew} />}
+                        >
                             <Plus />
                             Create Role
                         </Button>

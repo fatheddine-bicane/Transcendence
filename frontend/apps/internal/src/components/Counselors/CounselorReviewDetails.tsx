@@ -381,8 +381,9 @@ function CounselorReviewDetails({ counselorId }: Props) {
 
                             <div className="flex justify-end">
                                 <form.SubmitButton
+                                    size="lg"
                                     submittingLabel="Submitting..."
-                                    className="bg-neutral hover:bg-neutral-light h-10 px-6 text-white"
+                                    className="bg-neutral hover:bg-neutral-light h-11 px-6 text-white"
                                 >
                                     Submit Review
                                 </form.SubmitButton>
