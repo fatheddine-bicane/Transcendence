@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import nodemailer, { type Transporter } from 'nodemailer';
-import type { InviteEmailParams } from './mail.types.js';
+import type {
+    AppointmentStartedEmailParams,
+    InviteEmailParams,
+} from './mail.types.js';
 
 @Injectable()
 export class MailService {
@@ -51,6 +54,44 @@ export class MailService {
             this.logger.error(
                 { err: error, to },
                 'Failed to send invite email',
+            );
+            throw error;
+        }
+    }
+
+    async sendAppointmentStartedEmail(
+        params: AppointmentStartedEmailParams,
+    ): Promise<void> {
+        const {
+            to,
+            recipientName,
+            otherPartyName,
+            startTime,
+            endTime,
+            meetLink,
+        } = params;
+        const subject = 'Your Nafs appointment has started';
+        const text = [
+            `Hi ${recipientName},`,
+            '',
+            `Your appointment with ${otherPartyName} has started.`,
+            `Time: ${startTime.toISOString()} - ${endTime.toISOString()}`,
+            `Join here: ${meetLink}`,
+            '',
+            'If you did not expect this email, please ignore it.',
+        ].join('\n');
+        try {
+            await this.transporter.sendMail({
+                from: this.from,
+                to,
+                subject,
+                text,
+            });
+            this.logger.debug({ to }, 'Appointment started email sent');
+        } catch (error) {
+            this.logger.error(
+                { err: error, to },
+                'Failed to send appointment started email',
             );
             throw error;
         }
