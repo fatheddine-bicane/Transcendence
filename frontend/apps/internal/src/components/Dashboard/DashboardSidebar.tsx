@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SidebarSignOut } from '@/components/Dashboard/SidebarSignOut';
+import { hasPermission } from '@/lib/permissions';
 import { dashboardNavItems, routes } from '@/lib/routes';
 import {
     Sidebar,
@@ -18,8 +19,16 @@ import {
     SidebarRail,
 } from '@repo/ui/components/ui/sidebar';
 
-function DashboardSidebar() {
+type DashboardSidebarProps = {
+    permissions?: readonly string[];
+};
+
+function DashboardSidebar({ permissions }: DashboardSidebarProps) {
     const pathname = usePathname();
+
+    const visibleNavItems = dashboardNavItems.filter(
+        (item) => !item.permission || hasPermission(permissions, item.permission),
+    );
 
     return (
         <Sidebar collapsible="icon">
@@ -44,7 +53,7 @@ function DashboardSidebar() {
                     <SidebarGroupLabel>Menu</SidebarGroupLabel>
                     <SidebarGroupContent>
                         <SidebarMenu>
-                            {dashboardNavItems.map((item) => {
+                            {visibleNavItems.map((item) => {
                                 const Icon = item.icon;
                                 const isActive = isNavItemActive(pathname, item);
 

@@ -6,11 +6,10 @@ import { createClientLogger, type ClientLogger } from '@repo/logger/client';
 const RequestIdContext = createContext<string | undefined>(undefined);
 
 /**
- * Provides the page's correlation id (set by proxy.ts) to client code so
- * client log events carry the same `request_id` as the server logs for
- * the page view.
+ * Client context for the page correlation id. Prefer the server
+ * `RequestIdProvider` from `@/lib/request-id-provider` in layouts.
  */
-export function RequestIdProvider({
+function RequestIdClientProvider({
     requestId,
     children,
 }: {
@@ -20,7 +19,7 @@ export function RequestIdProvider({
     return <RequestIdContext.Provider value={requestId}>{children}</RequestIdContext.Provider>;
 }
 
-export function useRequestId(): string {
+function useRequestId(): string {
     const requestId = useContext(RequestIdContext);
 
     if (requestId === undefined) {
@@ -30,8 +29,10 @@ export function useRequestId(): string {
     return requestId;
 }
 
-export function useClientLogger(): ClientLogger {
+function useClientLogger(): ClientLogger {
     const requestId = useRequestId();
 
     return useMemo(() => createClientLogger({ requestId: () => requestId }), [requestId]);
 }
+
+export { RequestIdClientProvider, useClientLogger, useRequestId };

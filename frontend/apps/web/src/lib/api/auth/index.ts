@@ -14,8 +14,10 @@ export {
     getAccessTokenUserType,
     getValidAccessToken,
     isAccessTokenExpired,
+    isCounselorAccessToken,
     isPatientAccessToken,
     isWebAccessToken,
+    requireCounselorAccess,
     requirePatientAccess,
 } from './session';
 
@@ -72,25 +74,34 @@ async function authSignIn(email: string, password: string, lang?: string) {
 }
 
 type AuthSignUpInput = {
+    userType?: 'patient' | 'counselor';
     firstName: string;
     lastName: string;
     email: string;
+    phone: string;
+    city: string;
     password: string;
 };
 
 async function authSignUp(input: AuthSignUpInput, lang?: string) {
-    const { data, error, meta } = await apiFetch<{ accessToken?: string }>('/auth/sign-up/patient', {
-        logger,
-        caller: `${component}.signUp`,
-        lang,
-        body: {
-            type: 'patient',
-            firstName: input.firstName,
-            lastName: input.lastName,
-            email: input.email,
-            password: input.password,
+    const userType = input.userType ?? 'patient';
+    const { data, error, meta } = await apiFetch<{ accessToken?: string }>(
+        `/auth/sign-up/${userType}`,
+        {
+            logger,
+            caller: `${component}.signUp`,
+            lang,
+            body: {
+                type: userType,
+                firstName: input.firstName,
+                lastName: input.lastName,
+                email: input.email,
+                phone: input.phone,
+                city: input.city,
+                password: input.password,
+            },
         },
-    });
+    );
 
     if (error) {
         return { data: null, error };

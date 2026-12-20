@@ -1,7 +1,5 @@
-import { Plus } from 'lucide-react';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Button } from '@repo/ui/components/ui/button';
+import { InviteUserDialog } from '@/components/Users/InviteUserDialog';
 import { UsersList } from '@/components/Users/UsersList';
 import { hasPermission, Permission } from '@/lib/permissions';
 import { routes } from '@/lib/routes';
@@ -38,12 +36,7 @@ async function UsersPage(props: PageProps<'/dashboard/users'>) {
                             Browse all users and invite internal staff to the portal.
                         </p>
                     </div>
-                    {canInvite && (
-                        <Button nativeButton={false} render={<Link href={routes.usersInvite} />}>
-                            <Plus />
-                            Invite user
-                        </Button>
-                    )}
+                    {canInvite && <InviteUserDialog />}
                 </div>
 
                 <UsersList filters={filters} />

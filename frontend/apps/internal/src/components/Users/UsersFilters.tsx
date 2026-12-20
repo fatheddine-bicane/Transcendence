@@ -2,8 +2,11 @@
 
 import { useSuspenseQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@repo/ui/components/ui/button';
-import { Input } from '@repo/ui/components/ui/input';
+import { FilterChip, FilterChipRow } from '@/components/ui/FilterChip';
+import { FilterSelect } from '@/components/ui/FilterSelect';
+import { SearchInputDebounced } from '@/components/ui/SearchInput';
 import { routes } from '@/lib/routes';
 import { useTRPC } from '@/trpc/client';
 import {
@@ -14,9 +17,6 @@ import {
     USER_TYPES,
     type ListUsersInput,
 } from '@/validation/list-users';
-
-const selectClassName =
-    'border-input bg-accent text-input focus-visible:ring-primary-light/30 h-12 w-full rounded-xl border px-4 text-base outline-none focus-visible:ring-3';
 
 const SORT_BY_LABELS = {
     name: 'Name',
@@ -35,113 +35,103 @@ type UsersFiltersProps = {
 };
 
 function UsersFilters({ filters }: UsersFiltersProps) {
+    const router = useRouter();
     const trpc = useTRPC();
     const { data: rolesData } = useSuspenseQuery(trpc.roles.listAll.queryOptions());
 
     return (
-        <form
-            method="get"
-            action={routes.users}
-            className="bg-background grid gap-3 rounded-2xl border p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6"
-        >
-            <label className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-2">
-                <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                    Search
-                </span>
-                <Input
-                    name="q"
-                    type="search"
+        <div className="border-sidebar-border space-y-5 rounded-2xl border bg-white p-5 shadow-[0px_2px_8px_-2px_#1f29370a]">
+            <div className="flex flex-col gap-3 sm:flex-row">
+                <SearchInputDebounced
+                    label="Search users"
                     defaultValue={filters.q ?? ''}
-                    placeholder="Name or email"
-                    className="h-12 py-0"
+                    placeholder="Search by name or email…"
                 />
-            </label>
 
-            <label className="flex flex-col gap-1.5">
-                <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                    Type
-                </span>
-                <select
-                    name="userType"
-                    defaultValue={filters.userType ?? ''}
-                    className={selectClassName}
-                >
-                    <option value="">All types</option>
-                    {USER_TYPES.map((type) => (
-                        <option key={type} value={type}>
-                            {type}
-                        </option>
-                    ))}
-                </select>
-            </label>
+                <FilterSelect
+                    value={filters.sortBy ?? DEFAULT_SORT_BY}
+                    label="Sort by"
+                    options={SORT_BY.map((value) => ({
+                        value,
+                        label: SORT_BY_LABELS[value],
+                    }))}
+                    onValueChange={(value) => {
+                        router.replace(
+                            routes.usersList({
+                                ...filters,
+                                sortBy: value,
+                                page: 1,
+                            }),
+                            { scroll: false },
+                        );
+                    }}
+                />
 
-            <label className="flex flex-col gap-1.5">
-                <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                    Role
-                </span>
-                <select
-                    name="roleId"
-                    defaultValue={filters.roleId ?? ''}
-                    className={selectClassName}
-                >
-                    <option value="">All roles</option>
-                    {rolesData.roles.map((role) => (
-                        <option key={role.id} value={role.id}>
-                            {role.name}
-                        </option>
-                    ))}
-                </select>
-            </label>
+                <FilterSelect
+                    value={filters.sortOrder ?? DEFAULT_SORT_ORDER}
+                    label="Sort order"
+                    className="sm:w-44"
+                    options={SORT_ORDER.map((value) => ({
+                        value,
+                        label: SORT_ORDER_LABELS[value],
+                    }))}
+                    onValueChange={(value) => {
+                        router.replace(
+                            routes.usersList({
+                                ...filters,
+                                sortOrder: value,
+                                page: 1,
+                            }),
+                            { scroll: false },
+                        );
+                    }}
+                />
 
-            <label className="flex flex-col gap-1.5">
-                <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                    Sort by
-                </span>
-                <select
-                    name="sortBy"
-                    defaultValue={filters.sortBy ?? DEFAULT_SORT_BY}
-                    className={selectClassName}
-                >
-                    {SORT_BY.map((value) => (
-                        <option key={value} value={value}>
-                            {SORT_BY_LABELS[value]}
-                        </option>
-                    ))}
-                </select>
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-                <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                    Order
-                </span>
-                <select
-                    name="sortOrder"
-                    defaultValue={filters.sortOrder ?? DEFAULT_SORT_ORDER}
-                    className={selectClassName}
-                >
-                    {SORT_ORDER.map((value) => (
-                        <option key={value} value={value}>
-                            {SORT_ORDER_LABELS[value]}
-                        </option>
-                    ))}
-                </select>
-            </label>
-
-            <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-6">
-                <Button type="submit" className="h-12">
-                    Apply filters
-                </Button>
                 <Button
                     type="button"
                     variant="ghost"
-                    className="h-12"
+                    className="h-12 min-w-28 shrink-0 px-8"
                     nativeButton={false}
                     render={<Link href={routes.users} />}
                 >
                     Clear
                 </Button>
             </div>
-        </form>
+
+            <div className="border-sidebar-border space-y-3 border-t pt-5">
+                <FilterChipRow label="Type">
+                    <FilterChip
+                        href={routes.usersList({ ...filters, userType: undefined, page: 1 })}
+                        active={filters.userType == null}
+                        label="All types"
+                    />
+                    {USER_TYPES.map((type) => (
+                        <FilterChip
+                            key={type}
+                            href={routes.usersList({ ...filters, userType: type, page: 1 })}
+                            active={filters.userType === type}
+                            label={type}
+                        />
+                    ))}
+                </FilterChipRow>
+
+                <FilterChipRow label="Role">
+                    <FilterChip
+                        href={routes.usersList({ ...filters, roleId: undefined, page: 1 })}
+                        active={filters.roleId == null}
+                        label="All roles"
+                    />
+                    {rolesData.roles.map((role) => (
+                        <FilterChip
+                            key={role.id}
+                            href={routes.usersList({ ...filters, roleId: role.id, page: 1 })}
+                            active={filters.roleId === role.id}
+                            label={role.name}
+                        />
+                    ))}
+                </FilterChipRow>
+            </div>
+        </div>
     );
 }
 

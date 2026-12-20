@@ -46,6 +46,8 @@ model users {
     created_at           DateTime  @default(now())
     updated_at           DateTime  @updatedAt
     email                String    @unique @db.VarChar(255)
+    phone                String?   @db.VarChar(30)
+    city                 String?   @db.VarChar(150)
     email_verified_at    DateTime?
     hashed_password      String?   @db.VarChar(255)
     must_change_password Boolean   @default(false)
@@ -138,7 +140,6 @@ model counselors {
     // Application details can be empty while the counselor is drafting.
     professional_title String? @db.VarChar(150)
     license_number     String? @db.VarChar(100)
-    city               String? @db.VarChar(150)
     other_specialties  String? @db.Text
 
     // approval review fields

@@ -1,3 +1,5 @@
+-- AlterEnum
+
 -- CreateTable
 CREATE TABLE "message" (
     "id" SERIAL NOT NULL,

@@ -1137,4 +1137,47 @@ describe('Appointments (e2e)', () => {
                 .expect(HttpStatus.BAD_REQUEST);
         });
     });
+
+    // =========================================================================
+    // 6. GET /appointments/me
+    // =========================================================================
+    describe('GET /appointments/me', () => {
+        it('should return PENDING appointments for the authenticated counselor', async () => {
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'counselor-me-appts@service.com',
+            );
+            const patient = await createTestUser(
+                UserType.PATIENT,
+                'patient-me-appts@service.com',
+            );
+
+            const slot = await createLiveSlot(
+                counselor.accessToken,
+                counselor.counselorId!,
+                24,
+            );
+
+            const bookRes = await request(app.getHttpServer())
+                .post('/appointments')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .send({ slotId: slot.slotId })
+                .expect(HttpStatus.CREATED);
+
+            const res = await request(app.getHttpServer())
+                .get('/appointments/me')
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .expect(HttpStatus.OK);
+
+            expect(res.body.userAppointments).toEqual([
+                {
+                    id: bookRes.body.appointement.appointmentId,
+                    startTime: slot.startTime,
+                    endTime: slot.endTime,
+                    couselorId: counselor.counselorId!,
+                    patientId: patient.patientId!,
+                },
+            ]);
+        });
+    });
 });

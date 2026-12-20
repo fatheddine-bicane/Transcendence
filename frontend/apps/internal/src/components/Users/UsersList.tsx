@@ -40,7 +40,7 @@ function UsersList({ filters }: Props) {
         <div className="space-y-4">
             <UsersFilters filters={filters} />
 
-            <div className="bg-background overflow-hidden rounded-2xl border shadow-sm">
+            <div className="border-sidebar-border overflow-hidden rounded-2xl border bg-white shadow-[0px_2px_8px_-2px_#1f29370a]">
                 <Table>
                     <TableHeader>
                         <TableRow className="hover:bg-transparent">

@@ -3,13 +3,14 @@
 import { useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { ArrowRight, AtSign, Check, Lock, User } from 'lucide-react';
+import { ArrowRight, AtSign, Check, Lock, Shield, User } from 'lucide-react';
 import { AppForm, useAppForm } from '@repo/ui/components/form';
 import { Field, FieldError, FieldLabel } from '@repo/ui/components/ui/field';
 import { Input } from '@repo/ui/components/ui/input';
 import { cn } from '@repo/ui/lib/utils';
 import { FilterSelect } from '@/components/ui/FilterSelect';
 import { useRouter } from '@/i18n/navigation';
+import { routes } from '@/lib/routes';
 import { getClientErrorMessage } from '@/trpc/get-client-error-message';
 import { useTRPC } from '@/trpc/client';
 import {
@@ -18,8 +19,8 @@ import {
     signUpDefaultValues,
     useSignUpSchema,
     type CityValue,
+    type SignUpUserType,
 } from '@/validation/sign-up';
-import { EmailVerificationPanel } from './EmailVerificationPanel';
 
 const CITY_LABEL_KEYS = {
     casablanca: 'cityCasablanca',
@@ -43,7 +44,11 @@ const STRENGTH_LABEL_KEYS = [
     'strengthStrong',
 ] as const;
 
-function SignUpForm() {
+type SignUpFormProps = {
+    userType?: SignUpUserType;
+};
+
+function SignUpForm({ userType = 'patient' }: SignUpFormProps) {
     const t = useTranslations('signUpPage');
     const formSchema = useSignUpSchema();
     const router = useRouter();
@@ -57,7 +62,7 @@ function SignUpForm() {
             onSubmit: formSchema,
             onSubmitAsync: async ({ value }) => {
                 try {
-                    await signUpMutation.mutateAsync(value);
+                    await signUpMutation.mutateAsync({ ...value, userType });
                     return null;
                 } catch (error) {
                     return {
@@ -67,11 +72,10 @@ function SignUpForm() {
             },
         },
         onSubmit: async () => {
-            router.push('/dashboard');
+            router.push(routes.dashboard);
         },
     });
 
-    const email = useSelector(form.store, (state) => state.values.email);
     const password = useSelector(form.store, (state) => state.values.password);
     const strength = getPasswordStrength(password);
 
@@ -321,7 +325,42 @@ function SignUpForm() {
             </div>
 
             <aside className="flex min-w-0 flex-col gap-5 lg:col-span-5">
-                <EmailVerificationPanel email={email} />
+                <div className="bg-background flex flex-col gap-3 rounded-2xl p-5 shadow-sm">
+                    <div className="flex items-center gap-2">
+                        <Shield className="text-primary-light size-4 shrink-0" aria-hidden />
+                        <h3 className="font-jakarta text-input text-xl font-semibold">
+                            {t('discretionTitle')}
+                        </h3>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+                        <div className="flex items-start gap-2.5">
+                            <div className="bg-primary-lighter flex size-6 shrink-0 items-center justify-center rounded-full">
+                                <Check className="text-primary-light size-3" aria-hidden />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-input text-xs font-semibold tracking-wide">
+                                    {t('discretion1Title')}
+                                </p>
+                                <p className="text-foreground text-sm leading-5">
+                                    {t('discretion1Body')}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                            <div className="bg-primary-lighter flex size-6 shrink-0 items-center justify-center rounded-full">
+                                <Check className="text-primary-light size-3" aria-hidden />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-input text-xs font-semibold tracking-wide">
+                                    {t('discretion2Title')}
+                                </p>
+                                <p className="text-foreground text-sm leading-5">
+                                    {t('discretion2Body')}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </aside>
         </div>
     );

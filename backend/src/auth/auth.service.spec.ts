@@ -13,7 +13,9 @@ describe('AuthService', () => {
     let service: AuthService;
     let findUniqueMock: ReturnType<typeof vi.fn>;
     let usersFindUniqueMock: ReturnType<typeof vi.fn>;
+    let usersCreateMock: ReturnType<typeof vi.fn>;
     let usersUpdateMock: ReturnType<typeof vi.fn>;
+    let assignDefaultRoleMock: ReturnType<typeof vi.fn>;
     let updateManyMock: ReturnType<typeof vi.fn>;
     let updateMock: ReturnType<typeof vi.fn>;
     let createMock: ReturnType<typeof vi.fn>;
@@ -23,7 +25,9 @@ describe('AuthService', () => {
     beforeEach(() => {
         findUniqueMock = vi.fn();
         usersFindUniqueMock = vi.fn();
+        usersCreateMock = vi.fn();
         usersUpdateMock = vi.fn();
+        assignDefaultRoleMock = vi.fn();
         updateManyMock = vi.fn();
         updateMock = vi.fn();
         createMock = vi.fn();
@@ -31,6 +35,7 @@ describe('AuthService', () => {
         signAsyncMock = vi.fn();
 
         const prisma = {
+            $transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
             refresh_tokens: {
                 findUnique: findUniqueMock,
                 updateMany: updateManyMock,
@@ -39,6 +44,7 @@ describe('AuthService', () => {
             },
             users: {
                 findUnique: usersFindUniqueMock,
+                create: usersCreateMock,
                 update: usersUpdateMock,
             },
         } as unknown as PrismaService;
@@ -48,9 +54,77 @@ describe('AuthService', () => {
             signAsync: signAsyncMock,
         } as unknown as JwtService;
 
-        const roles = {} as unknown as RolesService;
+        const roles = {
+            assignDefaultRole: assignDefaultRoleMock,
+        } as unknown as RolesService;
 
         service = new AuthService(prisma, jwtService, roles);
+    });
+
+    describe('signUp', () => {
+        it('persists phone and city for patients', async () => {
+            usersCreateMock.mockResolvedValue({ id: 7 });
+            assignDefaultRoleMock.mockResolvedValue(undefined);
+
+            const id = await service.signUp(
+                {
+                    type: [UserType.PATIENT],
+                    firstName: 'Karim',
+                    lastName: 'Bennani',
+                    email: 'karim@example.ma',
+                    password: 'Password@2026',
+                    phone: '0661234567',
+                    city: 'casablanca',
+                },
+                UserType.PATIENT,
+            );
+
+            expect(id).toBe(7);
+            expect(usersCreateMock).toHaveBeenCalledWith({
+                data: expect.objectContaining({
+                    first_name: 'Karim',
+                    last_name: 'Bennani',
+                    email: 'karim@example.ma',
+                    phone: '0661234567',
+                    city: 'casablanca',
+                    patients: { create: {} },
+                }),
+                select: { id: true },
+            });
+            expect(assignDefaultRoleMock).toHaveBeenCalledWith(
+                7,
+                UserType.PATIENT,
+                expect.anything(),
+            );
+        });
+
+        it('persists phone and city on users for counselors', async () => {
+            usersCreateMock.mockResolvedValue({ id: 8 });
+            assignDefaultRoleMock.mockResolvedValue(undefined);
+
+            const id = await service.signUp(
+                {
+                    type: [UserType.COUNSELOR],
+                    firstName: 'Sofia',
+                    lastName: 'Benjelloun',
+                    email: 'sofia@example.ma',
+                    password: 'Password@2026',
+                    phone: '0661234567',
+                    city: 'rabat',
+                },
+                UserType.COUNSELOR,
+            );
+
+            expect(id).toBe(8);
+            expect(usersCreateMock).toHaveBeenCalledWith({
+                data: expect.objectContaining({
+                    phone: '0661234567',
+                    city: 'rabat',
+                    counselors: { create: {} },
+                }),
+                select: { id: true },
+            });
+        });
     });
 
     describe('logout', () => {

@@ -4,7 +4,9 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Button } from '@repo/ui/components/ui/button';
 import { cn } from '@repo/ui/lib/utils';
+import { Link } from '@/i18n/navigation';
 import type { CounselorDto } from '@/lib/api/counselors';
+import { routes } from '@/lib/routes';
 import { initials } from '@/lib/utils';
 
 const SESSION_MINUTES = 50;
@@ -99,6 +101,16 @@ function CounselorCard({ counselor, matchPercent }: CounselorCardProps) {
                         &ldquo;{counselor.bio}&rdquo;
                     </p>
                 )}
+
+                <p
+                    className={
+                        counselor.openSlotCount > 0
+                            ? 'text-primary text-xs font-medium tracking-[0.02em]'
+                            : 'text-muted-foreground text-xs font-medium tracking-[0.02em]'
+                    }
+                >
+                    {t('openSlots', { count: counselor.openSlotCount })}
+                </p>
             </div>
 
             <div className="border-sidebar-border flex flex-wrap items-center justify-between gap-3 border-t pt-3">
@@ -120,17 +132,19 @@ function CounselorCard({ counselor, matchPercent }: CounselorCardProps) {
 
                 <div className="flex items-center gap-3">
                     <Button
-                        type="button"
                         variant="ghost"
                         className="text-popover-foreground h-auto px-0 py-0 text-sm font-medium hover:bg-transparent"
-                        disabled
+                        nativeButton={false}
+                        render={<Link href={routes.counselor(counselor.counselorId)} />}
                     >
                         {t('viewProfile')}
                     </Button>
                     <Button
-                        type="button"
                         className="bg-primary hover:bg-primary/90 h-auto rounded-xl px-4 py-2.5 text-sm font-medium text-white"
-                        disabled
+                        nativeButton={false}
+                        render={
+                            <Link href={`${routes.counselor(counselor.counselorId)}#open-slots`} />
+                        }
                     >
                         {t('bookSession')}
                     </Button>

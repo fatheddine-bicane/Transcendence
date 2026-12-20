@@ -11,8 +11,14 @@ import { Server, Socket } from 'socket.io';
 import { ChatService } from './chat.service.js';
 import { JwtService } from '@nestjs/jwt';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
-import { HttpException } from '@nestjs/common';
-import { Public } from '../auth/decorators/auth.decorator.js';
+import { HttpException, Logger } from '@nestjs/common';
+import {
+    Public,
+    RequiredUserTypes,
+} from '../auth/decorators/auth.decorator.js';
+import { UserType } from '../users/enums/user-type.enum.js';
+import { AuthenticationGuard } from '../auth/guards/authentication.guard.js';
+import { markLogged } from '../common/logger/logger.config.js';
 
 const allowedOrigins = (
     process.env.CORS_ORIGINS ?? 'http://localhost:3001,http://localhost:3002'
@@ -25,31 +31,32 @@ const allowedOrigins = (
     namespace: '/chat',
     cors: { origin: allowedOrigins, credentials: true },
 })
-@Public()
+@RequiredUserTypes(UserType.PATIENT, UserType.COUNSELOR)
 export class ChatGateway implements OnGatewayConnection {
+    private readonly logger = new Logger(ChatGateway.name);
     @WebSocketServer()
     server: Server;
 
     constructor(
-        private readonly jwtService: JwtService,
+        private readonly authGuard: AuthenticationGuard,
         private readonly chatService: ChatService,
     ) {}
 
-    handleConnection(client: Socket) {
+    async handleConnection(client: Socket) {
         try {
-            const accessToken = this.extractToken(client);
-            if (!accessToken) {
-                client.disconnect();
-                return;
+            await this.authGuard.authenticateSocket(client);
+        } catch (error) {
+            if (error instanceof WsException) {
+                client.emit('error', { message: error.getError() });
+            } else {
+                this.logger.error(
+                    { err: error },
+                    'Unexpected error during Websocket connection',
+                );
+                client.emit('error', {
+                    message: ERROR_MESSAGES.SERVER.INTERNAL_ERROR,
+                });
             }
-            const token = this.jwtService.verify(accessToken);
-            const userId = Number(token.sub);
-            if (!Number.isInteger(userId) || token.jti) {
-                client.disconnect();
-                return;
-            }
-            client.data.userId = userId;
-        } catch {
             client.disconnect();
         }
     }
@@ -59,7 +66,7 @@ export class ChatGateway implements OnGatewayConnection {
         @ConnectedSocket() client: Socket,
         @MessageBody() payload: { appointmentId: number },
     ) {
-        const userId: number | undefined = client.data.userId;
+        const userId: number | undefined = client.data.user?.id;
         if (!userId) {
             throw new WsException(ERROR_MESSAGES.CHAT.UNAUTHORIZED);
         }
@@ -84,7 +91,7 @@ export class ChatGateway implements OnGatewayConnection {
         @ConnectedSocket() client: Socket,
         @MessageBody() payload: { appointmentId: number; content: string },
     ) {
-        const userId: number | undefined = client.data.userId;
+        const userId: number | undefined = client.data.user?.id;
         if (!userId) {
             throw new WsException(ERROR_MESSAGES.CHAT.UNAUTHORIZED);
         }
@@ -107,20 +114,5 @@ export class ChatGateway implements OnGatewayConnection {
             }
             throw new WsException(ERROR_MESSAGES.SERVER.INTERNAL_ERROR);
         }
-    }
-
-    private extractToken(client: Socket): string | undefined {
-        const authToken = client.handshake.auth?.token;
-        if (typeof authToken === 'string' && authToken.trim()) {
-            return authToken.trim();
-        }
-
-        const authHeader = client.handshake.headers?.authorization;
-        if (!authHeader) return undefined;
-
-        const [type, accessToken] = authHeader.split(' ');
-        if (type !== 'Bearer' || !accessToken) return undefined;
-
-        return accessToken;
     }
 }

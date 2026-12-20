@@ -6,14 +6,44 @@ import {
 	PrismaClient,
 	counselors_review_status,
 	gender,
+	slot_state,
 } from '../src/generated/prisma/client.js';
 import {
 	SystemRole,
 	type SystemRoleName,
 } from '../src/auth/constants/permissions.js';
 import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
+import { seedReferenceCatalog } from './seed-reference-catalog.js';
 
 const SEED_PASSWORD = 'Password123!';
+
+const MOROCCAN_CITIES = [
+	'casablanca',
+	'rabat',
+	'marrakech',
+	'fes',
+	'tangier',
+	'agadir',
+	'meknes',
+	'oujda',
+	'kenitra',
+	'tetouan',
+] as const;
+
+const MOROCCAN_PHONE_PREFIXES = ['06', '07', '05'] as const;
+
+function randomCity(): string {
+	return MOROCCAN_CITIES[Math.floor(Math.random() * MOROCCAN_CITIES.length)]!;
+}
+
+function randomMoroccanPhone(): string {
+	const prefix =
+		MOROCCAN_PHONE_PREFIXES[
+			Math.floor(Math.random() * MOROCCAN_PHONE_PREFIXES.length)
+		]!;
+	const subscriber = String(Math.floor(10_000_000 + Math.random() * 90_000_000));
+	return `${prefix}${subscriber}`;
+}
 
 type SeedUser = {
 	email: string;
@@ -115,15 +145,47 @@ async function assignUserRole(userId: number, roleName: SystemRoleName) {
 	});
 }
 
+function buildFutureOpenSlots(
+	counselorId: number,
+	count: number,
+): Array<{
+	counselor_id: number;
+	start_time: Date;
+	end_time: Date;
+	slot_state: typeof slot_state.LIVE;
+}> {
+	const hourMs = 60 * 60 * 1000;
+
+	return Array.from({ length: count }, (_, slotIndex) => {
+		const start = new Date();
+		start.setDate(start.getDate() + 1 + slotIndex);
+		start.setHours(10 + (slotIndex % 4), 0, 0, 0);
+
+		return {
+			counselor_id: counselorId,
+			start_time: start,
+			end_time: new Date(start.getTime() + hourMs),
+			slot_state: slot_state.LIVE,
+		};
+	});
+}
+
 async function seedUsersWithRoles(hashedPassword: string) {
 	for (const user of seedUsers) {
+		const phone = randomMoroccanPhone();
+		const city = randomCity();
 		const dbUser = await prisma.users.upsert({
 			where: { email: user.email },
-			update: {},
+			update: {
+				phone,
+				city,
+			},
 			create: {
 				email: user.email,
 				first_name: user.first_name,
 				last_name: user.last_name,
+				phone,
+				city,
 				hashed_password: hashedPassword,
 				email_verified_at: new Date(),
 				profile: { create: {} },
@@ -137,40 +199,20 @@ async function seedUsersWithRoles(hashedPassword: string) {
 }
 
 async function seedMatchingFixtures(hashedPassword: string) {
+	await seedReferenceCatalog(prisma);
+
 	const [anxiety, ptsd, depression] = await Promise.all([
-		prisma.specialties.upsert({
-			where: { name: 'Anxiety' },
-			update: {},
-			create: { name: 'Anxiety' },
-		}),
-		prisma.specialties.upsert({
-			where: { name: 'PTSD' },
-			update: {},
-			create: { name: 'PTSD' },
-		}),
-		prisma.specialties.upsert({
+		prisma.specialties.findUniqueOrThrow({ where: { name: 'Anxiety' } }),
+		prisma.specialties.findUniqueOrThrow({ where: { name: 'PTSD' } }),
+		prisma.specialties.findUniqueOrThrow({
 			where: { name: 'Depression' },
-			update: {},
-			create: { name: 'Depression' },
 		}),
 	]);
 
 	const [english, arabic, japanese] = await Promise.all([
-		prisma.languages.upsert({
-			where: { name: 'English' },
-			update: {},
-			create: { name: 'English' },
-		}),
-		prisma.languages.upsert({
-			where: { name: 'Arabic' },
-			update: {},
-			create: { name: 'Arabic' },
-		}),
-		prisma.languages.upsert({
-			where: { name: 'Japanese' },
-			update: {},
-			create: { name: 'Japanese' },
-		}),
+		prisma.languages.findUniqueOrThrow({ where: { name: 'English' } }),
+		prisma.languages.findUniqueOrThrow({ where: { name: 'Arabic' } }),
+		prisma.languages.findUniqueOrThrow({ where: { name: 'Japanese' } }),
 	]);
 
 	async function ensurePatientMatchingProfile(input: {
@@ -179,16 +221,22 @@ async function seedMatchingFixtures(hashedPassword: string) {
 		lastName: string;
 		languageIds: number[];
 	}) {
+		const phone = randomMoroccanPhone();
+		const city = randomCity();
 		const user = await prisma.users.upsert({
 			where: { email: input.email },
 			update: {
 				first_name: input.firstName,
 				last_name: input.lastName,
+				phone,
+				city,
 			},
 			create: {
 				first_name: input.firstName,
 				last_name: input.lastName,
 				email: input.email,
+				phone,
+				city,
 				hashed_password: hashedPassword,
 				email_verified_at: new Date(),
 				profile: {
@@ -548,12 +596,16 @@ async function seedMatchingFixtures(hashedPassword: string) {
 		},
 	];
 
-	for (const c of mockCounselors) {
+	for (const [index, c] of mockCounselors.entries()) {
+		const phone = randomMoroccanPhone();
+		const city = randomCity();
 		const counselorUser = await prisma.users.upsert({
 			where: { email: c.email },
 			update: {
 				first_name: c.first_name,
 				last_name: c.last_name,
+				phone,
+				city,
 				profile: {
 					upsert: {
 						create: {
@@ -585,6 +637,8 @@ async function seedMatchingFixtures(hashedPassword: string) {
 				first_name: c.first_name,
 				last_name: c.last_name,
 				email: c.email,
+				phone,
+				city,
 				hashed_password: hashedPassword,
 				email_verified_at: new Date(),
 				profile: {
@@ -631,6 +685,22 @@ async function seedMatchingFixtures(hashedPassword: string) {
 				specialty_id,
 			})),
 		});
+
+		await prisma.slots.deleteMany({
+			where: { counselor_id: counselorUser.counselors.id },
+		});
+
+		if (c.reviewStatus === counselors_review_status.APPROVED) {
+			const openSlotCount = [3, 2, 1, 0, 3, 2][index % 6];
+			if (openSlotCount > 0) {
+				await prisma.slots.createMany({
+					data: buildFutureOpenSlots(
+						counselorUser.counselors.id,
+						openSlotCount,
+					),
+				});
+			}
+		}
 
 		await assignUserRole(counselorUser.id, SystemRole.COUNSELOR);
 	}

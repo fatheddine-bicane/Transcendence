@@ -53,13 +53,19 @@ export class SlotsController {
         return { slot };
     }
 
+    @Get('me')
+    async getMySlots(@Req() req: Request & RequestUserObject) {
+        const counselorSlots = await this.slotsService.getMySlots(req.user.id);
+        return { counselorSlots };
+    }
+
     @RequiredUserTypes()
     @Get()
     async getCounselorSlots(
         @Query('counselorId', ParseIntPipe) counselorId: number,
     ) {
-        const couselorSlots =
+        const counselorSlots =
             await this.slotsService.getCounselorSlots(counselorId);
-        return { couselorSlots };
+        return { counselorSlots };
     }
 }
