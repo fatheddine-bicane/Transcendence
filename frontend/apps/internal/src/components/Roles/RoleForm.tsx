@@ -113,6 +113,7 @@ function RoleForm({
                     <div className="border-border mt-2 flex flex-wrap items-center gap-3 border-t pt-5">
                         <form.SubmitButton
                             size="lg"
+                            className="h-11 px-6"
                             submittingLabel={mode === 'create' ? 'Creating…' : 'Saving…'}
                         >
                             {mode === 'create' ? 'Create Role' : 'Save Changes'}

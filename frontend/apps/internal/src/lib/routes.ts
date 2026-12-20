@@ -41,7 +41,6 @@ const routes = {
     changePassword: '/change-password',
     dashboard: '/dashboard',
     users: '/dashboard/users',
-    usersInvite: '/dashboard/users/invite',
     usersList,
     usersPage: (page: number) => usersList({ page }),
     user: (id: number | string) => `/dashboard/users/${id}`,
