@@ -59,7 +59,7 @@ async function CounselorShowcase() {
                         <p className="text-foreground text-base leading-6">{t('description')}</p>
                     </div>
                     <Link
-                        href="/psychologists"
+                        href="/signin"
                         className="text-primary-light hover:text-primary inline-flex shrink-0 items-center gap-1.5 text-sm font-medium transition-colors"
                     >
                         {t('exploreAll')}

@@ -108,7 +108,7 @@ export default async function SignIn() {
 
                             <CardFooter className="relative flex-col items-stretch gap-3 pt-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
                                 <Link
-                                    href="/psychologists"
+                                    href="/signin"
                                     className="text-primary-light flex flex-1 items-start gap-1 text-sm leading-5 font-medium hover:underline"
                                 >
                                     <ClipboardList
