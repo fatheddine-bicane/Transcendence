@@ -109,6 +109,19 @@ Populate the database with 3 internals, 3 counselors, and 3 patients (password: 
 npm run db:seed -- --config prisma7.config.ts
 ```
 
+## Change your password
+
+Send `PATCH /auth/change-password` with a normal sign-in bearer token. Use the two fields below in the JSON body.
+
+```json
+{
+  "currentPassword": "ExampleCurrent@2026",
+  "newPassword": "ExampleNew@2026"
+}
+```
+
+A successful change returns `204 No Content`. A wrong current password returns `400 Bad Request` and leaves the account unchanged. Existing sessions stay signed in. The invited-staff flow still uses `POST /auth/change-password` with its temporary password-change token.
+
 ## Counselor Approval API
 
 New counselors start in `DRAFT`. They appear in the review queue only after they submit a complete application. A reviewer can approve it, reject it, or request corrections. Each decision adds a new entry to the counselor’s feedback history.

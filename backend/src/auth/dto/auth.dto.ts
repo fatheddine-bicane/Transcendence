@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { CreateInternalDto } from '../../users/dto/internal-user.dto.js';
 import { CreateCounselorDto } from '../../users/dto/counselor-user.dto.js';
 import { CreatePatientDto } from '../../users/dto/patient-user.dto.js';
@@ -20,6 +20,16 @@ export class SignInDto {
 }
 
 export class ChangePasswordDto {
+    @IsStrongPassword()
+    newPassword: string;
+}
+
+export class UpdatePasswordDto {
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(128)
+    currentPassword: string;
+
     @IsStrongPassword()
     newPassword: string;
 }

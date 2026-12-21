@@ -1,4 +1,6 @@
 import {
+    BadRequestException,
+    ConflictException,
     Injectable,
     InternalServerErrorException,
     Logger,
@@ -19,6 +21,7 @@ import {
     JWTPair,
     PASSWORD_CHANGE_PURPOSE,
     RefreshTokenPayload,
+    type AccessTokenPayload,
     type PasswordChangeTokenPayload,
     type SignInResult,
 } from './dto/auth.dto.js';
@@ -113,6 +116,69 @@ export class AuthService {
                 must_change_password: false,
             },
         });
+    }
+
+    async updatePassword(
+        token: string,
+        currentPassword: string,
+        newPassword: string,
+    ): Promise<void> {
+        const userId = this.verifyPasswordUpdateAccessToken(token);
+        const user = await this.prisma.users.findUnique({
+            where: { id: userId },
+            select: { hashed_password: true, must_change_password: true },
+        });
+
+        if (!user?.hashed_password || user.must_change_password) {
+            throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
+        }
+        if (!(await verify(user.hashed_password, currentPassword))) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.AUTH.INVALID_CURRENT_PASSWORD,
+            );
+        }
+
+        const hashedPassword = await hash(newPassword);
+        const updated = await this.prisma.users.updateMany({
+            where: {
+                id: userId,
+                hashed_password: user.hashed_password,
+                must_change_password: false,
+            },
+            data: { hashed_password: hashedPassword },
+        });
+        if (updated.count === 0) {
+            throw new ConflictException(
+                ERROR_MESSAGES.AUTH.PASSWORD_CHANGE_CONFLICT,
+            );
+        }
+    }
+
+    private verifyPasswordUpdateAccessToken(token: string): number {
+        let payload: AccessTokenPayload;
+        try {
+            payload = this.jwtService.verify<AccessTokenPayload>(token);
+        } catch {
+            throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
+        }
+
+        if (
+            !payload ||
+            typeof payload !== 'object' ||
+            typeof payload.sub !== 'string' ||
+            !Object.values(UserType).includes(payload.user_type) ||
+            'purpose' in payload ||
+            'family' in payload ||
+            'jti' in payload
+        ) {
+            throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
+        }
+
+        const userId = parseUserIdFromSub(payload.sub);
+        if (userId === undefined || userId <= 0 || userId > 2_147_483_647) {
+            throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
+        }
+        return userId;
     }
 
     async issuePasswordChangeToken(userId: number): Promise<string> {

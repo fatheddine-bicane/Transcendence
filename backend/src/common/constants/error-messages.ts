@@ -125,6 +125,20 @@ export const ERROR_MESSAGES = {
             fr: "L'authentification est requise ou invalide.",
         } satisfies LocalizedMessage,
 
+        INVALID_CURRENT_PASSWORD: {
+            ar: 'تعذّر التحقق من كلمة المرور الحالية.',
+            en: 'Could not verify your current password.',
+            es: 'No se pudo verificar tu contraseña actual.',
+            fr: 'Impossible de vérifier votre mot de passe actuel.',
+        } satisfies LocalizedMessage,
+
+        PASSWORD_CHANGE_CONFLICT: {
+            ar: 'تغيّرت إعدادات الحساب أثناء الطلب. حاول مرة أخرى.',
+            en: 'Your account changed during the request. Try again.',
+            es: 'Tu cuenta cambió durante la solicitud. Inténtalo de nuevo.',
+            fr: 'Votre compte a changé pendant la demande. Réessayez.',
+        } satisfies LocalizedMessage,
+
         FORBIDDEN: {
             ar: 'الوصول إلى هذا المورد غير مسموح.',
             en: 'Access to this resource is forbidden.',

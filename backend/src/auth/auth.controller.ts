@@ -7,6 +7,7 @@ import {
     HttpStatus,
     Param,
     ParseEnumPipe,
+    Patch,
     Post,
     Req,
     Res,
@@ -17,6 +18,7 @@ import {
     ChangePasswordDto,
     EmptyBodyDto,
     SignInDto,
+    UpdatePasswordDto,
     type RequestUserObject,
     type SignUpDto,
 } from './dto/auth.dto.js';
@@ -78,6 +80,24 @@ export class AuthController {
         }
 
         await this.authService.changePassword(token, body.newPassword);
+    }
+
+    @Patch('change-password')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async updatePassword(
+        @Body(StrictValidationPipe) body: UpdatePasswordDto,
+        @Req() req: Request,
+    ): Promise<void> {
+        const token = extractBearerToken(req.headers.authorization);
+        if (!token) {
+            throw new UnauthorizedException();
+        }
+
+        await this.authService.updatePassword(
+            token,
+            body.currentPassword,
+            body.newPassword,
+        );
     }
 
     @Public()
