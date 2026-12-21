@@ -16,6 +16,7 @@ import { S3Service } from '../s3/s3.service.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import {
     ALLOWED_DOCUMENT_MIME_TYPES,
+    ALLOWED_IMAGE_MIME_TYPES,
     APPROVAL_DOCUMENT_TYPES,
     type AllowedDocumentMimeType,
     DocumentFilterType,
@@ -47,7 +48,15 @@ export class DocuemntsService {
     public async requestUploadUrl(
         body: RequestUploadUrlDto,
         userId: number,
+        userType: UserType = UserType.COUNSELOR,
     ): Promise<RequestUploadUrlResponse> {
+        if (
+            userType === UserType.PATIENT &&
+            body.documentType !== document_type.PROFILE_PICTURE
+        ) {
+            throw new ForbiddenException();
+        }
+
         const documentName = this.validateDocumentName(
             body.documentType,
             body.name,
@@ -61,6 +70,7 @@ export class DocuemntsService {
         const normalizedMimeType = this.validateDocumentFile(
             body.fileType,
             body.fileSize,
+            body.documentType,
         );
 
         const objectKey = this.generateDocumentObjectKey(
@@ -113,6 +123,56 @@ export class DocuemntsService {
             throw new ConflictException(ERROR_MESSAGES.DOCUMENT.NOT_UPLOADED);
         }
 
+        if (document.document_type === document_type.PROFILE_PICTURE) {
+            const updatedDocument = await this.prisma.$transaction(
+                async (tx) => {
+                    const previousPictures = await tx.documents.findMany({
+                        where: {
+                            user_id: userId,
+                            document_type: document_type.PROFILE_PICTURE,
+                            id: { not: fileId },
+                        },
+                        select: {
+                            id: true,
+                            object_key: true,
+                        },
+                    });
+
+                    const confirmed = await tx.documents.update({
+                        where: { id: fileId },
+                        data: { status: document_status.UPLOADED },
+                        select: {
+                            id: true,
+                            status: true,
+                        },
+                    });
+
+                    if (previousPictures.length > 0) {
+                        await tx.documents.deleteMany({
+                            where: {
+                                id: {
+                                    in: previousPictures.map((pic) => pic.id),
+                                },
+                            },
+                        });
+
+                        await Promise.all(
+                            previousPictures.map((pic) =>
+                                this.s3Service.deleteObject(pic.object_key),
+                            ),
+                        );
+                    }
+
+                    return confirmed;
+                },
+            );
+
+            return {
+                documentId: updatedDocument.id,
+                status: updatedDocument.status,
+            };
+        }
+
         const updatedDocument = await this.prisma.documents.update({
             where: { id: fileId },
             data: { status: document_status.UPLOADED },
@@ -130,7 +190,8 @@ export class DocuemntsService {
 
     /**
      * Generates a short-lived presigned S3 download URL for an uploaded document.
-     * Counselors may only download their own documents; internal users may download any.
+     * Counselors may only download their own documents; internal users may download any;
+     * uploaded profile pictures may be downloaded by any authorized user.
      */
     public async getDownloadUrl(
         fileId: number,
@@ -141,6 +202,8 @@ export class DocuemntsService {
             fileId,
             userId,
             userType === UserType.INTERNAL,
+            this.prisma,
+            true,
         );
 
         if (document.status !== document_status.UPLOADED) {
@@ -260,9 +323,14 @@ export class DocuemntsService {
                         document_type: documentType,
                         object_key: objectKey,
                         ...(name !== undefined && { name }),
-                        counselors: {
-                            connect: { user_id: userId },
+                        users: {
+                            connect: { id: userId },
                         },
+                        ...(documentType !== document_type.PROFILE_PICTURE && {
+                            counselors: {
+                                connect: { user_id: userId },
+                            },
+                        }),
                         ...(appointmentId !== undefined && {
                             appointments: {
                                 connect: { id: appointmentId },
@@ -308,11 +376,12 @@ export class DocuemntsService {
 
     /**
      * Validates that the uploaded document metadata is strictly below 50 MB
-     * and matches an allowed MIME type (PDF, JPEG, PNG).
+     * and matches an allowed MIME type (JPEG/PNG for PROFILE_PICTURE; PDF/JPEG/PNG otherwise).
      */
     public validateDocumentFile(
         fileType: string,
         fileSize: number,
+        documentType?: document_type,
     ): AllowedDocumentMimeType {
         if (
             !Number.isFinite(fileSize) ||
@@ -324,19 +393,27 @@ export class DocuemntsService {
             );
         }
 
-        return this.normalizeAllowedMimeType(fileType);
+        return this.normalizeAllowedMimeType(fileType, documentType);
     }
 
     /**
-     * Generates a unique S3 object key scoped under the Prisma document_type enum:
-     * counselors/documents/<DOCUMENT_TYPE>/<uuid>.<ext>
+     * Generates a unique S3 object key scoped under the document type:
+     * users/profile-pictures/<uuid>.<ext> for PROFILE_PICTURE, or
+     * counselors/documents/<DOCUMENT_TYPE>/<uuid>.<ext> otherwise.
      */
     public generateDocumentObjectKey(
         documentType: document_type,
         fileType: string,
     ): string {
-        const normalizedType = this.normalizeAllowedMimeType(fileType);
+        const normalizedType = this.normalizeAllowedMimeType(
+            fileType,
+            documentType,
+        );
         const extension = ALLOWED_DOCUMENT_MIME_TYPES[normalizedType];
+
+        if (documentType === document_type.PROFILE_PICTURE) {
+            return `users/profile-pictures/${randomUUID()}.${extension}`;
+        }
 
         return `counselors/documents/${documentType}/${randomUUID()}.${extension}`;
     }
@@ -350,6 +427,14 @@ export class DocuemntsService {
             query.docType === DocumentFilterType.THERAPY_WORKSPACE,
             query.appointmentId,
         );
+
+        if (query.docType === DocumentFilterType.PROFILE_PICTURE) {
+            return {
+                status: document_status.UPLOADED,
+                document_type: document_type.PROFILE_PICTURE,
+                user_id: userId,
+            };
+        }
 
         if (query.docType === DocumentFilterType.APPROVAL) {
             if (userType !== UserType.COUNSELOR) {
@@ -443,6 +528,7 @@ export class DocuemntsService {
         userId: number,
         bypassOwnership = false,
         client: Prisma.TransactionClient | PrismaService = this.prisma,
+        allowPublicProfilePicture = false,
     ) {
         const document = await client.documents.findUnique({
             where: { id: fileId },
@@ -451,7 +537,7 @@ export class DocuemntsService {
                 document_type: true,
                 object_key: true,
                 status: true,
-                counselors: { select: { user_id: true } },
+                user_id: true,
             },
         });
 
@@ -459,7 +545,15 @@ export class DocuemntsService {
             throw new NotFoundException(ERROR_MESSAGES.DOCUMENT.NOT_FOUND);
         }
 
-        if (!bypassOwnership && document.counselors.user_id !== userId) {
+        const isPublicProfilePicture =
+            allowPublicProfilePicture &&
+            document.document_type === document_type.PROFILE_PICTURE;
+
+        if (
+            !bypassOwnership &&
+            !isPublicProfilePicture &&
+            document.user_id !== userId
+        ) {
             throw new ForbiddenException();
         }
 
@@ -482,9 +576,15 @@ export class DocuemntsService {
 
     private normalizeAllowedMimeType(
         fileType: string,
+        documentType?: document_type,
     ): AllowedDocumentMimeType {
         const normalizedType = fileType.trim().toLowerCase();
-        if (!Object.hasOwn(ALLOWED_DOCUMENT_MIME_TYPES, normalizedType)) {
+        const allowedMimeTypes =
+            documentType === document_type.PROFILE_PICTURE
+                ? ALLOWED_IMAGE_MIME_TYPES
+                : ALLOWED_DOCUMENT_MIME_TYPES;
+
+        if (!Object.hasOwn(allowedMimeTypes, normalizedType)) {
             throw new BadRequestException(
                 ERROR_MESSAGES.DOCUMENT.INVALID_FILE_TYPE,
             );

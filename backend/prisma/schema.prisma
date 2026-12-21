@@ -65,6 +65,8 @@ model users {
     messages message[]
     // one role per user
     user_roles user_roles?
+
+    documents documents[]
 }
 
 model permissions {
@@ -267,6 +269,9 @@ enum document_type {
 
     // therapy workspace docuemnts
     THERAPY_WORKSPACE
+
+    // user profile picture
+    PROFILE_PICTURE
 }
 
 enum document_status {
@@ -281,8 +286,11 @@ model documents {
     object_key    String          @db.VarChar(1024)
     status        document_status @default(PENDING)
 
-    counselor_id Int
-    counselors   counselors @relation(fields: [counselor_id], references: [id], onDelete: Cascade)
+    user_id Int
+    users   users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+    counselor_id Int?
+    counselors   counselors? @relation(fields: [counselor_id], references: [id], onDelete: Cascade)
 
     appointment_id Int?
     appointments   appointments? @relation(fields: [appointment_id], references: [id], onDelete: SetNull)

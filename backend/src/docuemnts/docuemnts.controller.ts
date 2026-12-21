@@ -48,14 +48,20 @@ export class DocuemntsController {
         );
     }
 
+    @RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT)
     @Post()
     async requestUploadUrl(
         @Body(StrictValidationPipe) body: RequestUploadUrlDto,
         @Req() req: Request & RequestUserObject,
     ) {
-        return await this.docuemntsService.requestUploadUrl(body, req.user.id);
+        return await this.docuemntsService.requestUploadUrl(
+            body,
+            req.user.id,
+            req.user.userType,
+        );
     }
 
+    @RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT)
     @Post(':fileId/uploaded')
     @HttpCode(HttpStatus.OK)
     async confirmFileUploaded(
@@ -69,7 +75,7 @@ export class DocuemntsController {
         );
     }
 
-    @RequiredUserTypes(UserType.COUNSELOR, UserType.INTERNAL)
+    @RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT, UserType.INTERNAL)
     @Get(':fileId/download')
     async getDownloadUrl(
         @Param('fileId', ParseIntPipe) fileId: number,
