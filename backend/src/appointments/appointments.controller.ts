@@ -81,4 +81,14 @@ export class AppointmentsController {
 
         return { userAppointments };
     }
+    @Post(':appointmentId/join')
+    async joinAppointment(
+        @Param('appointmentId', ParseIntPipe) appointmentId: number,
+        @Req() req: Request & RequestUserObject,
+    ) {
+        return this.appointmentsService.joinAppointment(
+            appointmentId,
+            req.user.id,
+        );
+    }
 }

@@ -4,6 +4,7 @@ import {
     ForbiddenException,
     Injectable,
     InternalServerErrorException,
+    Logger,
     NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -13,10 +14,17 @@ import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 import { AppointmentAccessUserType } from './enum/user-types.enum.js';
 import { UserAppointment } from './interfaces/user-appointments.interface.js';
 import { UserType } from '../users/enums/user-type.enum.js';
+import { GoogleMeetService } from './google-meet.service.js';
+import { MailService } from '../mail/mail.service.js';
 
 @Injectable()
 export class AppointmentsService {
-    constructor(private readonly prisma: PrismaService) {}
+    private readonly logger = new Logger(AppointmentsService.name);
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly googleMeetService: GoogleMeetService,
+        private readonly mailService: MailService,
+    ) {}
 
     async createAppointment(slotId: number, userId: number) {
         const appointment = await this.prisma.$transaction(async (tx) => {
@@ -249,5 +257,117 @@ export class AppointmentsService {
         }
 
         throw new ForbiddenException();
+    }
+
+    async joinAppointment(appointmentId: number, userId: number) {
+        const appointment = await this.prisma.appointments.findUnique({
+            where: { id: appointmentId },
+            select: {
+                id: true,
+                state: true,
+                meet_link: true,
+                slots: { select: { start_time: true, end_time: true } },
+                patients: {
+                    select: {
+                        user_id: true,
+                        users: {
+                            select: {
+                                email: true,
+                                first_name: true,
+                                last_name: true,
+                            },
+                        },
+                    },
+                },
+                counselors: {
+                    select: {
+                        user_id: true,
+                        users: {
+                            select: {
+                                email: true,
+                                first_name: true,
+                                last_name: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        if (!appointment) {
+            throw new NotFoundException(ERROR_MESSAGES.APPOINTMENT.NOT_FOUND);
+        }
+        const isParticipant =
+            appointment.patients.user_id || appointment.counselors.user_id;
+        if (!isParticipant) {
+            throw new ForbiddenException(ERROR_MESSAGES.CHAT.NOT_PARTICIPANT);
+        }
+        const now = new Date();
+        const isWithingWindow =
+            now >= appointment.slots.start_time &&
+            now <= appointment.slots.end_time;
+        const isLive = appointment.state === appointment_state.LIVE;
+        if (!isWithingWindow || !isLive) {
+            throw new ForbiddenException(ERROR_MESSAGES.CHAT.SESSION_NOT_LIVE);
+        }
+        if (appointment.meet_link) {
+            return { meetLink: appointment.meet_link, created: false };
+        }
+        const generatedLink = await this.googleMeetService.createMeetLink();
+        const { count } = await this.prisma.appointments.updateMany({
+            where: {
+                id: appointmentId,
+                meet_link: null,
+            },
+            data: { meet_link: generatedLink },
+        });
+        if (count === 0) {
+            const latest = await this.prisma.appointments.findUnique({
+                where: { id: appointmentId },
+                select: { meet_link: true },
+            });
+            return {
+                meetLink: latest?.meet_link ?? generatedLink,
+                created: false,
+            };
+        }
+        const patientUser = appointment.patients.users;
+        const counselorUser = appointment.counselors.users;
+        const patientName =
+            `${patientUser.first_name} ${patientUser.last_name}`.trim();
+        const counselorName =
+            `${counselorUser.first_name} ${counselorUser.last_name}`.trim();
+
+        const results = await Promise.allSettled([
+            this.mailService.sendAppointmentStartedEmail({
+                to: patientUser.email,
+                recipientName: patientName,
+                otherPartyName: counselorName,
+                startTime: appointment.slots.start_time,
+                endTime: appointment.slots.end_time,
+                meetLink: generatedLink,
+            }),
+            this.mailService.sendAppointmentStartedEmail({
+                to: counselorUser.email,
+                recipientName: counselorName,
+                otherPartyName: patientName,
+                startTime: appointment.slots.start_time,
+                endTime: appointment.slots.end_time,
+                meetLink: generatedLink,
+            }),
+        ]);
+        results.forEach((result, index) => {
+            if (result.status === 'rejected') {
+                this.logger.error(
+                    {
+                        err: result.reason,
+                        appointmentId,
+                        recipientIndex: index,
+                    },
+                    'Failed to deliver appointment started mail',
+                );
+            }
+        });
+        return { meetLink: generatedLink, created: true };
     }
 }
