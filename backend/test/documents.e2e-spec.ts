@@ -121,17 +121,31 @@ describe('Documents (e2e)', () => {
     }
 
     async function seedDocument(params: {
-        counselorId: number;
+        counselorId?: number;
+        userId?: number;
         documentType: document_type;
         status?: document_status;
         name?: string | null;
         appointmentId?: number | null;
         objectKey?: string;
     }) {
+        let resolvedUserId = params.userId;
+        if (resolvedUserId === undefined && params.counselorId !== undefined) {
+            const counselor = await prisma.counselors.findUniqueOrThrow({
+                where: { id: params.counselorId },
+                select: { user_id: true },
+            });
+            resolvedUserId = counselor.user_id;
+        }
+        if (resolvedUserId === undefined) {
+            throw new Error('seedDocument requires userId or counselorId');
+        }
+
         const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
         return await prisma.documents.create({
             data: {
-                counselor_id: params.counselorId,
+                user_id: resolvedUserId,
+                counselor_id: params.counselorId ?? null,
                 document_type: params.documentType,
                 status: params.status ?? document_status.UPLOADED,
                 name: params.name ?? null,
@@ -1118,6 +1132,103 @@ describe('Documents (e2e)', () => {
                     where: { id: workspaceDoc.id },
                 }),
             ).toBeNull();
+        });
+    });
+
+    // =========================================================================
+    // 6. PROFILE_PICTURE UPLOAD, REPLACEMENT & DOWNLOAD
+    // =========================================================================
+    describe('PROFILE_PICTURE flow', () => {
+        it('allows a PATIENT and COUNSELOR to upload a PROFILE_PICTURE, rejects PDF, replaces old picture on confirm, and allows download', async () => {
+            const patient = await createTestUser(
+                UserType.PATIENT,
+                'pic-patient@service.com',
+            );
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'pic-counselor@service.com',
+            );
+
+            // Reject PDF for PROFILE_PICTURE
+            await request(app.getHttpServer())
+                .post('/documents')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .send({
+                    documentType: document_type.PROFILE_PICTURE,
+                    fileType: 'application/pdf',
+                    fileSize: 2048,
+                })
+                .expect(HttpStatus.BAD_REQUEST);
+
+            // Reject non-PROFILE_PICTURE upload by PATIENT
+            await request(app.getHttpServer())
+                .post('/documents')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .send({
+                    documentType: document_type.ID_CARD,
+                    fileType: 'image/png',
+                    fileSize: 2048,
+                })
+                .expect(HttpStatus.FORBIDDEN);
+
+            // Patient uploads first profile picture
+            const firstUpload = await request(app.getHttpServer())
+                .post('/documents')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .send({
+                    documentType: document_type.PROFILE_PICTURE,
+                    fileType: 'image/jpeg',
+                    fileSize: 4096,
+                })
+                .expect(HttpStatus.CREATED);
+
+            const firstDocId = firstUpload.body.documentId as number;
+            const firstDoc = await prisma.documents.findUniqueOrThrow({
+                where: { id: firstDocId },
+            });
+
+            mockS3Service.checkObjectExists.mockResolvedValue(true);
+            await request(app.getHttpServer())
+                .post(`/documents/${firstDocId}/uploaded`)
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.OK);
+
+            // Patient uploads second profile picture -> replaces first on confirm
+            const secondUpload = await request(app.getHttpServer())
+                .post('/documents')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .send({
+                    documentType: document_type.PROFILE_PICTURE,
+                    fileType: 'image/png',
+                    fileSize: 2048,
+                })
+                .expect(HttpStatus.CREATED);
+
+            const secondDocId = secondUpload.body.documentId as number;
+            await request(app.getHttpServer())
+                .post(`/documents/${secondDocId}/uploaded`)
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.OK);
+
+            expect(mockS3Service.deleteObject).toHaveBeenCalledWith(
+                firstDoc.object_key,
+            );
+            expect(
+                await prisma.documents.findUnique({
+                    where: { id: firstDocId },
+                }),
+            ).toBeNull();
+
+            // Counselor can download patient's uploaded profile picture via /download
+            const downloadRes = await request(app.getHttpServer())
+                .get(`/documents/${secondDocId}/download`)
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .expect(HttpStatus.OK);
+
+            expect(downloadRes.body).toEqual({
+                documentId: secondDocId,
+                downloadUrl: expect.any(String),
+            });
         });
     });
 });
