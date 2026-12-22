@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { CancelAppointmentButton } from '@/components/Dashboard/CancelAppointmentButton';
+import { JoinAppointmentButton } from '@/components/Dashboard/JoinAppointmentButton';
 import { Link } from '@/i18n/navigation';
 import type { UserAppointmentDto } from '@/lib/api/appointments/types';
 import { routes } from '@/lib/routes';
@@ -102,11 +103,14 @@ function AppointmentCard({ appointment, viewer }: AppointmentCardProps) {
                 </div>
             </div>
 
-            <CancelAppointmentButton
-                appointmentId={appointment.id}
-                partyLabel={partyLabel}
-                whenLabel={whenLabel}
-            />
+            <div className="flex shrink-0 items-center gap-2">
+                <JoinAppointmentButton appointmentId={appointment.id} />
+                <CancelAppointmentButton
+                    appointmentId={appointment.id}
+                    partyLabel={partyLabel}
+                    whenLabel={whenLabel}
+                />
+            </div>
         </li>
     );
 }

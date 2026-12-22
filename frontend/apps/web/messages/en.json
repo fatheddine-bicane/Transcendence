@@ -101,7 +101,10 @@
             "cancelDialogKeep": "Keep appointment",
             "cancelDialogConfirm": "Cancel appointment",
             "cancelSuccess": "Appointment canceled.",
-            "cancelFailed": "Could not cancel this appointment. Try again."
+            "cancelFailed": "Could not cancel this appointment. Try again.",
+            "joinCta": "Join",
+            "joining": "Joining…",
+            "joinFailed": "Could not join this appointment right now."
         },
         "counselor": {
             "greeting": {
@@ -637,6 +640,26 @@
         "positiveRate": "Session rate must be greater than 0.",
         "confirmCredentials": "Please confirm that your credentials are authentic.",
         "acceptPrivacy": "Please accept the platform privacy policy."
+    },
+    "appointmentPage": {
+        "title": "Appointment session",
+        "backToDashboard": "Back to dashboard",
+        "sessionTag": "Encrypted session",
+        "counselorTitle": "Counselor",
+        "viewCounselorProfile": "View profile",
+        "meetTitle": "Google Meet",
+        "meetDescription": "Join the video call using the Google Meet link below.",
+        "openMeetLink": "Join Google Meet",
+        "meetLinkMissing": "Click below to generate or retrieve your Google Meet link.",
+        "getMeetLink": "Get Meet link",
+        "gettingMeetLink": "Getting link…",
+        "chatTitle": "Chat",
+        "chatPlaceholder": "Chat will be available here soon.",
+        "notFoundTitle": "Appointment not found",
+        "notFoundDescription": "This appointment does not exist or you no longer have access to it.",
+        "errorTitle": "Unable to load appointment",
+        "errorDescription": "We couldn't load this appointment right now. You can try again.",
+        "retry": "Try again"
     },
     "profileMenu": {
         "accountMenu": "Account menu",

@@ -101,7 +101,10 @@
             "cancelDialogKeep": "الإبقاء على الموعد",
             "cancelDialogConfirm": "إلغاء الموعد",
             "cancelSuccess": "تم إلغاء الموعد.",
-            "cancelFailed": "تعذر إلغاء هذا الموعد. حاول مرة أخرى."
+            "cancelFailed": "تعذر إلغاء هذا الموعد. حاول مرة أخرى.",
+            "joinCta": "انضمام",
+            "joining": "جارٍ الانضمام…",
+            "joinFailed": "تعذر الانضمام إلى هذا الموعد حاليًا."
         },
         "counselor": {
             "greeting": {
@@ -637,6 +640,26 @@
         "positiveRate": "يجب أن يكون سعر الجلسة أكبر من 0.",
         "confirmCredentials": "يرجى التأكيد على صحة مستنداتك وشهاداتك.",
         "acceptPrivacy": "يرجى الموافقة على سياسة الخصوصية الخاصة بالمنصة."
+    },
+    "appointmentPage": {
+        "title": "جلسة الموعد",
+        "backToDashboard": "العودة إلى لوحة التحكم",
+        "sessionTag": "جلسة مشفرة",
+        "counselorTitle": "المستشار",
+        "viewCounselorProfile": "عرض الملف الشخصي",
+        "meetTitle": "Google Meet",
+        "meetDescription": "انضم إلى مكالمة الفيديو باستخدام رابط Google Meet أدناه.",
+        "openMeetLink": "الانضمام عبر Google Meet",
+        "meetLinkMissing": "انقر أدناه لإنشاء أو استرجاع رابط Google Meet الخاص بك.",
+        "getMeetLink": "الحصول على رابط Meet",
+        "gettingMeetLink": "جارٍ جلب الرابط…",
+        "chatTitle": "المحادثة",
+        "chatPlaceholder": "ستتوفر المحادثة هنا قريبًا.",
+        "notFoundTitle": "الموعد غير موجود",
+        "notFoundDescription": "هذا الموعد غير موجود أو لم يعد لديك صلاحية الوصول إليه.",
+        "errorTitle": "تعذر تحميل الموعد",
+        "errorDescription": "تعذر تحميل هذا الموعد حاليًا. يمكنك المحاولة مرة أخرى.",
+        "retry": "حاول مرة أخرى"
     },
     "profileMenu": {
         "accountMenu": "قائمة الحساب",

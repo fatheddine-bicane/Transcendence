@@ -15,15 +15,16 @@ import type { ListCounselorsInput } from '@/validation/list-counselors';
 
 type CounselorsListProps = {
     filters: ListCounselorsInput;
+    canViewSuggestions?: boolean;
 };
 
-function CounselorsList({ filters }: CounselorsListProps) {
+function CounselorsList({ filters, canViewSuggestions = true }: CounselorsListProps) {
     const t = useTranslations('counselorsPage');
     const tFilters = useTranslations('counselorsPage.filters');
     const router = useRouter();
     const trpc = useTRPC();
     const { data } = useSuspenseQuery(trpc.counselors.list.queryOptions(filters));
-    const showMatches = shouldShowSuggestedMatches(filters);
+    const showMatches = canViewSuggestions && shouldShowSuggestedMatches(filters);
 
     return (
         <div className="space-y-6">

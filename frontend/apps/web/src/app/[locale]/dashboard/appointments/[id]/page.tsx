@@ -1,0 +1,70 @@
+import { ArrowLeft } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
+import { AppointmentSessionView } from '@/components/Appointments/AppointmentSessionView';
+import { Link } from '@/i18n/navigation';
+import { routes } from '@/lib/routes';
+import { getQueryClient, HydrateClient, trpc } from '@/trpc/server';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@repo/ui/components/ui/card';
+
+type AppointmentPageProps = {
+    params: Promise<{ id: string }>;
+    searchParams: Promise<{ meetLink?: string }>;
+};
+
+async function AppointmentPage({ params, searchParams }: AppointmentPageProps) {
+    const [{ id }, { meetLink }, t] = await Promise.all([
+        params,
+        searchParams,
+        getTranslations('appointmentPage'),
+    ]);
+
+    const appointmentId = Number(id);
+    const queryClient = getQueryClient();
+    const appointments =
+        Number.isInteger(appointmentId) && appointmentId > 0
+            ? await queryClient.query(trpc.appointments.mine.queryOptions())
+            : [];
+    const appointment = appointments.find((item) => item.id === appointmentId);
+
+    if (!appointment) {
+        return (
+            <div className="space-y-4">
+                <Link
+                    href={routes.dashboard}
+                    className="text-muted-foreground hover:text-foreground inline-flex w-fit items-center gap-1.5 text-sm font-medium transition-colors"
+                >
+                    <ArrowLeft className="size-4" />
+                    {t('backToDashboard')}
+                </Link>
+                <Card className="max-w-lg">
+                    <CardHeader>
+                        <CardTitle>{t('notFoundTitle')}</CardTitle>
+                        <CardDescription>{t('notFoundDescription')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Link
+                            href={routes.dashboard}
+                            className="text-primary text-sm font-medium underline-offset-4 hover:underline"
+                        >
+                            {t('backToDashboard')}
+                        </Link>
+                    </CardContent>
+                </Card>
+            </div>
+        );
+    }
+
+    return (
+        <HydrateClient>
+            <AppointmentSessionView appointment={appointment} initialMeetLink={meetLink} />
+        </HydrateClient>
+    );
+}
+
+export default AppointmentPage;

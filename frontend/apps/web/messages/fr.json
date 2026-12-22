@@ -101,7 +101,10 @@
             "cancelDialogKeep": "Conserver",
             "cancelDialogConfirm": "Annuler le rendez-vous",
             "cancelSuccess": "Rendez-vous annulé.",
-            "cancelFailed": "Impossible d'annuler ce rendez-vous. Réessayez."
+            "cancelFailed": "Impossible d'annuler ce rendez-vous. Réessayez.",
+            "joinCta": "Rejoindre",
+            "joining": "Connexion…",
+            "joinFailed": "Impossible de rejoindre ce rendez-vous pour le moment."
         },
         "counselor": {
             "greeting": {
@@ -637,6 +640,26 @@
         "positiveRate": "Le tarif de la séance doit être supérieur à 0.",
         "confirmCredentials": "Veuillez confirmer l'authenticité de vos justificatifs.",
         "acceptPrivacy": "Veuillez accepter la politique de confidentialité de la plateforme."
+    },
+    "appointmentPage": {
+        "title": "Séance de rendez-vous",
+        "backToDashboard": "Retour au tableau de bord",
+        "sessionTag": "Séance chiffrée",
+        "counselorTitle": "Conseiller",
+        "viewCounselorProfile": "Voir le profil",
+        "meetTitle": "Google Meet",
+        "meetDescription": "Rejoignez l'appel vidéo à l'aide du lien Google Meet ci-dessous.",
+        "openMeetLink": "Rejoindre Google Meet",
+        "meetLinkMissing": "Cliquez ci-dessous pour générer ou récupérer votre lien Google Meet.",
+        "getMeetLink": "Obtenir le lien Meet",
+        "gettingMeetLink": "Récupération du lien…",
+        "chatTitle": "Discussion",
+        "chatPlaceholder": "La messagerie sera bientôt disponible ici.",
+        "notFoundTitle": "Rendez-vous introuvable",
+        "notFoundDescription": "Ce rendez-vous n'existe pas ou vous n'y avez plus accès.",
+        "errorTitle": "Impossible de charger le rendez-vous",
+        "errorDescription": "Nous n'avons pas pu charger ce rendez-vous pour le moment. Vous pouvez réessayer.",
+        "retry": "Réessayer"
     },
     "profileMenu": {
         "accountMenu": "Menu du compte",
