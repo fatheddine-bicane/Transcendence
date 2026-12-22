@@ -187,7 +187,14 @@ export class AppointmentsService {
         const appointments = await this.prisma.appointments.findMany({
             where: {
                 AND: [
-                    { state: appointment_state.PENDING },
+                    {
+                        state: {
+                            in: [
+                                appointment_state.PENDING,
+                                appointment_state.LIVE,
+                            ],
+                        },
+                    },
                     {
                         ...((userType ==
                             AppointmentAccessUserType.COUNSELOR && {
