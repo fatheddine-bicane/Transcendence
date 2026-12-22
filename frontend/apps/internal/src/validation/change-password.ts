@@ -28,5 +28,5 @@ const changePasswordDefaultValues: ChangePasswordPayload = {
     confirmPassword: '',
 };
 
-export { changePasswordDefaultValues, changePasswordSchema };
+export { changePasswordDefaultValues, changePasswordSchema, passwordSchema };
 export type { ChangePasswordPayload };

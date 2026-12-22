@@ -630,12 +630,58 @@
         "invalid": "Entrada no válida.",
         "max100": "Debe tener como máximo 100 caracteres.",
         "max150": "Debe tener como máximo 150 caracteres.",
+        "max2000": "Debe tener como máximo 2000 caracteres.",
         "nonNegativeInt": "Debe ser un número entero no negativo.",
         "selectSpecialty": "Selecciona al menos una especialidad clínica.",
         "selectLanguage": "Selecciona al menos un idioma de consulta.",
         "positiveRate": "La tarifa por sesión debe ser mayor que 0.",
         "confirmCredentials": "Confirma que tus credenciales son auténticas.",
         "acceptPrivacy": "Acepta la política de privacidad de la plataforma."
+    },
+    "profileMenu": {
+        "accountMenu": "Menú de cuenta",
+        "viewProfile": "Ver perfil"
+    },
+    "profilePage": {
+        "title": "Perfil",
+        "description": "Administra los datos de tu cuenta y tu contraseña.",
+        "tabs": {
+            "profile": "Perfil",
+            "password": "Contraseña"
+        },
+        "profile": {
+            "title": "Datos del perfil",
+            "description": "Actualiza tus datos personales e información de contacto.",
+            "emailLabel": "Correo electrónico",
+            "firstNameLabel": "Nombre",
+            "lastNameLabel": "Apellido",
+            "phoneLabel": "Teléfono",
+            "phonePlaceholder": "0612345678",
+            "cityLabel": "Ciudad",
+            "cityPlaceholder": "Casablanca",
+            "genderLabel": "Género",
+            "genderUnset": "No especificado",
+            "genderMale": "Masculino",
+            "genderFemale": "Femenino",
+            "bioLabel": "Biografía",
+            "bioPlaceholder": "Cuéntanos un poco sobre ti",
+            "submit": "Guardar cambios",
+            "submitting": "Guardando...",
+            "successToast": "Perfil actualizado."
+        },
+        "password": {
+            "title": "Cambiar contraseña",
+            "description": "Introduce tu contraseña actual y elige una nueva contraseña segura.",
+            "currentPasswordLabel": "Contraseña actual",
+            "newPasswordLabel": "Nueva contraseña",
+            "confirmPasswordLabel": "Confirmar nueva contraseña",
+            "submit": "Actualizar contraseña",
+            "submitting": "Actualizando...",
+            "successToast": "Contraseña actualizada."
+        },
+        "errorTitle": "No se pudo cargar el perfil",
+        "errorDescription": "No pudimos cargar tu perfil en este momento. Puedes intentarlo de nuevo.",
+        "retry": "Intentar de nuevo"
     },
     "notFoundPage": {
         "title": "Página no encontrada",

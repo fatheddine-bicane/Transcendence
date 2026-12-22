@@ -630,12 +630,58 @@
         "invalid": "Invalid input.",
         "max100": "Must be at most 100 characters.",
         "max150": "Must be at most 150 characters.",
+        "max2000": "Must be at most 2000 characters.",
         "nonNegativeInt": "Must be a non-negative whole number.",
         "selectSpecialty": "Please select at least one clinical specialty.",
         "selectLanguage": "Please select at least one language of practice.",
         "positiveRate": "Session rate must be greater than 0.",
         "confirmCredentials": "Please confirm that your credentials are authentic.",
         "acceptPrivacy": "Please accept the platform privacy policy."
+    },
+    "profileMenu": {
+        "accountMenu": "Account menu",
+        "viewProfile": "View profile"
+    },
+    "profilePage": {
+        "title": "Profile",
+        "description": "Manage your account details and password.",
+        "tabs": {
+            "profile": "Profile",
+            "password": "Password"
+        },
+        "profile": {
+            "title": "Profile details",
+            "description": "Update your personal details and contact information.",
+            "emailLabel": "Email",
+            "firstNameLabel": "First name",
+            "lastNameLabel": "Last name",
+            "phoneLabel": "Phone",
+            "phonePlaceholder": "0612345678",
+            "cityLabel": "City",
+            "cityPlaceholder": "Casablanca",
+            "genderLabel": "Gender",
+            "genderUnset": "Not specified",
+            "genderMale": "Male",
+            "genderFemale": "Female",
+            "bioLabel": "Bio",
+            "bioPlaceholder": "Tell us a little about yourself",
+            "submit": "Save changes",
+            "submitting": "Saving...",
+            "successToast": "Profile updated."
+        },
+        "password": {
+            "title": "Change password",
+            "description": "Enter your current password and choose a strong new password.",
+            "currentPasswordLabel": "Current password",
+            "newPasswordLabel": "New password",
+            "confirmPasswordLabel": "Confirm new password",
+            "submit": "Update password",
+            "submitting": "Updating...",
+            "successToast": "Password updated."
+        },
+        "errorTitle": "Unable to load profile",
+        "errorDescription": "We couldn't load your profile right now. You can try again.",
+        "retry": "Try again"
     },
     "notFoundPage": {
         "title": "Page not found",

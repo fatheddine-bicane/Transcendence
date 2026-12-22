@@ -630,12 +630,58 @@
         "invalid": "Entrée invalide.",
         "max100": "Doit contenir au plus 100 caractères.",
         "max150": "Doit contenir au plus 150 caractères.",
+        "max2000": "Doit contenir au plus 2000 caractères.",
         "nonNegativeInt": "Doit être un nombre entier positif ou nul.",
         "selectSpecialty": "Veuillez sélectionner au moins une spécialité clinique.",
         "selectLanguage": "Veuillez sélectionner au moins une langue de consultation.",
         "positiveRate": "Le tarif de la séance doit être supérieur à 0.",
         "confirmCredentials": "Veuillez confirmer l'authenticité de vos justificatifs.",
         "acceptPrivacy": "Veuillez accepter la politique de confidentialité de la plateforme."
+    },
+    "profileMenu": {
+        "accountMenu": "Menu du compte",
+        "viewProfile": "Voir le profil"
+    },
+    "profilePage": {
+        "title": "Profil",
+        "description": "Gérez les informations de votre compte et votre mot de passe.",
+        "tabs": {
+            "profile": "Profil",
+            "password": "Mot de passe"
+        },
+        "profile": {
+            "title": "Informations du profil",
+            "description": "Mettez à jour vos informations personnelles et vos coordonnées.",
+            "emailLabel": "E-mail",
+            "firstNameLabel": "Prénom",
+            "lastNameLabel": "Nom",
+            "phoneLabel": "Téléphone",
+            "phonePlaceholder": "0612345678",
+            "cityLabel": "Ville",
+            "cityPlaceholder": "Casablanca",
+            "genderLabel": "Genre",
+            "genderUnset": "Non précisé",
+            "genderMale": "Homme",
+            "genderFemale": "Femme",
+            "bioLabel": "Biographie",
+            "bioPlaceholder": "Parlez-nous un peu de vous",
+            "submit": "Enregistrer les modifications",
+            "submitting": "Enregistrement...",
+            "successToast": "Profil mis à jour."
+        },
+        "password": {
+            "title": "Changer le mot de passe",
+            "description": "Saisissez votre mot de passe actuel et choisissez un nouveau mot de passe sécurisé.",
+            "currentPasswordLabel": "Mot de passe actuel",
+            "newPasswordLabel": "Nouveau mot de passe",
+            "confirmPasswordLabel": "Confirmer le nouveau mot de passe",
+            "submit": "Mettre à jour le mot de passe",
+            "submitting": "Mise à jour...",
+            "successToast": "Mot de passe mis à jour."
+        },
+        "errorTitle": "Impossible de charger le profil",
+        "errorDescription": "Nous n'avons pas pu charger votre profil pour le moment. Vous pouvez réessayer.",
+        "retry": "Réessayer"
     },
     "notFoundPage": {
         "title": "Page introuvable",
