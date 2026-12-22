@@ -187,7 +187,14 @@ export class AppointmentsService {
         const appointments = await this.prisma.appointments.findMany({
             where: {
                 AND: [
-                    { state: appointment_state.PENDING },
+                    {
+                        state: {
+                            in: [
+                                appointment_state.PENDING,
+                                appointment_state.LIVE,
+                            ],
+                        },
+                    },
                     {
                         ...((userType ==
                             AppointmentAccessUserType.COUNSELOR && {
@@ -362,7 +369,7 @@ export class AppointmentsService {
                 otherPartyName: counselorName,
                 startTime: appointment.slots.start_time,
                 endTime: appointment.slots.end_time,
-                meetLink: generatedLink,
+                appointmentId,
             }),
             this.mailService.sendAppointmentStartedEmail({
                 to: counselorUser.email,
@@ -370,7 +377,7 @@ export class AppointmentsService {
                 otherPartyName: patientName,
                 startTime: appointment.slots.start_time,
                 endTime: appointment.slots.end_time,
-                meetLink: generatedLink,
+                appointmentId,
             }),
         ]);
         results.forEach((result, index) => {

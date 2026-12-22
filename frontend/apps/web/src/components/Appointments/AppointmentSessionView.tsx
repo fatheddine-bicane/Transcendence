@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ExternalLink, MessageSquare, Video } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -26,9 +27,12 @@ type AppointmentSessionViewProps = {
     initialMeetLink?: string;
 };
 
+const SESSION_MINUTES = 50;
+
 function AppointmentSessionView({ appointment, initialMeetLink }: AppointmentSessionViewProps) {
     const t = useTranslations('appointmentPage');
     const tAppointments = useTranslations('dashboardPage.appointments');
+    const tCard = useTranslations('counselorsPage.card');
     const format = useFormatter();
     const trpc = useTRPC();
     const [meetLink, setMeetLink] = useState<string | null>(initialMeetLink ?? null);
@@ -94,52 +98,105 @@ function AppointmentSessionView({ appointment, initialMeetLink }: AppointmentSes
                                 </div>
                             ) : (
                                 <>
-                                    <div className="flex items-center gap-3">
-                                        <div className="bg-primary-lighter text-primary flex size-12 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+                                    <div className="flex items-center gap-3.5">
+                                        <div
+                                            className="border-sidebar-border bg-primary-lighter text-primary flex size-16 shrink-0 items-center justify-center rounded-full border text-base font-semibold"
+                                            aria-hidden
+                                        >
                                             {counselor
                                                 ? initials(counselor.firstName, counselor.lastName)
                                                 : `#${appointment.couselorId}`}
                                         </div>
-                                        <div className="min-w-0">
-                                            <p className="truncate font-semibold">
+                                        <div className="min-w-0 pt-px">
+                                            <p className="bg-primary-lighter text-primary-light inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium tracking-[0.02em]">
+                                                <Image
+                                                    src="/icons/sgg-verified.svg"
+                                                    alt=""
+                                                    width={13}
+                                                    height={12}
+                                                    className="shrink-0"
+                                                    aria-hidden
+                                                />
+                                                {tCard('verified')}
+                                            </p>
+                                            <p className="text-neutral-light mt-1 truncate text-lg leading-6.5 font-semibold">
                                                 {counselorName}
                                             </p>
-                                            {counselor?.title ? (
-                                                <p className="text-muted-foreground truncate text-sm">
-                                                    {counselor.title}
-                                                </p>
-                                            ) : null}
+                                            <p className="text-foreground text-sm leading-5">
+                                                {counselor?.title || tCard('role')}
+                                            </p>
                                         </div>
                                     </div>
 
-                                    {counselor?.specialties && counselor.specialties.length > 0 ? (
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {counselor.specialties.map((specialty) => (
-                                                <span
-                                                    key={specialty}
-                                                    className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs font-medium"
-                                                >
-                                                    {specialty}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    ) : null}
-
-                                    {counselor?.bio ? (
-                                        <p className="text-muted-foreground line-clamp-4 text-sm">
-                                            {counselor.bio}
+                                    {counselor?.expYears != null ? (
+                                        <p className="text-foreground text-xs font-medium tracking-[0.02em]">
+                                            {tCard('experience', { years: counselor.expYears })}
                                         </p>
                                     ) : null}
 
-                                    <Link
-                                        href={routes.counselor(appointment.couselorId)}
-                                        className={buttonVariants({
-                                            variant: 'outline',
-                                            size: 'sm',
-                                        })}
-                                    >
-                                        {t('viewCounselorProfile')}
-                                    </Link>
+                                    {counselor?.languages && counselor.languages.length > 0 ? (
+                                        <ul className="flex flex-wrap gap-1.5">
+                                            {counselor.languages.map((language) => (
+                                                <li
+                                                    key={language}
+                                                    className="bg-background text-popover-foreground rounded-lg px-2.5 py-1 text-xs font-medium tracking-[0.02em]"
+                                                >
+                                                    {language}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : null}
+
+                                    {counselor?.specialties && counselor.specialties.length > 0 ? (
+                                        <ul className="flex flex-wrap gap-1.5">
+                                            {counselor.specialties.map((specialty) => (
+                                                <li
+                                                    key={specialty}
+                                                    className="border-sidebar-border text-neutral-light rounded-full border px-2.75 py-0.75 text-xs font-medium tracking-[0.02em]"
+                                                >
+                                                    {specialty}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : null}
+
+                                    {counselor?.bio ? (
+                                        <p className="text-foreground line-clamp-3 text-sm leading-5 italic">
+                                            &ldquo;{counselor.bio}&rdquo;
+                                        </p>
+                                    ) : null}
+
+                                    <div className="border-sidebar-border flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                                        <div className="min-w-0">
+                                            {counselor?.price != null ? (
+                                                <p className="text-neutral-light text-base font-semibold">
+                                                    {tCard('priceAmount', {
+                                                        price: counselor.price,
+                                                    })}
+                                                    <span className="text-foreground text-xs font-normal">
+                                                        {' '}
+                                                        {tCard('priceDuration', {
+                                                            minutes: SESSION_MINUTES,
+                                                        })}
+                                                    </span>
+                                                </p>
+                                            ) : (
+                                                <p className="text-foreground text-xs font-medium">
+                                                    {tCard('priceUnavailable')}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <Link
+                                            href={routes.counselor(appointment.couselorId)}
+                                            className={buttonVariants({
+                                                variant: 'outline',
+                                                size: 'sm',
+                                            })}
+                                        >
+                                            {t('viewCounselorProfile')}
+                                        </Link>
+                                    </div>
                                 </>
                             )}
                         </CardContent>
