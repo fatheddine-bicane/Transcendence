@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { CancelAppointmentButton } from '@/components/Dashboard/CancelAppointmentButton';
 import { JoinAppointmentButton } from '@/components/Dashboard/JoinAppointmentButton';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Link } from '@/i18n/navigation';
 import type { UserAppointmentDto } from '@/lib/api/appointments/types';
 import { routes } from '@/lib/routes';
@@ -79,9 +80,13 @@ function AppointmentCard({ appointment, viewer }: AppointmentCardProps) {
                 {isCounselorLoading ? (
                     <Skeleton className="size-11 shrink-0 rounded-full" />
                 ) : (
-                    <div className="bg-primary-lighter text-primary flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
-                        {avatarLabel}
-                    </div>
+                    <UserAvatar
+                        profilePictureId={isPatient ? counselor?.profilePictureId : null}
+                        fallback={avatarLabel}
+                        alt={partyLabel}
+                        size={44}
+                        className="size-11 border-0 text-sm"
+                    />
                 )}
                 <div className="flex min-w-0 flex-col gap-0.5">
                     {isCounselorLoading ? (

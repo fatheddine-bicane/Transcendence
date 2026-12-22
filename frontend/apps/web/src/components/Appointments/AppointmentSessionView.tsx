@@ -15,6 +15,7 @@ import {
 } from '@repo/ui/components/ui/card';
 import { Skeleton } from '@repo/ui/components/ui/skeleton';
 import { toast } from '@repo/ui/components/ui/toast';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Link } from '@/i18n/navigation';
 import type { UserAppointmentDto } from '@/lib/api/appointments/types';
 import { routes } from '@/lib/routes';
@@ -99,14 +100,20 @@ function AppointmentSessionView({ appointment, initialMeetLink }: AppointmentSes
                             ) : (
                                 <>
                                     <div className="flex items-center gap-3.5">
-                                        <div
-                                            className="border-sidebar-border bg-primary-lighter text-primary flex size-16 shrink-0 items-center justify-center rounded-full border text-base font-semibold"
-                                            aria-hidden
-                                        >
-                                            {counselor
-                                                ? initials(counselor.firstName, counselor.lastName)
-                                                : `#${appointment.couselorId}`}
-                                        </div>
+                                        <UserAvatar
+                                            profilePictureId={counselor?.profilePictureId}
+                                            fallback={
+                                                counselor
+                                                    ? initials(
+                                                          counselor.firstName,
+                                                          counselor.lastName,
+                                                      )
+                                                    : `#${appointment.couselorId}`
+                                            }
+                                            alt={counselorName}
+                                            size={64}
+                                            className="size-16 text-base"
+                                        />
                                         <div className="min-w-0 pt-px">
                                             <p className="bg-primary-lighter text-primary-light inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium tracking-[0.02em]">
                                                 <Image
