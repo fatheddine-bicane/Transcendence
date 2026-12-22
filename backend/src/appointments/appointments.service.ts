@@ -362,7 +362,7 @@ export class AppointmentsService {
                 otherPartyName: counselorName,
                 startTime: appointment.slots.start_time,
                 endTime: appointment.slots.end_time,
-                meetLink: generatedLink,
+                appointmentId,
             }),
             this.mailService.sendAppointmentStartedEmail({
                 to: counselorUser.email,
@@ -370,7 +370,7 @@ export class AppointmentsService {
                 otherPartyName: patientName,
                 startTime: appointment.slots.start_time,
                 endTime: appointment.slots.end_time,
-                meetLink: generatedLink,
+                appointmentId,
             }),
         ]);
         results.forEach((result, index) => {

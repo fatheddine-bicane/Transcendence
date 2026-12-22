@@ -10,5 +10,5 @@ export type AppointmentStartedEmailParams = {
     otherPartyName: string;
     startTime: Date;
     endTime: Date;
-    meetLink: string;
+    appointmentId: number;
 };

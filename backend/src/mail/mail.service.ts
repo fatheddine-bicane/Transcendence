@@ -12,6 +12,7 @@ export class MailService {
     private readonly transporter: Transporter;
     private readonly from: string;
     private readonly portalUrl: string;
+    private readonly webUrl: string;
 
     constructor(private readonly config: ConfigService) {
         const host = this.config.get<string>('SMTP_HOST') ?? 'localhost';
@@ -21,6 +22,15 @@ export class MailService {
         this.portalUrl =
             this.config.get<string>('INTERNAL_APP_URL') ??
             'http://localhost:3002';
+
+        const firstCorsOrigin = this.config
+            .get<string>('CORS_ORIGINS')
+            ?.split(',')[0]
+            ?.trim();
+        this.webUrl = (firstCorsOrigin || 'http://localhost:3001').replace(
+            /\/$/,
+            '',
+        );
 
         this.transporter = nodemailer.createTransport({
             host,
@@ -68,15 +78,17 @@ export class MailService {
             otherPartyName,
             startTime,
             endTime,
-            meetLink,
+            appointmentId,
         } = params;
+        const roomUrl = `${this.webUrl}/dashboard/appointments/${appointmentId}`;
         const subject = 'Your Nafs appointment has started';
+
         const text = [
             `Hi ${recipientName},`,
             '',
             `Your appointment with ${otherPartyName} has started.`,
             `Time: ${startTime.toISOString()} - ${endTime.toISOString()}`,
-            `Join here: ${meetLink}`,
+            `Join the session room: ${roomUrl}`,
             '',
             'If you did not expect this email, please ignore it.',
         ].join('\n');
