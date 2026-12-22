@@ -306,7 +306,7 @@ describe('Counselors (e2e)', () => {
                 .set('Authorization', `Bearer ${approved.accessToken}`)
                 .send(body);
         await edit({ bio: 'New biography' }).expect(HttpStatus.OK);
-        await edit({ bio: 'Rejected', professionalTitle: 'Doctor' }).expect(
+        await edit({ bio: 'Rejected', licenseNumber: 'ABC' }).expect(
             HttpStatus.BAD_REQUEST,
         );
         const { body } = await api
@@ -318,6 +318,59 @@ describe('Counselors (e2e)', () => {
             title: 'Counselor',
             city: null,
         });
+    });
+
+    it('publishes professional edits together and rolls back invalid language replacements', async () => {
+        const patient = await signUp(UserType.PATIENT, 'viewer@test.com');
+        const language = await prisma.languages.create({
+            data: { name: 'Arabic' },
+        });
+        const second = await prisma.languages.create({
+            data: { name: 'English' },
+        });
+        const owner = await provisionCounselor({
+            email: 'author@test.com',
+            firstName: 'Maya',
+            lastName: 'Salim',
+            bio: 'Before',
+            languageIds: [language.id],
+        });
+        const api = request(app.getHttpServer());
+        const edit = (body: object) =>
+            api
+                .patch('/profiles/me')
+                .set('Authorization', 'Bearer ' + owner.accessToken)
+                .send(body);
+        const { body } = await edit({
+            city: ' Rabat ',
+            professionalTitle: 'Counselor',
+            languageIds: [second.id],
+            price: 235.5,
+            bio: 'After',
+        }).expect(200);
+        expect(body.profile).toMatchObject({
+            city: 'Rabat',
+            languageIds: [second.id],
+            counselor: { price: 235.5, professionalTitle: 'Counselor' },
+        });
+        await edit({
+            city: 'Fes',
+            price: 400,
+            bio: 'Invalid',
+            languageIds: [2147483647],
+        }).expect(400);
+        const result = await api
+            .get('/counselors/' + owner.counselorId)
+            .set('Authorization', 'Bearer ' + patient.accessToken)
+            .expect(200);
+        expect(result.body.counselor).toMatchObject({
+            city: 'Rabat',
+            price: 235.5,
+            bio: 'After',
+            title: 'Counselor',
+            languages: ['English'],
+        });
+        expect(result.body.counselor).not.toHaveProperty('licenseNumber');
     });
 
     it('handles a missing profile and the private city choice', async () => {

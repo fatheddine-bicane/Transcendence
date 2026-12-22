@@ -278,6 +278,10 @@ export const ERROR_MESSAGES = {
         UNEXPECTED: 'An unexpected storage error occurred.',
     },
     PROFILE: {
+        LOCKED: 'Approved counselors cannot change their name or gender.',
+        APPROVAL_REQUIRED:
+            'Only approved counselors can edit professional details here.',
+        UNKNOWN_LANGUAGE: 'Unknown language ID.',
         NOT_FOUND: {
             ar: 'الملف الشخصي غير موجود.',
             en: 'Profile not found.',

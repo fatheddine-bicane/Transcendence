@@ -1,3 +1,6 @@
+import { applyDecorators } from '@nestjs/common';
+import { PickType } from '@nestjs/mapped-types';
+import { ApplicationChangesDto } from '../../approved/dto/submit-counselor.dto.js';
 import {
     IsEnum,
     IsNotEmpty,
@@ -10,21 +13,31 @@ import {
 import { Trim } from '../../common/validation/trim.decorator.js';
 import { gender } from '../../generated/prisma/enums.js';
 
-export class ProfileFieldsDto {
-    @ValidateIf((_, value) => value !== undefined)
-    @Trim()
-    @IsString()
-    @IsNotEmpty()
-    @NotContains('\0')
-    @MaxLength(150)
+function ProfileText() {
+    return applyDecorators(
+        ValidateIf((_, value) => value !== undefined),
+        Trim(),
+        IsString(),
+        IsNotEmpty(),
+        NotContains('\0'),
+        MaxLength(150),
+    );
+}
+
+export class ProfileFieldsDto extends PickType(ApplicationChangesDto, [
+    'price',
+    'languageIds',
+] as const) {
+    @ProfileText()
+    professionalTitle?: string;
+
+    @ProfileText()
+    city?: string;
+
+    @ProfileText()
     firstName?: string;
 
-    @ValidateIf((_, value) => value !== undefined)
-    @Trim()
-    @IsString()
-    @IsNotEmpty()
-    @NotContains('\0')
-    @MaxLength(150)
+    @ProfileText()
     lastName?: string;
 
     @IsOptional()

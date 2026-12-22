@@ -1,9 +1,12 @@
 import {
     BadRequestException,
     ConflictException,
+    ForbiddenException,
     Injectable,
     NotFoundException,
 } from '@nestjs/common';
+import type { RequestUserObject } from '../auth/dto/auth.dto.js';
+import { UserType } from '../users/enums/user-type.enum.js';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 import { profilePictureSelect } from '../docuemnts/profile-picture.select.js';
 import { Prisma } from '../generated/prisma/client.js';
@@ -16,6 +19,20 @@ const profileSelect = {
             first_name: true,
             last_name: true,
             email: true,
+            phone: true,
+            city: true,
+            counselors: {
+                select: {
+                    review_status: true,
+                    professional_title: true,
+                    price: true,
+                    exp_years: true,
+                    license_number: true,
+                    specialties: {
+                        select: { specialty: { select: { name: true } } },
+                    },
+                },
+            },
             documents: profilePictureSelect,
         },
     },
@@ -30,7 +47,20 @@ const profileSelect = {
 type ProfileRow = Prisma.profilesGetPayload<{ select: typeof profileSelect }>;
 
 function toProfileDto(row: ProfileRow) {
+    const counselor = row.user.counselors;
     return {
+        phone: row.user.phone,
+        city: row.user.city,
+        counselor: counselor && {
+            reviewStatus: counselor.review_status,
+            professionalTitle: counselor.professional_title,
+            price: counselor.price?.toNumber() ?? null,
+            expYears: counselor.exp_years,
+            licenseNumber: counselor.license_number,
+            specialties: counselor.specialties.map(
+                (entry) => entry.specialty.name,
+            ),
+        },
         firstName: row.user.first_name,
         lastName: row.user.last_name,
         email: row.user.email,
@@ -54,66 +84,118 @@ export class ProfilesService {
         return toProfileDto(row);
     }
 
-    async createProfile(userId: number, dto: ProfileFieldsDto) {
-        const { firstName, lastName, bio, gender } = dto;
+    async saveProfile(
+        user: RequestUserObject['user'],
+        dto: ProfileFieldsDto,
+        mode: 'create' | 'update',
+    ) {
+        const {
+            firstName,
+            lastName,
+            gender,
+            bio,
+            city,
+            professionalTitle,
+            price,
+            languageIds,
+        } = dto;
+        const identity =
+            firstName !== undefined ||
+            lastName !== undefined ||
+            gender !== undefined;
+        const professional =
+            city !== undefined ||
+            professionalTitle !== undefined ||
+            price !== undefined ||
+            languageIds !== undefined;
+        if (
+            mode === 'update' &&
+            !identity &&
+            !professional &&
+            bio === undefined
+        ) {
+            throw new BadRequestException(ERROR_MESSAGES.PROFILE.EMPTY_UPDATE);
+        }
         try {
             const row = await this.prisma.$transaction(async (tx) => {
-                if (firstName !== undefined || lastName !== undefined) {
+                // Keep approval from changing between checking permissions and saving.
+                let approved = false;
+                if (
+                    user.userType === UserType.COUNSELOR &&
+                    (identity || professional)
+                ) {
+                    const [counselor] = await tx.$queryRaw<
+                        { review_status: string }[]
+                    >`
+                        SELECT review_status FROM counselors WHERE user_id = ${user.id} FOR UPDATE
+                    `;
+                    if (!counselor) throw new ForbiddenException();
+                    approved = counselor.review_status === 'APPROVED';
+                }
+                if (approved && identity)
+                    throw new ForbiddenException(ERROR_MESSAGES.PROFILE.LOCKED);
+                if (!approved && professional)
+                    throw new ForbiddenException(
+                        ERROR_MESSAGES.PROFILE.APPROVAL_REQUIRED,
+                    );
+
+                if (
+                    firstName !== undefined ||
+                    lastName !== undefined ||
+                    city !== undefined
+                ) {
                     await tx.users.update({
-                        where: { id: userId },
-                        data: { first_name: firstName, last_name: lastName },
+                        where: { id: user.id },
+                        data: {
+                            first_name: firstName,
+                            last_name: lastName,
+                            city,
+                        },
                         select: { id: true },
                     });
                 }
-                return tx.profiles.create({
-                    data: { user_id: userId, bio, gender },
+                if (professionalTitle !== undefined || price !== undefined) {
+                    await tx.counselors.update({
+                        where: { user_id: user.id },
+                        data: { professional_title: professionalTitle, price },
+                        select: { id: true },
+                    });
+                }
+                const createMany = languageIds && {
+                    data: languageIds.map((language_id) => ({ language_id })),
+                };
+                if (mode === 'create') {
+                    return tx.profiles.create({
+                        data: {
+                            user_id: user.id,
+                            bio,
+                            gender,
+                            languages: createMany && { createMany },
+                        },
+                        select: profileSelect,
+                    });
+                }
+                return tx.profiles.update({
+                    where: { user_id: user.id },
+                    data: {
+                        bio,
+                        gender,
+                        languages: createMany && { deleteMany: {}, createMany },
+                    },
                     select: profileSelect,
                 });
             });
             return toProfileDto(row);
         } catch (error) {
-            if (error instanceof Prisma.PrismaClientKnownRequestError) {
-                if (error.code === 'P2002') {
-                    throw new ConflictException(ERROR_MESSAGES.PROFILE.EXISTS);
-                }
-                if (error.code === 'P2003' || error.code === 'P2025') {
-                    throw new NotFoundException(ERROR_MESSAGES.USER.NOT_FOUND);
-                }
-            }
-            throw error;
-        }
-    }
-
-    async updateProfile(userId: number, dto: ProfileFieldsDto) {
-        const { firstName, lastName, bio, gender } = dto;
-        const rename = firstName !== undefined || lastName !== undefined;
-        if (!rename && bio === undefined && gender === undefined) {
-            throw new BadRequestException(ERROR_MESSAGES.PROFILE.EMPTY_UPDATE);
-        }
-
-        try {
-            const row = await this.prisma.profiles.update({
-                where: { user_id: userId },
-                data: {
-                    bio,
-                    gender,
-                    user: rename
-                        ? {
-                              update: {
-                                  first_name: firstName,
-                                  last_name: lastName,
-                              },
-                          }
-                        : undefined,
-                },
-                select: profileSelect,
-            });
-            return toProfileDto(row);
-        } catch (error) {
-            if (
-                error instanceof Prisma.PrismaClientKnownRequestError &&
-                error.code === 'P2025'
-            ) {
+            if (!(error instanceof Prisma.PrismaClientKnownRequestError))
+                throw error;
+            if (error.code === 'P2002')
+                throw new ConflictException(ERROR_MESSAGES.PROFILE.EXISTS);
+            if (error.code === 'P2003' && languageIds)
+                throw new BadRequestException(
+                    ERROR_MESSAGES.PROFILE.UNKNOWN_LANGUAGE,
+                );
+            if (error.code === 'P2003' || error.code === 'P2025') {
                 throw new NotFoundException(ERROR_MESSAGES.PROFILE.NOT_FOUND);
             }
             throw error;
