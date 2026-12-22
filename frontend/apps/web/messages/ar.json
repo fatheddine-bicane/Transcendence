@@ -630,12 +630,58 @@
         "invalid": "إدخال غير صالح.",
         "max100": "يجب ألا يتجاوز 100 حرف.",
         "max150": "يجب ألا يتجاوز 150 حرفًا.",
+        "max2000": "يجب ألا يتجاوز 2000 حرف.",
         "nonNegativeInt": "يجب أن يكون عددًا صحيحًا غير سالب.",
         "selectSpecialty": "يرجى اختيار تخصص سريري واحد على الأقل.",
         "selectLanguage": "يرجى اختيار لغة جلسات واحدة على الأقل.",
         "positiveRate": "يجب أن يكون سعر الجلسة أكبر من 0.",
         "confirmCredentials": "يرجى التأكيد على صحة مستنداتك وشهاداتك.",
         "acceptPrivacy": "يرجى الموافقة على سياسة الخصوصية الخاصة بالمنصة."
+    },
+    "profileMenu": {
+        "accountMenu": "قائمة الحساب",
+        "viewProfile": "عرض الملف الشخصي"
+    },
+    "profilePage": {
+        "title": "الملف الشخصي",
+        "description": "إدارة بيانات حسابك وكلمة المرور.",
+        "tabs": {
+            "profile": "الملف الشخصي",
+            "password": "كلمة المرور"
+        },
+        "profile": {
+            "title": "بيانات الملف الشخصي",
+            "description": "قم بتحديث بياناتك الشخصية ومعلومات الاتصال الخاصة بك.",
+            "emailLabel": "البريد الإلكتروني",
+            "firstNameLabel": "الاسم الأول",
+            "lastNameLabel": "اسم العائلة",
+            "phoneLabel": "رقم الهاتف",
+            "phonePlaceholder": "0612345678",
+            "cityLabel": "المدينة",
+            "cityPlaceholder": "الدار البيضاء",
+            "genderLabel": "الجنس",
+            "genderUnset": "غير محدد",
+            "genderMale": "ذكر",
+            "genderFemale": "أنثى",
+            "bioLabel": "نبذة شخصية",
+            "bioPlaceholder": "أخبرنا قليلاً عن نفسك",
+            "submit": "حفظ التغييرات",
+            "submitting": "جارٍ الحفظ...",
+            "successToast": "تم تحديث الملف الشخصي."
+        },
+        "password": {
+            "title": "تغيير كلمة المرور",
+            "description": "أدخل كلمة المرور الحالية واختر كلمة مرور جديدة قوية.",
+            "currentPasswordLabel": "كلمة المرور الحالية",
+            "newPasswordLabel": "كلمة المرور الجديدة",
+            "confirmPasswordLabel": "تأكيد كلمة المرور الجديدة",
+            "submit": "تحديث كلمة المرور",
+            "submitting": "جارٍ التحديث...",
+            "successToast": "تم تحديث كلمة المرور."
+        },
+        "errorTitle": "تعذر تحميل الملف الشخصي",
+        "errorDescription": "تعذر تحميل ملفك الشخصي حاليًا. يمكنك المحاولة مرة أخرى.",
+        "retry": "حاول مرة أخرى"
     },
     "notFoundPage": {
         "title": "الصفحة غير موجودة",

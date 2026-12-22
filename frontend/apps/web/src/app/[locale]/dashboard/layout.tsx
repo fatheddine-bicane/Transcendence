@@ -1,9 +1,26 @@
+import { Suspense } from 'react';
 import { getLocale } from 'next-intl/server';
 import { RequireAccess } from '@/components/Auth/RequireAccess';
 import { DashboardSidebar } from '@/components/Dashboard/DashboardSidebar';
+import { UserProfileMenu } from '@/components/Dashboard/UserProfileMenu';
 import { getLocaleTxtDir } from '@/i18n/routing';
+import { getQueryClient, trpc } from '@/trpc/server';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@repo/ui/components/ui/sidebar';
+import { Skeleton } from '@repo/ui/components/ui/skeleton';
 import { TooltipProvider } from '@repo/ui/components/ui/tooltip';
+
+async function AuthenticatedUserMenu() {
+    const queryClient = getQueryClient();
+    const profile = await queryClient.query(trpc.auth.profile.queryOptions());
+
+    return (
+        <UserProfileMenu
+            firstName={profile.firstName}
+            lastName={profile.lastName}
+            email={profile.email}
+        />
+    );
+}
 
 async function DashboardLayout({ children }: { children: React.ReactNode }) {
     const locale = await getLocale();
@@ -11,8 +28,11 @@ async function DashboardLayout({ children }: { children: React.ReactNode }) {
 
     const inset = (
         <SidebarInset dir={contentDir}>
-            <header className="border-sidebar-border flex h-12 shrink-0 items-center gap-2 border-b px-3">
+            <header className="border-sidebar-border flex h-12 shrink-0 items-center justify-between gap-2 border-b px-3">
                 <SidebarTrigger />
+                <Suspense fallback={<Skeleton className="h-8 w-32" />}>
+                    <AuthenticatedUserMenu />
+                </Suspense>
             </header>
             <div className="flex min-w-0 flex-1 flex-col overflow-x-clip p-4">{children}</div>
         </SidebarInset>

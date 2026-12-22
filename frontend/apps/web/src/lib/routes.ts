@@ -16,6 +16,7 @@ function counselorsList(params: CounselorsListParams = {}) {
 
 const routes = {
     dashboard: '/dashboard',
+    profile: '/dashboard/profile',
     counselors: '/dashboard/counselors',
     counselorsList,
     counselor: (id: number) => `/dashboard/counselors/${id}`,

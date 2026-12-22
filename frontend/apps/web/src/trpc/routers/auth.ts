@@ -4,9 +4,12 @@ import { z } from 'zod';
 import { REQUEST_ID_HEADER } from '@repo/logger/schema';
 import { logger } from '@/lib/logger.server';
 import {
+    authProfile,
     authSignIn,
     authSignOut,
     authSignUp,
+    authUpdatePassword,
+    authUpdateProfile,
     ApiUnauthorizedError,
     isWebAccessToken,
 } from '@/lib/api/auth';
@@ -19,6 +22,12 @@ import {
 } from '@repo/api/auth/cookies';
 import { createSignInSchema, signInInputSchema } from '@/validation/sign-in';
 import {
+    createUpdatePasswordSchema,
+    createUpdateProfileSchema,
+    updatePasswordInputSchema,
+    updateProfileInputSchema,
+} from '@/validation/profile';
+import {
     SIGN_UP_USER_TYPES,
     createSignUpSchema,
     signUpInputSchema,
@@ -27,6 +36,48 @@ import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/
 import { localizedInput } from '@/trpc/localized-input';
 
 export const authRouter = createTRPCRouter({
+    profile: authenticatedProcedure.query(async () => {
+        const { data } = await authProfile();
+        return data;
+    }),
+
+    updateProfile: authenticatedProcedure
+        .use(localizedInput(createUpdateProfileSchema))
+        .input(updateProfileInputSchema)
+        .mutation(async ({ input }) => {
+            const { data } = await authUpdateProfile({
+                firstName: input.firstName,
+                lastName: input.lastName,
+                phone: input.phone || null,
+                city: input.city || null,
+                gender: input.gender || null,
+                bio: input.bio || null,
+            });
+            return data;
+        }),
+
+    updatePassword: authenticatedProcedure
+        .use(localizedInput(createUpdatePasswordSchema))
+        .input(updatePasswordInputSchema)
+        .mutation(async ({ ctx, input }) => {
+            const { error } = await authUpdatePassword(
+                ctx.accessToken,
+                input.currentPassword,
+                input.newPassword,
+                ctx.locale,
+            );
+            if (error) {
+                throw new TRPCError({
+                    code:
+                        error instanceof ApiUnauthorizedError
+                            ? 'UNAUTHORIZED'
+                            : 'BAD_REQUEST',
+                    message: error.message,
+                });
+            }
+            return { ok: true as const };
+        }),
+
     signIn: baseProcedure
         .use(localizedInput(createSignInSchema))
         .input(signInInputSchema)

@@ -131,12 +131,88 @@ async function authSignOut(refreshToken: string, accessToken: string) {
     );
 }
 
+type AuthProfile = {
+    id: number;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string | null;
+    city: string | null;
+    gender: 'MALE' | 'FEMALE' | null;
+    bio: string | null;
+    userType: string;
+    role: string | null;
+};
+
+type UpdateProfileInput = {
+    firstName?: string;
+    lastName?: string;
+    phone?: string | null;
+    city?: string | null;
+    gender?: 'MALE' | 'FEMALE' | null;
+    bio?: string | null;
+};
+
+const MOCK_DEFAULT_PROFILE: AuthProfile = {
+    id: 1,
+    firstName: 'Alex',
+    lastName: 'Martin',
+    email: 'user@transcendence.local',
+    phone: '0612345678',
+    city: 'Casablanca',
+    gender: null,
+    bio: null,
+    userType: 'PATIENT',
+    role: null,
+};
+
+let mockProfileStore: AuthProfile = { ...MOCK_DEFAULT_PROFILE };
+
+async function authProfile() {
+    return { data: { ...mockProfileStore }, error: null };
+}
+
+async function authUpdateProfile(body: UpdateProfileInput) {
+    mockProfileStore = {
+        ...mockProfileStore,
+        ...(body.firstName !== undefined ? { firstName: body.firstName } : {}),
+        ...(body.lastName !== undefined ? { lastName: body.lastName } : {}),
+        ...(body.phone !== undefined ? { phone: body.phone } : {}),
+        ...(body.city !== undefined ? { city: body.city } : {}),
+        ...(body.gender !== undefined ? { gender: body.gender } : {}),
+        ...(body.bio !== undefined ? { bio: body.bio } : {}),
+    };
+    return { data: { ...mockProfileStore }, error: null };
+}
+
+async function authUpdatePassword(
+    accessToken: string,
+    currentPassword: string,
+    newPassword: string,
+    lang?: string,
+) {
+    return apiFetchAuth<void>(
+        '/auth/change-password',
+        {
+            method: 'PATCH',
+            logger,
+            caller: `${component}.updatePassword`,
+            lang,
+            body: { currentPassword, newPassword },
+        },
+        accessToken,
+    );
+}
+
 export {
     authSignIn,
     authSignUp,
     authSignOut,
+    authProfile,
+    authUpdateProfile,
+    authUpdatePassword,
     ApiMissingRefreshTokenError,
     ApiUnauthorizedError,
     ApiRequestError,
 };
-export type { AuthSignUpInput };
+export type { AuthProfile, AuthSignUpInput, UpdateProfileInput };
