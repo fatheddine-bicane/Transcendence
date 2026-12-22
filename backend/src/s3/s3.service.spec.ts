@@ -134,6 +134,44 @@ describe('S3Service', () => {
         });
     });
 
+    describe('checkProfilePicture', () => {
+        it.each([
+            ['png', 'image/png', '89504e470d0a1a0a'],
+            ['jpeg', 'image/jpeg', 'ffd8ffe000104a46'],
+        ])(
+            'reads a small header for a %s picture',
+            async (extension, type, hex) => {
+                const spy = vi
+                    .spyOn(S3Client.prototype, 'send')
+                    .mockResolvedValue({
+                        ContentType: type,
+                        Body: {
+                            transformToByteArray: async () =>
+                                Buffer.from(hex, 'hex'),
+                        },
+                    } as never);
+                expect(
+                    await service.checkProfilePicture(`photo.${extension}`),
+                ).toBe(true);
+                expect(spy.mock.calls[0][0].input).toMatchObject({
+                    Range: 'bytes=0-7',
+                });
+            },
+        );
+
+        it('rejects a renamed PDF even if its declared type is PNG', async () => {
+            vi.spyOn(S3Client.prototype, 'send').mockResolvedValue({
+                ContentType: 'image/png',
+                Body: {
+                    transformToByteArray: async () => Buffer.from('%PDF-1.7'),
+                },
+            } as never);
+            await expect(
+                service.checkProfilePicture('photo.png'),
+            ).rejects.toThrow(ERROR_MESSAGES.DOCUMENT.INVALID_PICTURE);
+        });
+    });
+
     describe('checkObjectExists', () => {
         it('returns true when HeadObjectCommand succeeds', async () => {
             const sendSpy = vi
@@ -145,7 +183,7 @@ describe('S3Service', () => {
             );
 
             expect(exists).toBe(true);
-            const [command] = sendSpy.mock.calls[0] as [HeadObjectCommand];
+            const [command] = sendSpy.mock.calls[0];
             expect(command).toBeInstanceOf(HeadObjectCommand);
             expect(command.input).toEqual({
                 Bucket: 'test-bucket',
@@ -295,7 +333,7 @@ describe('S3Service', () => {
                 'counselors/documents/THERAPY_WORKSPACE/uuid.pdf',
             );
 
-            const [command] = sendSpy.mock.calls[0] as [DeleteObjectCommand];
+            const [command] = sendSpy.mock.calls[0];
             expect(command).toBeInstanceOf(DeleteObjectCommand);
             expect(command.input).toEqual({
                 Bucket: 'test-bucket',

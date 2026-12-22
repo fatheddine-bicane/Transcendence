@@ -54,6 +54,7 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
         checkObjectExistsMock = vi.fn();
         deleteObjectMock = vi.fn();
         const prisma = {
+            counselors: { findUnique: vi.fn().mockResolvedValue({ id: 8 }) },
             documents: {
                 create: createMock,
                 findUnique: findUniqueMock,
@@ -67,6 +68,7 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
             },
             $transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
                 cb({
+                    $queryRaw: vi.fn(),
                     documents: {
                         create: createMock,
                         findUnique: findUniqueMock,
@@ -85,6 +87,7 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
             getUploadUrl: getUploadUrlMock,
             getDownloadUrl: getDownloadUrlMock,
             checkObjectExists: checkObjectExistsMock,
+            checkProfilePicture: checkObjectExistsMock,
             deleteObject: deleteObjectMock,
         } as unknown as S3Service;
         service = new DocuemntsService(prisma, s3Service);
@@ -894,6 +897,7 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
                 where: {
                     user_id: 55,
                     document_type: document_type.PROFILE_PICTURE,
+                    status: document_status.UPLOADED,
                     id: { not: 20 },
                 },
                 select: { id: true, object_key: true },
@@ -1022,7 +1026,7 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
             });
         });
 
-        it('allows patients and counselors to get a download URL for an uploaded PROFILE_PICTURE', async () => {
+        it('allows a patient to download an approved counselor picture', async () => {
             const picKey =
                 'users/profile-pictures/00000000-0000-4000-8000-000000000003.png';
             findUniqueMock.mockResolvedValue({

@@ -89,12 +89,17 @@ export class DocuemntsController {
         );
     }
 
+    @RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT)
     @Delete(':fileId')
     async deleteDocument(
         @Param('fileId', ParseIntPipe) fileId: number,
         @Body(StrictValidationPipe) _body: EmptyBodyDto,
         @Req() req: Request & RequestUserObject,
     ) {
-        return await this.docuemntsService.deleteDocument(fileId, req.user.id);
+        return await this.docuemntsService.deleteDocument(
+            fileId,
+            req.user.id,
+            req.user.userType,
+        );
     }
 }
