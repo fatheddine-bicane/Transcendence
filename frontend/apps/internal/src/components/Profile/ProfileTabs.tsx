@@ -160,7 +160,11 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
 
                     <form.FormSubmitError />
 
-                    <form.SubmitButton submittingLabel="Saving..." size="lg" className="mt-4 h-11 px-6">
+                    <form.SubmitButton
+                        submittingLabel="Saving..."
+                        size="lg"
+                        className="mt-4 h-11 px-6"
+                    >
                         Save changes
                     </form.SubmitButton>
                 </AppForm>
