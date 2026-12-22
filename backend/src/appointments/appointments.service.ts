@@ -288,7 +288,10 @@ export class AppointmentsService {
                     bio: counselorUser.profile?.bio ?? null,
                     gender: counselorUser.profile?.gender ?? null,
                     expYears: counselorRow.exp_years ?? null,
-                    price: counselorRow.price ?? null,
+                    price:
+                        counselorRow.price != null
+                            ? Number(counselorRow.price)
+                            : null,
                     specialties: counselorRow.specialties.map(
                         (s) => s.specialty.name,
                     ),
