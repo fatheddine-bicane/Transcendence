@@ -692,7 +692,7 @@
         },
         "profile": {
             "title": "Profile details",
-            "description": "Update your personal details and contact information.",
+            "description": "Edit your personal details and picture.",
             "emailLabel": "Email",
             "firstNameLabel": "First name",
             "lastNameLabel": "Last name",
@@ -708,7 +708,17 @@
             "bioPlaceholder": "Tell us a little about yourself",
             "submit": "Save changes",
             "submitting": "Saving...",
-            "successToast": "Profile updated."
+            "successToast": "Profile updated.",
+            "approvalHint": "Your name and gender are locked after approval. Contact staff to request a correction.",
+            "newProfile": "Create a profile using your signup details to start editing.",
+            "create": "Create profile",
+            "genderOther": "Other",
+            "professionalTitle": "Professional title",
+            "price": "Price per session (MAD)",
+            "languages": "Languages",
+            "license": "License number",
+            "experience": "Years of experience",
+            "specialties": "Specialties"
         },
         "password": {
             "title": "Change password",

@@ -692,7 +692,7 @@
         },
         "profile": {
             "title": "Datos del perfil",
-            "description": "Actualiza tus datos personales e información de contacto.",
+            "description": "Edita tus datos personales y tu foto.",
             "emailLabel": "Correo electrónico",
             "firstNameLabel": "Nombre",
             "lastNameLabel": "Apellido",
@@ -708,7 +708,17 @@
             "bioPlaceholder": "Cuéntanos un poco sobre ti",
             "submit": "Guardar cambios",
             "submitting": "Guardando...",
-            "successToast": "Perfil actualizado."
+            "successToast": "Perfil actualizado.",
+            "approvalHint": "Tu nombre, apellidos y género están bloqueados tras la aprobación. Contacta con el equipo para pedir una corrección.",
+            "newProfile": "Crea un perfil con tus datos de registro para empezar.",
+            "create": "Crear perfil",
+            "genderOther": "Otro",
+            "professionalTitle": "Título profesional",
+            "price": "Precio por sesión (MAD)",
+            "languages": "Idiomas",
+            "license": "Número de licencia",
+            "experience": "Años de experiencia",
+            "specialties": "Especialidades"
         },
         "password": {
             "title": "Cambiar contraseña",

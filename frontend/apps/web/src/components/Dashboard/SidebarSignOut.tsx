@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { SidebarMenuButton, SidebarMenuItem } from '@repo/ui/components/ui/sidebar';
@@ -13,6 +13,7 @@ type SidebarSignOutProps = {
 function SidebarSignOut({ label }: SidebarSignOutProps) {
     const router = useRouter();
     const trpc = useTRPC();
+    const cache = useQueryClient();
     const signOut = useMutation(trpc.auth.signOut.mutationOptions());
 
     return (
@@ -24,6 +25,7 @@ function SidebarSignOut({ label }: SidebarSignOutProps) {
                     try {
                         await signOut.mutateAsync();
                     } finally {
+                        cache.clear();
                         router.replace('/signin');
                     }
                 }}

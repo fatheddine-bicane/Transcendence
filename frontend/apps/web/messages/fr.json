@@ -692,7 +692,7 @@
         },
         "profile": {
             "title": "Informations du profil",
-            "description": "Mettez à jour vos informations personnelles et vos coordonnées.",
+            "description": "Modifiez vos informations personnelles et votre photo.",
             "emailLabel": "E-mail",
             "firstNameLabel": "Prénom",
             "lastNameLabel": "Nom",
@@ -708,7 +708,17 @@
             "bioPlaceholder": "Parlez-nous un peu de vous",
             "submit": "Enregistrer les modifications",
             "submitting": "Enregistrement...",
-            "successToast": "Profil mis à jour."
+            "successToast": "Profil mis à jour.",
+            "approvalHint": "Votre nom, prénom et genre sont verrouillés après approbation. Contactez l’équipe pour demander une correction.",
+            "newProfile": "Créez un profil avec vos informations d’inscription pour commencer.",
+            "create": "Créer un profil",
+            "genderOther": "Autre",
+            "professionalTitle": "Titre professionnel",
+            "price": "Tarif par séance (MAD)",
+            "languages": "Langues",
+            "license": "Numéro de licence",
+            "experience": "Années d’expérience",
+            "specialties": "Spécialités"
         },
         "password": {
             "title": "Changer le mot de passe",

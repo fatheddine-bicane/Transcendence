@@ -3,6 +3,8 @@ import 'server-only';
 import { parseCookieFromSetCookie } from '@repo/api/auth/cookies';
 import { apiFetch, apiFetchAuth, ApiRequestError, ApiUnauthorizedError } from '@repo/api/fetch';
 import { REFRESH_TOKEN_COOKIE } from '@/lib/constants.server';
+import type { GenderValue, UpdateProfileInput } from '@/validation/profile';
+import type { CounselorReviewStatus } from '@/lib/api/counselors/types';
 import { logger } from '@/lib/logger.server';
 
 const component = 'web.auth';
@@ -132,57 +134,44 @@ async function authSignOut(refreshToken: string, accessToken: string) {
 }
 
 type AuthProfile = {
-    id: number;
     firstName: string;
     lastName: string;
     email: string;
     phone: string | null;
     city: string | null;
-    gender: 'MALE' | 'FEMALE' | null;
+    gender: GenderValue | null;
     bio: string | null;
-    userType: string;
-    role: string | null;
+    profilePictureId: number | null;
+    languageIds: number[];
+    counselor: {
+        reviewStatus: CounselorReviewStatus;
+        professionalTitle: string | null;
+        price: number | null;
+        expYears: number | null;
+        licenseNumber: string | null;
+        specialties: string[];
+    } | null;
 };
 
-type UpdateProfileInput = {
-    firstName?: string;
-    lastName?: string;
-    phone?: string | null;
-    city?: string | null;
-    gender?: 'MALE' | 'FEMALE' | null;
-    bio?: string | null;
-};
-
-const MOCK_DEFAULT_PROFILE: AuthProfile = {
-    id: 1,
-    firstName: 'Alex',
-    lastName: 'Martin',
-    email: 'user@transcendence.local',
-    phone: '0612345678',
-    city: 'Casablanca',
-    gender: null,
-    bio: null,
-    userType: 'PATIENT',
-    role: null,
-};
-
-let mockProfileStore: AuthProfile = { ...MOCK_DEFAULT_PROFILE };
-
-async function authProfile() {
-    return { data: { ...mockProfileStore }, error: null };
+async function authProfile(accessToken: string, lang: string) {
+    return apiFetchAuth<{ profile: AuthProfile }>(
+        '/profiles/me',
+        { method: 'GET', logger, caller: `${component}.profile`, lang },
+        accessToken,
+    );
 }
 
-async function authUpdateProfile(body: UpdateProfileInput) {
-    mockProfileStore = {
-        ...mockProfileStore,
-        ...(body.firstName !== undefined ? { firstName: body.firstName } : {}),
-        ...(body.lastName !== undefined ? { lastName: body.lastName } : {}),
-        ...(body.phone !== undefined ? { phone: body.phone } : {}),
-        ...(body.city !== undefined ? { city: body.city } : {}),
-        ...(body.gender !== undefined ? { gender: body.gender } : {}),
-        ...(body.bio !== undefined ? { bio: body.bio } : {}),
-    };
-    return { data: { ...mockProfileStore }, error: null };
+async function authUpdateProfile(
+    accessToken: string,
+    lang: string,
+    body: UpdateProfileInput,
+    method: 'POST' | 'PATCH',
+) {
+    return apiFetchAuth<{ profile: AuthProfile }>(
+        '/profiles/me',
+        { method, body, logger, caller: `${component}.updateProfile`, lang },
+        accessToken,
+    );
 }
 
 async function authUpdatePassword(

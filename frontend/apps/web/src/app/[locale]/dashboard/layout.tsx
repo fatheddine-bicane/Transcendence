@@ -17,9 +17,9 @@ async function AuthenticatedUserMenu() {
 
     return (
         <UserProfileMenu
-            firstName={profile.firstName}
-            lastName={profile.lastName}
-            email={profile.email}
+            firstName={profile?.firstName ?? ''}
+            lastName={profile?.lastName ?? ''}
+            email={profile?.email ?? ''}
         />
     );
 }
