@@ -646,6 +646,7 @@
         "backToDashboard": "Back to dashboard",
         "sessionTag": "Encrypted session",
         "counselorTitle": "Counselor",
+        "patientTitle": "Patient",
         "viewCounselorProfile": "View profile",
         "meetTitle": "Google Meet",
         "meetDescription": "Join the video call using the Google Meet link below.",
