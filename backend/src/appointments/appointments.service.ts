@@ -306,11 +306,22 @@ export class AppointmentsService {
         const isWithingWindow =
             now >= appointment.slots.start_time &&
             now <= appointment.slots.end_time;
-        const isLive = appointment.state === appointment_state.LIVE;
-        if (!isWithingWindow || !isLive) {
+        const canJoin =
+            appointment.state === appointment_state.LIVE ||
+            appointment.state === appointment_state.PENDING;
+        if (!isWithingWindow || !canJoin) {
             throw new ForbiddenException(ERROR_MESSAGES.CHAT.SESSION_NOT_LIVE);
         }
         if (appointment.meet_link) {
+            if (appointment.state === appointment_state.PENDING) {
+                await this.prisma.appointments.updateMany({
+                    where: {
+                        id: appointmentId,
+                        state: appointment_state.PENDING,
+                    },
+                    data: { state: appointment_state.LIVE },
+                });
+            }
             return { meetLink: appointment.meet_link, created: false };
         }
         const generatedLink = await this.googleMeetService.createMeetLink();
@@ -318,8 +329,14 @@ export class AppointmentsService {
             where: {
                 id: appointmentId,
                 meet_link: null,
+                state: {
+                    in: [appointment_state.PENDING, appointment_state.LIVE],
+                },
             },
-            data: { meet_link: generatedLink },
+            data: {
+                meet_link: generatedLink,
+                state: appointment_state.LIVE,
+            },
         });
         if (count === 0) {
             const latest = await this.prisma.appointments.findUnique({
