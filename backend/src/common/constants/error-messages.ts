@@ -277,6 +277,26 @@ export const ERROR_MESSAGES = {
     S3: {
         UNEXPECTED: 'An unexpected storage error occurred.',
     },
+    PROFILE: {
+        NOT_FOUND: {
+            ar: 'الملف الشخصي غير موجود.',
+            en: 'Profile not found.',
+            es: 'Perfil no encontrado.',
+            fr: 'Profil introuvable.',
+        } satisfies LocalizedMessage,
+        EXISTS: {
+            ar: 'لديك ملف شخصي بالفعل.',
+            en: 'You already have a profile.',
+            es: 'Ya tienes un perfil.',
+            fr: 'Vous avez déjà un profil.',
+        } satisfies LocalizedMessage,
+        EMPTY_UPDATE: {
+            ar: 'أدخل حقلاً واحداً على الأقل لتحديث الملف الشخصي.',
+            en: 'Provide at least one profile field to update.',
+            es: 'Indica al menos un campo del perfil para actualizar.',
+            fr: 'Indiquez au moins un champ du profil à modifier.',
+        } satisfies LocalizedMessage,
+    },
     PATIENT: {
         NOT_FOUND: {
             ar: 'المريض المطلوب غير موجود.',
