@@ -15,6 +15,7 @@ import { Input } from '@repo/ui/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/ui/tabs';
 import { toast } from '@repo/ui/components/ui/toast';
 import { FilterSelect, type FilterSelectOption } from '@/components/ui/FilterSelect';
+import { ProfilePictureSection } from '@/components/Profile/ProfilePictureSection';
 import type { AuthProfile } from '@/lib/api/auth';
 import { useTRPC } from '@/trpc/client';
 import { getClientErrorMessage } from '@/trpc/get-client-error-message';
@@ -33,6 +34,7 @@ const GENDER_OPTIONS: readonly FilterSelectOption<'' | GenderValue>[] = [
     { value: '', label: 'Not specified' },
     { value: 'MALE', label: 'Male' },
     { value: 'FEMALE', label: 'Female' },
+    { value: 'OTHER', label: 'Other' },
 ];
 
 function ProfileDetailsForm({ profile }: ProfileTabsProps) {
@@ -45,8 +47,6 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
         defaultValues: {
             firstName: profile.firstName,
             lastName: profile.lastName,
-            phone: profile.phone ?? '',
-            city: profile.city ?? '',
             gender: (profile.gender ?? '') as '' | GenderValue,
             bio: profile.bio ?? '',
         },
@@ -74,13 +74,20 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
                     Update your personal details shown across the internal portal.
                 </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-6">
+                <ProfilePictureSection
+                    firstName={profile.firstName}
+                    lastName={profile.lastName}
+                    profilePictureId={profile.profilePictureId}
+                />
                 <AppForm form={form}>
                     <FieldGroup>
-                        <Field>
-                            <FieldLabel htmlFor="profile-email">Email</FieldLabel>
-                            <Input id="profile-email" value={profile.email} disabled />
-                        </Field>
+                        {profile.email ? (
+                            <Field>
+                                <FieldLabel htmlFor="profile-email">Email</FieldLabel>
+                                <Input id="profile-email" value={profile.email} disabled />
+                            </Field>
+                        ) : null}
 
                         <div className="grid gap-4 sm:grid-cols-2">
                             <form.AppField name="firstName">
@@ -99,29 +106,6 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
                                         label="Last name"
                                         autoComplete="family-name"
                                         required
-                                    />
-                                )}
-                            </form.AppField>
-                        </div>
-
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <form.AppField name="phone">
-                                {(field) => (
-                                    <field.TextField
-                                        label="Phone"
-                                        type="tel"
-                                        autoComplete="tel"
-                                        placeholder="0612345678"
-                                    />
-                                )}
-                            </form.AppField>
-
-                            <form.AppField name="city">
-                                {(field) => (
-                                    <field.TextField
-                                        label="City"
-                                        autoComplete="address-level2"
-                                        placeholder="Casablanca"
                                     />
                                 )}
                             </form.AppField>

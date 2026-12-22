@@ -54,7 +54,7 @@ export class DocuemntsService {
         userType: UserType = UserType.COUNSELOR,
     ): Promise<RequestUploadUrlResponse> {
         if (
-            userType === UserType.PATIENT &&
+            (userType === UserType.PATIENT || userType === UserType.INTERNAL) &&
             body.documentType !== document_type.PROFILE_PICTURE
         ) {
             throw new ForbiddenException();

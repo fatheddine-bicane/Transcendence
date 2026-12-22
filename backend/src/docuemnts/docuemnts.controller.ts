@@ -48,7 +48,7 @@ export class DocuemntsController {
         );
     }
 
-    @RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT)
+    @RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT, UserType.INTERNAL)
     @Post()
     async requestUploadUrl(
         @Body(StrictValidationPipe) body: RequestUploadUrlDto,
@@ -61,7 +61,7 @@ export class DocuemntsController {
         );
     }
 
-    @RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT)
+    @RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT, UserType.INTERNAL)
     @Post(':fileId/uploaded')
     @HttpCode(HttpStatus.OK)
     async confirmFileUploaded(
@@ -89,7 +89,7 @@ export class DocuemntsController {
         );
     }
 
-    @RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT)
+    @RequiredUserTypes(UserType.COUNSELOR, UserType.PATIENT, UserType.INTERNAL)
     @Delete(':fileId')
     async deleteDocument(
         @Param('fileId', ParseIntPipe) fileId: number,

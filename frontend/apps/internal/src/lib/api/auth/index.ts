@@ -103,58 +103,106 @@ async function authChangePassword(changePasswordToken: string, newPassword: stri
     return { data: { ok: true as const }, error: null };
 }
 
-type AuthProfile = {
-    id: number;
+type ProfileGender = 'MALE' | 'FEMALE' | 'OTHER';
+
+type ProfileApiPayload = {
     firstName: string;
     lastName: string;
     email: string;
-    phone: string | null;
-    city: string | null;
-    gender: 'MALE' | 'FEMALE' | null;
+    profilePictureId: number | null;
     bio: string | null;
-    userType: string;
-    role: string | null;
+    gender: ProfileGender | null;
+    languageIds: number[];
+};
+
+type AuthProfile = ProfileApiPayload & {
+    exists: boolean;
 };
 
 type UpdateProfileInput = {
     firstName?: string;
     lastName?: string;
-    phone?: string | null;
-    city?: string | null;
-    gender?: 'MALE' | 'FEMALE' | null;
     bio?: string | null;
+    gender?: ProfileGender | null;
 };
 
-const MOCK_DEFAULT_PROFILE: AuthProfile = {
-    id: 1,
-    firstName: 'Admin',
-    lastName: 'User',
-    email: 'admin@transcendence.local',
-    phone: '0612345678',
-    city: 'Casablanca',
-    gender: null,
+const EMPTY_PROFILE: AuthProfile = {
+    firstName: '',
+    lastName: '',
+    email: '',
+    profilePictureId: null,
     bio: null,
-    userType: 'INTERNAL',
-    role: 'admin',
+    gender: null,
+    languageIds: [],
+    exists: false,
 };
 
-let mockProfileStore: AuthProfile = { ...MOCK_DEFAULT_PROFILE };
+async function authProfile(accessToken: string) {
+    const { data, error } = await apiFetchAuth<{ profile: ProfileApiPayload }>(
+        '/profiles/me',
+        {
+            method: 'GET',
+            logger,
+            caller: `${component}.profile`,
+        },
+        accessToken,
+    );
 
-async function authProfile() {
-    return { data: { ...mockProfileStore }, error: null };
+    if (error) {
+        if (error instanceof ApiRequestError && error.status === 404) {
+            return { data: { ...EMPTY_PROFILE }, error: null };
+        }
+        return { data: null, error };
+    }
+
+    return {
+        data: { ...data.profile, exists: true } satisfies AuthProfile,
+        error: null,
+    };
 }
 
-async function authUpdateProfile(body: UpdateProfileInput) {
-    mockProfileStore = {
-        ...mockProfileStore,
-        ...(body.firstName !== undefined ? { firstName: body.firstName } : {}),
-        ...(body.lastName !== undefined ? { lastName: body.lastName } : {}),
-        ...(body.phone !== undefined ? { phone: body.phone } : {}),
-        ...(body.city !== undefined ? { city: body.city } : {}),
-        ...(body.gender !== undefined ? { gender: body.gender } : {}),
-        ...(body.bio !== undefined ? { bio: body.bio } : {}),
+async function authCreateProfile(accessToken: string, body: UpdateProfileInput) {
+    const { data, error } = await apiFetchAuth<{ profile: ProfileApiPayload }>(
+        '/profiles/me',
+        {
+            method: 'POST',
+            logger,
+            caller: `${component}.createProfile`,
+            body,
+        },
+        accessToken,
+    );
+
+    if (error) {
+        return { data: null, error };
+    }
+
+    return {
+        data: { ...data.profile, exists: true } satisfies AuthProfile,
+        error: null,
     };
-    return { data: { ...mockProfileStore }, error: null };
+}
+
+async function authUpdateProfile(accessToken: string, body: UpdateProfileInput) {
+    const { data, error } = await apiFetchAuth<{ profile: ProfileApiPayload }>(
+        '/profiles/me',
+        {
+            method: 'PATCH',
+            logger,
+            caller: `${component}.updateProfile`,
+            body,
+        },
+        accessToken,
+    );
+
+    if (error) {
+        return { data: null, error };
+    }
+
+    return {
+        data: { ...data.profile, exists: true } satisfies AuthProfile,
+        error: null,
+    };
 }
 
 async function authUpdatePassword(
@@ -196,6 +244,7 @@ export {
     authSignOut,
     authChangePassword,
     authProfile,
+    authCreateProfile,
     authUpdateProfile,
     authUpdatePassword,
     ApiMissingRefreshTokenError,
