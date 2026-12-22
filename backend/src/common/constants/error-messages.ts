@@ -263,7 +263,9 @@ export const ERROR_MESSAGES = {
         APPOINTMENT_REQUIRED:
             'Appointment ID is required for therapy workspace documents.',
 
-        DELETE_NOT_ALLOWED: 'Only therapy workspace documents can be deleted.',
+        DELETE_NOT_ALLOWED:
+            'Only profile pictures and therapy workspace documents can be deleted.',
+        INVALID_PICTURE: 'Please upload a JPEG or PNG image.',
 
         INVALID_FILE_SIZE:
             'Invalid file size: the document must be greater than 0 bytes and below 50 MB.',

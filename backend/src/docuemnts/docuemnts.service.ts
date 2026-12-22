@@ -4,6 +4,7 @@ import {
     ForbiddenException,
     Injectable,
     InternalServerErrorException,
+    Logger,
     NotFoundException,
 } from '@nestjs/common';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
@@ -36,6 +37,8 @@ import type {
 
 @Injectable()
 export class DocuemntsService {
+    private readonly logger = new Logger(DocuemntsService.name);
+
     constructor(
         private readonly prisma: PrismaService,
         private readonly s3Service: S3Service,
@@ -99,7 +102,7 @@ export class DocuemntsService {
     }
 
     /**
-     * Verifies via S3 HeadObjectCommand that the document has been uploaded,
+     * Verifies the stored file (including the image header for pictures),
      * then transitions its database status from PENDING to UPLOADED.
      */
     public async confirmFileUploaded(
@@ -115,21 +118,26 @@ export class DocuemntsService {
             };
         }
 
-        const existsInS3 = await this.s3Service.checkObjectExists(
-            document.object_key,
-        );
+        const isPicture =
+            document.document_type === document_type.PROFILE_PICTURE;
+        const existsInS3 = isPicture
+            ? await this.s3Service.checkProfilePicture(document.object_key)
+            : await this.s3Service.checkObjectExists(document.object_key);
 
         if (!existsInS3) {
             throw new ConflictException(ERROR_MESSAGES.DOCUMENT.NOT_UPLOADED);
         }
 
-        if (document.document_type === document_type.PROFILE_PICTURE) {
-            const updatedDocument = await this.prisma.$transaction(
-                async (tx) => {
+        if (isPicture) {
+            const { confirmed, previousPictures } =
+                await this.prisma.$transaction(async (tx) => {
+                    // Serialize replacements for this owner, including two tabs confirming at once.
+                    await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`;
                     const previousPictures = await tx.documents.findMany({
                         where: {
                             user_id: userId,
                             document_type: document_type.PROFILE_PICTURE,
+                            status: document_status.UPLOADED,
                             id: { not: fileId },
                         },
                         select: {
@@ -155,21 +163,24 @@ export class DocuemntsService {
                                 },
                             },
                         });
-
-                        await Promise.all(
-                            previousPictures.map((pic) =>
-                                this.s3Service.deleteObject(pic.object_key),
-                            ),
-                        );
                     }
 
-                    return confirmed;
-                },
-            );
+                    return { confirmed, previousPictures };
+                });
 
+            // Storage cannot roll back with Postgres. Retire the old objects only after commit.
+            for (const picture of previousPictures) {
+                try {
+                    await this.s3Service.deleteObject(picture.object_key);
+                } catch {
+                    this.logger.warn(
+                        `Could not remove replaced picture ${picture.id} from storage`,
+                    );
+                }
+            }
             return {
-                documentId: updatedDocument.id,
-                status: updatedDocument.status,
+                documentId: confirmed.id,
+                status: confirmed.status,
             };
         }
 
@@ -190,8 +201,7 @@ export class DocuemntsService {
 
     /**
      * Generates a short-lived presigned S3 download URL for an uploaded document.
-     * Counselors may only download their own documents; internal users may download any;
-     * uploaded profile pictures may be downloaded by any authorized user.
+     * Owners and internal users retain access. Patients can also view approved counselors' pictures.
      */
     public async getDownloadUrl(
         fileId: number,
@@ -203,7 +213,7 @@ export class DocuemntsService {
             userId,
             userType === UserType.INTERNAL,
             this.prisma,
-            true,
+            userType === UserType.PATIENT,
         );
 
         if (document.status !== document_status.UPLOADED) {
@@ -261,11 +271,12 @@ export class DocuemntsService {
     }
 
     /**
-     * Deletes a THERAPY_WORKSPACE document owned by the counselor from both DB and S3.
+     * Owners can remove pictures. Only counselors can remove workspace documents.
      */
     public async deleteDocument(
         fileId: number,
         userId: number,
+        userType: UserType = UserType.COUNSELOR,
     ): Promise<DeleteDocumentResponse> {
         return await this.prisma.$transaction(async (tx) => {
             const document = await this.findAuthorizedDocument(
@@ -275,7 +286,13 @@ export class DocuemntsService {
                 tx,
             );
 
-            if (document.document_type !== document_type.THERAPY_WORKSPACE) {
+            if (
+                document.document_type !== document_type.PROFILE_PICTURE &&
+                !(
+                    userType === UserType.COUNSELOR &&
+                    document.document_type === document_type.THERAPY_WORKSPACE
+                )
+            ) {
                 throw new BadRequestException(
                     ERROR_MESSAGES.DOCUMENT.DELETE_NOT_ALLOWED,
                 );
@@ -528,7 +545,7 @@ export class DocuemntsService {
         userId: number,
         bypassOwnership = false,
         client: Prisma.TransactionClient | PrismaService = this.prisma,
-        allowPublicProfilePicture = false,
+        allowApprovedCounselorPicture = false,
     ) {
         const document = await client.documents.findUnique({
             where: { id: fileId },
@@ -545,19 +562,21 @@ export class DocuemntsService {
             throw new NotFoundException(ERROR_MESSAGES.DOCUMENT.NOT_FOUND);
         }
 
-        const isPublicProfilePicture =
-            allowPublicProfilePicture &&
-            document.document_type === document_type.PROFILE_PICTURE;
-
-        if (
-            !bypassOwnership &&
-            !isPublicProfilePicture &&
-            document.user_id !== userId
-        ) {
-            throw new ForbiddenException();
+        if (bypassOwnership || document.user_id === userId) {
+            return document;
         }
-
-        return document;
+        if (
+            allowApprovedCounselorPicture &&
+            document.document_type === document_type.PROFILE_PICTURE &&
+            document.status === document_status.UPLOADED
+        ) {
+            const approved = await client.counselors.findUnique({
+                where: { user_id: document.user_id, review_status: 'APPROVED' },
+                select: { id: true },
+            });
+            if (approved) return document;
+        }
+        throw new ForbiddenException();
     }
 
     private validateDocumentName(

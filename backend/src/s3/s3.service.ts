@@ -9,7 +9,11 @@ import {
     S3ServiceException,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+    BadRequestException,
+    Injectable,
+    InternalServerErrorException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 import {
@@ -89,6 +93,45 @@ export class S3Service {
         });
 
         return await getSignedUrl(this.presignClient, command, { expiresIn });
+    }
+
+    async checkProfilePicture(objectKey: string): Promise<boolean> {
+        // A signed PUT and a client-supplied MIME type alone do not verify the file.
+        const png = objectKey.endsWith('.png');
+        const signature = png
+            ? Buffer.from('89504e470d0a1a0a', 'hex')
+            : Buffer.from('ffd8ff', 'hex');
+        try {
+            const { Body, ContentType } = await this.s3Client.send(
+                new GetObjectCommand({
+                    Bucket: this.bucketName,
+                    Key: objectKey,
+                    Range: 'bytes=0-7',
+                }),
+            );
+            const header = await Body?.transformToByteArray();
+            if (
+                !header ||
+                ContentType !== (png ? 'image/png' : 'image/jpeg') ||
+                !signature.equals(header.subarray(0, signature.length))
+            ) {
+                throw new BadRequestException(
+                    ERROR_MESSAGES.DOCUMENT.INVALID_PICTURE,
+                );
+            }
+            return true;
+        } catch (error) {
+            if (error instanceof BadRequestException) throw error;
+            if (
+                error instanceof S3ServiceException &&
+                error.$metadata.httpStatusCode === 404
+            ) {
+                return false;
+            }
+            throw new InternalServerErrorException(
+                ERROR_MESSAGES.S3.UNEXPECTED,
+            );
+        }
     }
 
     /**
