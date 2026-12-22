@@ -200,7 +200,7 @@ New counselors start in `DRAFT`. They appear in the review queue only after they
 | `PATCH /counselors/review/submit` | Counselor with `counselors:submit` | Save application details and move from `DRAFT` to `PENDING`. |
 | `GET /counselors/review/pending` | Internal | List pending applications in signup order, oldest first. |
 | `GET /counselors/review/:id` | Internal | Read the account and review summary. Users with `counselors:review` also see application details. |
-| `PATCH /counselors/review/:id/review` | Internal with `counselors:review` | Decide a `PENDING` application and record feedback. |
+| `PATCH /counselors/review/:id/review` | Internal with `counselors:review` | Decide a `PENDING` application, record feedback and email the counselor. |
 | `PATCH /counselors/review/resubmit` | Counselor with `counselors:submit` | Save corrections and move from `RESUBMIT` back to `PENDING`. |
 
 The default counselor role includes `counselors:submit`. On an existing database, run `npm run db:seed:system` from `backend/` to sync the permission catalog and system roles. This also grants the new permission to existing users assigned the counselor role.
@@ -321,6 +321,8 @@ Sign in as the seeded reviewer `internal1@example.com` using the same developmen
   "feedback": "Please correct the licence number to match the uploaded document."
 }
 ```
+
+The email includes the decision and the saved feedback. With local Mailpit running, check the message at <http://localhost:8025>. The review is saved before sending the email, and delivery failures are logged by the backend.
 
 ### 5. Correct and resubmit
 
