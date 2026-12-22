@@ -12,12 +12,10 @@ import {
     CardTitle,
 } from '@repo/ui/components/ui/card';
 
-type AppointmentPageProps = {
-    params: Promise<{ id: string }>;
-    searchParams: Promise<{ meetLink?: string }>;
-};
-
-async function AppointmentPage({ params, searchParams }: AppointmentPageProps) {
+async function AppointmentPage({
+    params,
+    searchParams,
+}: PageProps<'/[locale]/dashboard/appointments/[id]'>) {
     const [{ id }, { meetLink }, t] = await Promise.all([
         params,
         searchParams,
@@ -60,9 +58,11 @@ async function AppointmentPage({ params, searchParams }: AppointmentPageProps) {
         );
     }
 
+    const initialMeetLink = typeof meetLink === 'string' ? meetLink : undefined;
+
     return (
         <HydrateClient>
-            <AppointmentSessionView appointment={appointment} initialMeetLink={meetLink} />
+            <AppointmentSessionView appointment={appointment} initialMeetLink={initialMeetLink} />
         </HydrateClient>
     );
 }
