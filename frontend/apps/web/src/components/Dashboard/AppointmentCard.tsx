@@ -7,6 +7,7 @@ import { JoinAppointmentButton } from '@/components/Dashboard/JoinAppointmentBut
 import { Link } from '@/i18n/navigation';
 import type { UserAppointmentDto } from '@/lib/api/appointments/types';
 import { routes } from '@/lib/routes';
+import { ProfilePicture } from '@/components/Profile/ProfilePicture';
 import { initials } from '@/lib/utils';
 import { useTRPC } from '@/trpc/client';
 import { Skeleton } from '@repo/ui/components/ui/skeleton';
@@ -79,9 +80,11 @@ function AppointmentCard({ appointment, viewer }: AppointmentCardProps) {
                 {isCounselorLoading ? (
                     <Skeleton className="size-11 shrink-0 rounded-full" />
                 ) : (
-                    <div className="bg-primary-lighter text-primary flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
-                        {avatarLabel}
-                    </div>
+                    <ProfilePicture
+                        pictureId={isPatient ? (counselor?.profilePictureId ?? null) : null}
+                        fallback={avatarLabel}
+                        className="size-11 text-sm"
+                    />
                 )}
                 <div className="flex min-w-0 flex-col gap-0.5">
                     {isCounselorLoading ? (

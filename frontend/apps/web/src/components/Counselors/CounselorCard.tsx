@@ -7,9 +7,8 @@ import { cn } from '@repo/ui/lib/utils';
 import { Link } from '@/i18n/navigation';
 import type { CounselorDto } from '@/lib/api/counselors';
 import { routes } from '@/lib/routes';
+import { ProfilePicture } from '@/components/Profile/ProfilePicture';
 import { initials } from '@/lib/utils';
-
-const SESSION_MINUTES = 50;
 
 type CounselorCardProps = {
     counselor: CounselorDto;
@@ -38,13 +37,11 @@ function CounselorCard({ counselor, matchPercent }: CounselorCardProps) {
                 )}
 
                 <div className="flex items-center gap-3.5">
-                    <div
-                        className="border-sidebar-border bg-primary-lighter text-primary flex size-16 shrink-0 items-center justify-center rounded-full border text-base font-semibold"
-                        aria-hidden
-                    >
-                        {initials(counselor.firstName, counselor.lastName)}
-                    </div>
-
+                    <ProfilePicture
+                        pictureId={counselor.profilePictureId}
+                        fallback={initials(counselor.firstName, counselor.lastName)}
+                        className="border-sidebar-border size-16 border text-base"
+                    />
                     <div className="min-w-0 pt-px">
                         <p className="bg-primary-lighter text-primary-light inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium tracking-[0.02em]">
                             <Image
@@ -120,7 +117,7 @@ function CounselorCard({ counselor, matchPercent }: CounselorCardProps) {
                             {t('priceAmount', { price: counselor.price })}
                             <span className="text-foreground text-sm font-normal">
                                 {' '}
-                                {t('priceDuration', { minutes: SESSION_MINUTES })}
+                                {t('priceDuration')}
                             </span>
                         </p>
                     ) : (

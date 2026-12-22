@@ -235,11 +235,11 @@
         },
         "card": {
             "matchPercent": "{percent} % de correspondance",
-            "verified": "SGG / Ordre National vérifié",
-            "role": "Psychologue clinicien",
+            "verified": "Conseiller approuvé",
+            "role": "Conseiller",
             "experience": "{years} ans d'expérience",
             "priceAmount": "{price} MAD",
-            "priceDuration": "/ {minutes} min",
+            "priceDuration": "/ séance",
             "priceUnavailable": "Prix sur demande",
             "openSlots": "{count, plural, =0 {Aucun créneau ouvert} one {1 créneau ouvert} other {# créneaux ouverts}}",
             "viewProfile": "Voir le profil",
@@ -248,7 +248,7 @@
         "details": {
             "back": "Retour à nos conseillers",
             "experience": "{years} ans d'expérience",
-            "priceDuration": "/ séance de {minutes} min",
+            "priceDuration": "/ séance",
             "bookOnline": "Réserver une séance en ligne",
             "aboutTitle": "À propos de ma pratique",
             "specialtiesTitle": "Domaines d'intervention & spécialités",
@@ -265,7 +265,7 @@
             "bookSuccess": "Rendez-vous réservé.",
             "bookFailed": "Impossible de réserver ce créneau. Réessayez.",
             "pricingTitle": "Tarification transparente",
-            "pricingSession": "Séance en ligne de {minutes} minutes",
+            "pricingSession": "Séance en ligne",
             "pricingNoFees": "Aucun frais de plateforme caché",
             "pricingRematch": "Recorrespondance gratuite à tout moment",
             "error": {
@@ -556,7 +556,7 @@
             "licenseNumberHint": "Code de reconnaissance du Secrétariat Général du Gouvernement ou du CNOM.",
             "cityLabel": "Ville principale au Maroc *",
             "cityPlaceholder": "ex. Casablanca",
-            "cityHint": "Ville de résidence fiscale et réglementaire."
+            "cityHint": "Après validation, les patients verront cette ville sur votre profil."
         },
         "specialties": {
             "eyebrow": "Section 02",

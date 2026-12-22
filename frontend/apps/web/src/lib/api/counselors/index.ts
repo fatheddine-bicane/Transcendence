@@ -33,7 +33,6 @@ function toCounselorDetails(payload: GetCounselorResult): CounselorDetailsDto {
     const { counselor } = payload;
     return {
         ...counselor,
-        avatarUrl: null,
         aboutParagraphs: aboutParagraphsFromBio(counselor.bio),
     };
 }

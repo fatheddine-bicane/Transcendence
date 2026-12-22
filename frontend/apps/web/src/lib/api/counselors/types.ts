@@ -3,6 +3,7 @@ export type CounselorGender = 'FEMALE' | 'MALE' | 'OTHER';
 export type CounselorDto = {
     counselorId: number;
     firstName: string;
+    profilePictureId: number | null;
     lastName: string;
     bio: string | null;
     gender: CounselorGender | null;
@@ -13,9 +14,7 @@ export type CounselorDto = {
     openSlotCount: number;
 };
 
-export type CounselorDetailsDto = CounselorDto & {
-    title: string | null;
-    avatarUrl: string | null;
+export type CounselorDetailsDto = GetCounselorResult['counselor'] & {
     aboutParagraphs: string[];
 };
 
@@ -30,20 +29,13 @@ export type ListCounselorsResult = {
 export type GetCounselorResult = {
     counselor: CounselorDto & {
         title: string | null;
+        city: string | null;
     };
 };
 
-export type CounselorReviewStatus =
-    | 'DRAFT'
-    | 'PENDING'
-    | 'APPROVED'
-    | 'REJECTED'
-    | 'RESUBMIT';
+export type CounselorReviewStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'RESUBMIT';
 
-export type CounselorApprovalDocumentType =
-    | 'PROFESSIONAL_LICENCE'
-    | 'ID_CARD'
-    | 'BACKGROUND_CHECK';
+export type CounselorApprovalDocumentType = 'PROFESSIONAL_LICENCE' | 'ID_CARD' | 'BACKGROUND_CHECK';
 
 export type CounselorReviewProfileDto = {
     professionalTitle: string | null;
