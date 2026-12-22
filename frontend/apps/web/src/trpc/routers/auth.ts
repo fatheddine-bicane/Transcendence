@@ -4,12 +4,14 @@ import { z } from 'zod';
 import { REQUEST_ID_HEADER } from '@repo/logger/schema';
 import { logger } from '@/lib/logger.server';
 import {
+    authCreateProfile,
     authProfile,
     authSignIn,
     authSignOut,
     authSignUp,
     authUpdatePassword,
     authUpdateProfile,
+    ApiRequestError,
     ApiUnauthorizedError,
     isWebAccessToken,
 } from '@/lib/api/auth';
@@ -36,24 +38,57 @@ import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/
 import { localizedInput } from '@/trpc/localized-input';
 
 export const authRouter = createTRPCRouter({
-    profile: authenticatedProcedure.query(async () => {
-        const { data } = await authProfile();
+    profile: authenticatedProcedure.query(async ({ ctx }) => {
+        const { data, error } = await authProfile(ctx.accessToken, ctx.locale);
+        if (error) {
+            throw new TRPCError({
+                code:
+                    error instanceof ApiUnauthorizedError
+                        ? 'UNAUTHORIZED'
+                        : 'INTERNAL_SERVER_ERROR',
+                message: error.message,
+            });
+        }
         return data;
     }),
 
     updateProfile: authenticatedProcedure
         .use(localizedInput(createUpdateProfileSchema))
         .input(updateProfileInputSchema)
-        .mutation(async ({ input }) => {
-            const { data } = await authUpdateProfile({
+        .mutation(async ({ ctx, input }) => {
+            const payload = {
                 firstName: input.firstName,
                 lastName: input.lastName,
-                phone: input.phone || null,
-                city: input.city || null,
                 gender: input.gender || null,
                 bio: input.bio || null,
+            };
+
+            const updated = await authUpdateProfile(ctx.accessToken, payload, ctx.locale);
+            if (!updated.error) {
+                return updated.data;
+            }
+
+            if (updated.error instanceof ApiRequestError && updated.error.status === 404) {
+                const created = await authCreateProfile(ctx.accessToken, payload, ctx.locale);
+                if (!created.error) {
+                    return created.data;
+                }
+                throw new TRPCError({
+                    code:
+                        created.error instanceof ApiUnauthorizedError
+                            ? 'UNAUTHORIZED'
+                            : 'BAD_REQUEST',
+                    message: created.error.message,
+                });
+            }
+
+            throw new TRPCError({
+                code:
+                    updated.error instanceof ApiUnauthorizedError
+                        ? 'UNAUTHORIZED'
+                        : 'BAD_REQUEST',
+                message: updated.error.message,
             });
-            return data;
         }),
 
     updatePassword: authenticatedProcedure

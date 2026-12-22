@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { ArrowLeft, ExternalLink, MessageSquare, Video } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Button, buttonVariants } from '@repo/ui/components/ui/button';
@@ -13,8 +13,8 @@ import {
     CardHeader,
     CardTitle,
 } from '@repo/ui/components/ui/card';
-import { Skeleton } from '@repo/ui/components/ui/skeleton';
 import { toast } from '@repo/ui/components/ui/toast';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Link } from '@/i18n/navigation';
 import type { UserAppointmentDto } from '@/lib/api/appointments/types';
 import { routes } from '@/lib/routes';
@@ -24,22 +24,25 @@ import { getClientErrorMessage } from '@/trpc/get-client-error-message';
 
 type AppointmentSessionViewProps = {
     appointment: UserAppointmentDto;
+    viewer: 'patient' | 'counselor';
     initialMeetLink?: string;
 };
 
 const SESSION_MINUTES = 50;
 
-function AppointmentSessionView({ appointment, initialMeetLink }: AppointmentSessionViewProps) {
+function AppointmentSessionView({
+    appointment,
+    viewer,
+    initialMeetLink,
+}: AppointmentSessionViewProps) {
     const t = useTranslations('appointmentPage');
     const tAppointments = useTranslations('dashboardPage.appointments');
     const tCard = useTranslations('counselorsPage.card');
     const format = useFormatter();
     const trpc = useTRPC();
     const [meetLink, setMeetLink] = useState<string | null>(initialMeetLink ?? null);
-
-    const { data: counselor, isPending: isCounselorPending } = useQuery(
-        trpc.counselors.get.queryOptions({ id: appointment.couselorId }),
-    );
+    const isPatient = viewer === 'patient';
+    const counselor = appointment.counselor;
 
     const joinMutation = useMutation(
         trpc.appointments.join.mutationOptions({
@@ -62,6 +65,10 @@ function AppointmentSessionView({ appointment, initialMeetLink }: AppointmentSes
     const counselorName = counselor
         ? `${counselor.firstName} ${counselor.lastName}`.trim()
         : tAppointments('counselorLabel', { id: appointment.couselorId });
+    const patient = appointment.patient;
+    const patientName = patient
+        ? `${patient.firstName} ${patient.lastName}`.trim()
+        : tAppointments('patientLabel', { id: appointment.patientId });
 
     return (
         <div className="space-y-6">
@@ -85,28 +92,58 @@ function AppointmentSessionView({ appointment, initialMeetLink }: AppointmentSes
                 <div className="space-y-6 lg:col-span-1">
                     <Card>
                         <CardHeader>
-                            <CardTitle>{t('counselorTitle')}</CardTitle>
+                            <CardTitle>
+                                {isPatient ? t('counselorTitle') : t('patientTitle')}
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {isCounselorPending && !counselor ? (
-                                <div className="flex items-center gap-3">
-                                    <Skeleton className="size-12 rounded-full" />
-                                    <div className="space-y-2">
-                                        <Skeleton className="h-4 w-36" />
-                                        <Skeleton className="h-3 w-24" />
+                            {!isPatient ? (
+                                <>
+                                    <div className="flex items-center gap-3.5">
+                                        <UserAvatar
+                                            profilePictureId={patient?.profilePictureId}
+                                            fallback={
+                                                patient
+                                                    ? initials(patient.firstName, patient.lastName)
+                                                    : `#${appointment.patientId}`
+                                            }
+                                            alt={patientName}
+                                            size={64}
+                                            className="size-16 text-base"
+                                        />
+                                        <div className="min-w-0 pt-px">
+                                            <p className="text-neutral-light truncate text-lg leading-6.5 font-semibold">
+                                                {patientName}
+                                            </p>
+                                            <p className="text-foreground text-sm leading-5">
+                                                {t('patientTitle')}
+                                            </p>
+                                        </div>
                                     </div>
-                                </div>
+
+                                    {patient?.bio ? (
+                                        <p className="text-foreground line-clamp-4 text-sm leading-5 italic">
+                                            &ldquo;{patient.bio}&rdquo;
+                                        </p>
+                                    ) : null}
+                                </>
                             ) : (
                                 <>
                                     <div className="flex items-center gap-3.5">
-                                        <div
-                                            className="border-sidebar-border bg-primary-lighter text-primary flex size-16 shrink-0 items-center justify-center rounded-full border text-base font-semibold"
-                                            aria-hidden
-                                        >
-                                            {counselor
-                                                ? initials(counselor.firstName, counselor.lastName)
-                                                : `#${appointment.couselorId}`}
-                                        </div>
+                                        <UserAvatar
+                                            profilePictureId={counselor?.profilePictureId}
+                                            fallback={
+                                                counselor
+                                                    ? initials(
+                                                          counselor.firstName,
+                                                          counselor.lastName,
+                                                      )
+                                                    : `#${appointment.couselorId}`
+                                            }
+                                            alt={counselorName}
+                                            size={64}
+                                            className="size-16 text-base"
+                                        />
                                         <div className="min-w-0 pt-px">
                                             <p className="bg-primary-lighter text-primary-light inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium tracking-[0.02em]">
                                                 <Image

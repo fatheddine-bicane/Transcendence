@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { AppointmentSessionView } from '@/components/Appointments/AppointmentSessionView';
 import { Link } from '@/i18n/navigation';
+import { getValidAccessToken, isPatientAccessToken } from '@/lib/api/auth';
 import { routes } from '@/lib/routes';
 import { getQueryClient, HydrateClient, trpc } from '@/trpc/server';
 import {
@@ -16,11 +17,14 @@ async function AppointmentPage({
     params,
     searchParams,
 }: PageProps<'/[locale]/dashboard/appointments/[id]'>) {
-    const [{ id }, { meetLink }, t] = await Promise.all([
+    const [{ id }, { meetLink }, t, accessToken] = await Promise.all([
         params,
         searchParams,
         getTranslations('appointmentPage'),
+        getValidAccessToken(),
     ]);
+    const viewer =
+        accessToken != null && isPatientAccessToken(accessToken) ? 'patient' : 'counselor';
 
     const appointmentId = Number(id);
     const queryClient = getQueryClient();
@@ -62,7 +66,11 @@ async function AppointmentPage({
 
     return (
         <HydrateClient>
-            <AppointmentSessionView appointment={appointment} initialMeetLink={initialMeetLink} />
+            <AppointmentSessionView
+                appointment={appointment}
+                viewer={viewer}
+                initialMeetLink={initialMeetLink}
+            />
         </HydrateClient>
     );
 }

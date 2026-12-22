@@ -646,6 +646,7 @@
         "backToDashboard": "Retour au tableau de bord",
         "sessionTag": "Séance chiffrée",
         "counselorTitle": "Conseiller",
+        "patientTitle": "Patient",
         "viewCounselorProfile": "Voir le profil",
         "meetTitle": "Google Meet",
         "meetDescription": "Rejoignez l'appel vidéo à l'aide du lien Google Meet ci-dessous.",
@@ -672,6 +673,21 @@
             "profile": "Profil",
             "password": "Mot de passe"
         },
+        "picture": {
+            "label": "Photo de profil",
+            "hint": "JPEG ou PNG, jusqu'à 10 Mo.",
+            "upload": "Téléverser une photo",
+            "change": "Changer la photo",
+            "uploading": "Téléversement…",
+            "remove": "Supprimer",
+            "removing": "Suppression…",
+            "invalidType": "Veuillez choisir une image JPEG ou PNG.",
+            "invalidSize": "L'image doit faire moins de 10 Mo.",
+            "uploadSuccess": "Photo de profil mise à jour.",
+            "uploadFailed": "Impossible de téléverser la photo de profil. Réessayez.",
+            "removeSuccess": "Photo de profil supprimée.",
+            "removeFailed": "Impossible de supprimer la photo de profil. Réessayez."
+        },
         "profile": {
             "title": "Informations du profil",
             "description": "Mettez à jour vos informations personnelles et vos coordonnées.",
@@ -686,6 +702,7 @@
             "genderUnset": "Non précisé",
             "genderMale": "Homme",
             "genderFemale": "Femme",
+            "genderOther": "Autre",
             "bioLabel": "Biographie",
             "bioPlaceholder": "Parlez-nous un peu de vous",
             "submit": "Enregistrer les modifications",

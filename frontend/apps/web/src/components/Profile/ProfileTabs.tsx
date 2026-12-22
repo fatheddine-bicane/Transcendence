@@ -16,6 +16,7 @@ import { Input } from '@repo/ui/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/ui/tabs';
 import { toast } from '@repo/ui/components/ui/toast';
 import { FilterSelect, type FilterSelectOption } from '@/components/ui/FilterSelect';
+import { ProfilePictureSection } from '@/components/Profile/ProfilePictureSection';
 import { useRouter } from '@/i18n/navigation';
 import type { AuthProfile } from '@/lib/api/auth';
 import { useTRPC } from '@/trpc/client';
@@ -44,6 +45,7 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
             { value: '', label: t('genderUnset') },
             { value: 'MALE', label: t('genderMale') },
             { value: 'FEMALE', label: t('genderFemale') },
+            { value: 'OTHER', label: t('genderOther') },
         ],
         [t],
     );
@@ -52,8 +54,6 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
         defaultValues: {
             firstName: profile.firstName,
             lastName: profile.lastName,
-            phone: profile.phone ?? '',
-            city: profile.city ?? '',
             gender: (profile.gender ?? '') as '' | GenderValue,
             bio: profile.bio ?? '',
         },
@@ -79,13 +79,20 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
                 <CardTitle>{t('title')}</CardTitle>
                 <CardDescription>{t('description')}</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-6">
+                <ProfilePictureSection
+                    firstName={profile.firstName}
+                    lastName={profile.lastName}
+                    profilePictureId={profile.profilePictureId}
+                />
                 <AppForm form={form}>
                     <FieldGroup>
-                        <Field>
-                            <FieldLabel htmlFor="profile-email">{t('emailLabel')}</FieldLabel>
-                            <Input id="profile-email" value={profile.email} disabled />
-                        </Field>
+                        {profile.email ? (
+                            <Field>
+                                <FieldLabel htmlFor="profile-email">{t('emailLabel')}</FieldLabel>
+                                <Input id="profile-email" value={profile.email} disabled />
+                            </Field>
+                        ) : null}
 
                         <div className="grid gap-4 sm:grid-cols-2">
                             <form.AppField name="firstName">
@@ -104,29 +111,6 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
                                         label={t('lastNameLabel')}
                                         autoComplete="family-name"
                                         required
-                                    />
-                                )}
-                            </form.AppField>
-                        </div>
-
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <form.AppField name="phone">
-                                {(field) => (
-                                    <field.TextField
-                                        label={t('phoneLabel')}
-                                        type="tel"
-                                        autoComplete="tel"
-                                        placeholder={t('phonePlaceholder')}
-                                    />
-                                )}
-                            </form.AppField>
-
-                            <form.AppField name="city">
-                                {(field) => (
-                                    <field.TextField
-                                        label={t('cityLabel')}
-                                        autoComplete="address-level2"
-                                        placeholder={t('cityPlaceholder')}
                                     />
                                 )}
                             </form.AppField>

@@ -4,19 +4,13 @@ import { z } from 'zod';
 import type { ValidationTranslator } from './messages';
 
 const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).+$/;
-const MOROCCO_PHONE_PATTERN = /^0?[5-7]\d{8}$/;
 
-const GENDER_VALUES = ['MALE', 'FEMALE'] as const;
+const GENDER_VALUES = ['MALE', 'FEMALE', 'OTHER'] as const;
 type GenderValue = (typeof GENDER_VALUES)[number];
 
 const updateProfileInputSchema = z.object({
     firstName: z.string().trim().min(1).max(150),
     lastName: z.string().trim().min(1).max(150),
-    phone: z
-        .string()
-        .trim()
-        .refine((val) => val === '' || MOROCCO_PHONE_PATTERN.test(val)),
-    city: z.string().trim().max(150),
     gender: z.enum(['', ...GENDER_VALUES]),
     bio: z.string().trim().max(2000),
 });
@@ -27,13 +21,6 @@ function createUpdateProfileSchema(v: ValidationTranslator) {
     return z.object({
         firstName: z.string().trim().min(1, v('required')).max(150, v('max150')),
         lastName: z.string().trim().min(1, v('required')).max(150, v('max150')),
-        phone: z
-            .string()
-            .trim()
-            .refine((val) => val === '' || MOROCCO_PHONE_PATTERN.test(val), {
-                message: v('phone'),
-            }),
-        city: z.string().trim().max(150, v('max150')),
         gender: z.enum(['', ...GENDER_VALUES]),
         bio: z.string().trim().max(2000, v('max2000')),
     }) satisfies z.ZodType<UpdateProfileFormValues>;

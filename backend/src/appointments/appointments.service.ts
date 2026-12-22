@@ -16,6 +16,7 @@ import { UserAppointment } from './interfaces/user-appointments.interface.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import { GoogleMeetService } from './google-meet.service.js';
 import { MailService } from '../mail/mail.service.js';
+import { profilePictureSelect } from '../docuemnts/profile-picture.select.js';
 
 @Injectable()
 export class AppointmentsService {
@@ -211,17 +212,94 @@ export class AppointmentsService {
                 counselor_id: true,
                 patient_id: true,
                 slots: { select: { start_time: true, end_time: true } },
+                patients: {
+                    select: {
+                        users: {
+                            select: {
+                                first_name: true,
+                                last_name: true,
+                                documents: profilePictureSelect,
+                                profile: {
+                                    select: {
+                                        bio: true,
+                                        gender: true,
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+                counselors: {
+                    select: {
+                        professional_title: true,
+                        exp_years: true,
+                        price: true,
+                        specialties: {
+                            select: { specialty: { select: { name: true } } },
+                        },
+                        users: {
+                            select: {
+                                first_name: true,
+                                last_name: true,
+                                documents: profilePictureSelect,
+                                profile: {
+                                    select: {
+                                        bio: true,
+                                        gender: true,
+                                        languages: {
+                                            select: {
+                                                language: {
+                                                    select: { name: true },
+                                                },
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
             },
             orderBy: { slots: { start_time: 'asc' } },
         });
 
         return appointments.map((appointment) => {
+            const patientUser = appointment.patients.users;
+            const counselorRow = appointment.counselors;
+            const counselorUser = counselorRow.users;
             return new UserAppointment(
                 appointment.id,
                 appointment.slots.start_time,
                 appointment.slots.end_time,
                 appointment.counselor_id,
                 appointment.patient_id,
+                {
+                    firstName: patientUser.first_name,
+                    lastName: patientUser.last_name,
+                    profilePictureId: patientUser.documents[0]?.id ?? null,
+                    bio: patientUser.profile?.bio ?? null,
+                    gender: patientUser.profile?.gender ?? null,
+                },
+                {
+                    firstName: counselorUser.first_name,
+                    lastName: counselorUser.last_name,
+                    profilePictureId: counselorUser.documents[0]?.id ?? null,
+                    title: counselorRow.professional_title ?? null,
+                    bio: counselorUser.profile?.bio ?? null,
+                    gender: counselorUser.profile?.gender ?? null,
+                    expYears: counselorRow.exp_years ?? null,
+                    price:
+                        counselorRow.price != null
+                            ? Number(counselorRow.price)
+                            : null,
+                    specialties: counselorRow.specialties.map(
+                        (s) => s.specialty.name,
+                    ),
+                    languages:
+                        counselorUser.profile?.languages.map(
+                            (l) => l.language.name,
+                        ) ?? [],
+                },
             );
         });
     }

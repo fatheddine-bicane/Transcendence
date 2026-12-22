@@ -646,6 +646,7 @@
         "backToDashboard": "العودة إلى لوحة التحكم",
         "sessionTag": "جلسة مشفرة",
         "counselorTitle": "المستشار",
+        "patientTitle": "المريض",
         "viewCounselorProfile": "عرض الملف الشخصي",
         "meetTitle": "Google Meet",
         "meetDescription": "انضم إلى مكالمة الفيديو باستخدام رابط Google Meet أدناه.",
@@ -672,6 +673,21 @@
             "profile": "الملف الشخصي",
             "password": "كلمة المرور"
         },
+        "picture": {
+            "label": "صورة الملف الشخصي",
+            "hint": "JPEG أو PNG، بحد أقصى 10 ميجابايت.",
+            "upload": "رفع صورة",
+            "change": "تغيير الصورة",
+            "uploading": "جارٍ الرفع…",
+            "remove": "إزالة",
+            "removing": "جارٍ الإزالة…",
+            "invalidType": "يرجى اختيار صورة بصيغة JPEG أو PNG.",
+            "invalidSize": "يجب أن يكون حجم الصورة أقل من 10 ميجابايت.",
+            "uploadSuccess": "تم تحديث صورة الملف الشخصي.",
+            "uploadFailed": "تعذر رفع صورة الملف الشخصي. يرجى المحاولة مرة أخرى.",
+            "removeSuccess": "تمت إزالة صورة الملف الشخصي.",
+            "removeFailed": "تعذر إزالة صورة الملف الشخصي. يرجى المحاولة مرة أخرى."
+        },
         "profile": {
             "title": "بيانات الملف الشخصي",
             "description": "قم بتحديث بياناتك الشخصية ومعلومات الاتصال الخاصة بك.",
@@ -686,6 +702,7 @@
             "genderUnset": "غير محدد",
             "genderMale": "ذكر",
             "genderFemale": "أنثى",
+            "genderOther": "آخر",
             "bioLabel": "نبذة شخصية",
             "bioPlaceholder": "أخبرنا قليلاً عن نفسك",
             "submit": "حفظ التغييرات",
