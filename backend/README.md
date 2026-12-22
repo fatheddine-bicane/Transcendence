@@ -134,7 +134,7 @@ Patients and counselors can manage their own profile with an access token from s
 
 Start with `GET`. Signup can leave the profile empty, while saving patient preferences or submitting a counselor application can create it. Use `POST` with `{}` to keep the signup names and create a blank profile. A second create returns `409` and leaves the account and profile unchanged.
 
-Both writes accept `firstName`, `lastName`, `bio` and `gender`. Names are trimmed and must contain 1–150 characters. The biography accepts 1–2,000 characters after trimming. Gender accepts `FEMALE`, `MALE` or `OTHER`. Send `null` to clear the biography or gender. An empty patch or an unexpected field returns `400`.
+Patients and counselors awaiting approval can write `firstName`, `lastName`, `bio` and `gender`. Approved counselors follow the rules below. Names are trimmed and must contain 1–150 characters. The biography accepts 1–2,000 characters after trimming. Gender accepts `FEMALE`, `MALE` or `OTHER`. Send `null` to clear the biography or gender. An empty patch or an unexpected field returns `400`.
 
 For example, this `PATCH /profiles/me` body changes the first name and clears the biography. Omitted fields keep their values.
 
@@ -145,7 +145,26 @@ For example, this `PATCH /profiles/me` body changes the first name and clears th
 }
 ```
 
-The response wraps `firstName`, `lastName`, `email`, `bio`, `gender`, `languageIds` and `profilePictureId` in `profile`. Email, language IDs and the picture ID are read-only here. Patient preferences and counselor applications manage languages. For approved counselors, name, biography and gender changes are visible in the patient directory.
+The private response includes `firstName`, `lastName`, `email`, `phone`, `city`, `bio`, `gender`, `languageIds`, `profilePictureId` and `counselor` in `profile`. For patients, `counselor` is null. For counselors it holds review status, title, price, license number, years of experience and specialties. Keep this response private.
+
+### Approved counselors
+
+Use the web account menu → **View profile** to try these edits. If the profile does not exist, choose **Create profile** first. The web form sends only changed fields.
+
+| Fields in a write request | Rule |
+| --- | --- |
+| `bio` | Editable by both roles |
+| `firstName`, `lastName`, `gender` | Locked after counselor approval, including on creation. A restricted field returns 403 for the whole write. |
+| `professionalTitle`, `city`, `price`, `languageIds` | Editable here only by approved counselors. Use a positive MAD price with up to two decimals. Send the complete nonempty set of distinct language IDs from `GET /catalog/languages`. |
+| License, experience, specialties, email, phone and review status | Read-only here. Unknown fields return 400. |
+
+For example, an approved counselor can send the following to `PATCH /profiles/me`. The API checks approval and writes all changes in one database transaction. Other fields stay unchanged. A language ID that does not exist rejects the entire edit.
+
+```json
+{ "professionalTitle": "Counselor", "city": "Rabat", "price": 275.5 }
+```
+
+Staff corrections for locked fields require a separate workflow. Before approval, professional details still use the application workflow. Patient language preferences still use the preferences page.
 
 Missing or invalid credentials return `401`. Internal accounts receive `403`. See the [profile HTTP tests](test/profiles.e2e-spec.ts) for examples.
 
@@ -155,7 +174,7 @@ Use the `counselorId` returned by the directory or matching results in `GET /cou
 
 The response wraps `counselorId`, `firstName`, `lastName`, `profilePictureId`, `title`, `city`, `bio`, `gender`, `expYears`, `price`, `specialties`, `languages` and `openSlotCount` in `counselor`. The title comes from `counselors.professional_title` and the city from `users.city`. A missing city or the signup choice `other` returns `null`. Languages and specialties are arrays of names. Fetch availability separately when opening the booking page.
 
-Counselors can edit their names, biography and gender through `PATCH /profiles/me`. Professional title, license, experience, specialties, languages, city and price remain part of the application workflow. Approval does not unlock a second way to change these fields.
+A counselor can change their own professional title after approval. The badge indicates account approval. The current title is self-reported.
 
 ## Profile pictures
 
