@@ -44,6 +44,7 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
             { value: '', label: t('genderUnset') },
             { value: 'MALE', label: t('genderMale') },
             { value: 'FEMALE', label: t('genderFemale') },
+            { value: 'OTHER', label: t('genderOther') },
         ],
         [t],
     );
@@ -52,8 +53,6 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
         defaultValues: {
             firstName: profile.firstName,
             lastName: profile.lastName,
-            phone: profile.phone ?? '',
-            city: profile.city ?? '',
             gender: (profile.gender ?? '') as '' | GenderValue,
             bio: profile.bio ?? '',
         },
@@ -82,10 +81,12 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
             <CardContent>
                 <AppForm form={form}>
                     <FieldGroup>
-                        <Field>
-                            <FieldLabel htmlFor="profile-email">{t('emailLabel')}</FieldLabel>
-                            <Input id="profile-email" value={profile.email} disabled />
-                        </Field>
+                        {profile.email ? (
+                            <Field>
+                                <FieldLabel htmlFor="profile-email">{t('emailLabel')}</FieldLabel>
+                                <Input id="profile-email" value={profile.email} disabled />
+                            </Field>
+                        ) : null}
 
                         <div className="grid gap-4 sm:grid-cols-2">
                             <form.AppField name="firstName">
@@ -104,29 +105,6 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
                                         label={t('lastNameLabel')}
                                         autoComplete="family-name"
                                         required
-                                    />
-                                )}
-                            </form.AppField>
-                        </div>
-
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <form.AppField name="phone">
-                                {(field) => (
-                                    <field.TextField
-                                        label={t('phoneLabel')}
-                                        type="tel"
-                                        autoComplete="tel"
-                                        placeholder={t('phonePlaceholder')}
-                                    />
-                                )}
-                            </form.AppField>
-
-                            <form.AppField name="city">
-                                {(field) => (
-                                    <field.TextField
-                                        label={t('cityLabel')}
-                                        autoComplete="address-level2"
-                                        placeholder={t('cityPlaceholder')}
                                     />
                                 )}
                             </form.AppField>

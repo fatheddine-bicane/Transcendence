@@ -686,6 +686,7 @@
             "genderUnset": "Non précisé",
             "genderMale": "Homme",
             "genderFemale": "Femme",
+            "genderOther": "Autre",
             "bioLabel": "Biographie",
             "bioPlaceholder": "Parlez-nous un peu de vous",
             "submit": "Enregistrer les modifications",

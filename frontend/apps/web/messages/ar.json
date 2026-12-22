@@ -686,6 +686,7 @@
             "genderUnset": "غير محدد",
             "genderMale": "ذكر",
             "genderFemale": "أنثى",
+            "genderOther": "آخر",
             "bioLabel": "نبذة شخصية",
             "bioPlaceholder": "أخبرنا قليلاً عن نفسك",
             "submit": "حفظ التغييرات",
