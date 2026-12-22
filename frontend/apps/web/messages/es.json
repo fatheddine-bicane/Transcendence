@@ -101,7 +101,10 @@
             "cancelDialogKeep": "Mantener cita",
             "cancelDialogConfirm": "Cancelar cita",
             "cancelSuccess": "Cita cancelada.",
-            "cancelFailed": "No se pudo cancelar esta cita. Inténtalo de nuevo."
+            "cancelFailed": "No se pudo cancelar esta cita. Inténtalo de nuevo.",
+            "joinCta": "Unirse",
+            "joining": "Uniéndose…",
+            "joinFailed": "No se pudo unir a esta cita en este momento."
         },
         "counselor": {
             "greeting": {
@@ -637,6 +640,26 @@
         "positiveRate": "La tarifa por sesión debe ser mayor que 0.",
         "confirmCredentials": "Confirma que tus credenciales son auténticas.",
         "acceptPrivacy": "Acepta la política de privacidad de la plataforma."
+    },
+    "appointmentPage": {
+        "title": "Sesión de cita",
+        "backToDashboard": "Volver al panel",
+        "sessionTag": "Sesión cifrada",
+        "counselorTitle": "Consejero",
+        "viewCounselorProfile": "Ver perfil",
+        "meetTitle": "Google Meet",
+        "meetDescription": "Únete a la videollamada usando el siguiente enlace de Google Meet.",
+        "openMeetLink": "Unirse a Google Meet",
+        "meetLinkMissing": "Haz clic abajo para generar u obtener tu enlace de Google Meet.",
+        "getMeetLink": "Obtener enlace de Meet",
+        "gettingMeetLink": "Obteniendo enlace…",
+        "chatTitle": "Chat",
+        "chatPlaceholder": "El chat estará disponible aquí pronto.",
+        "notFoundTitle": "Cita no encontrada",
+        "notFoundDescription": "Esta cita no existe o ya no tienes acceso a ella.",
+        "errorTitle": "No se pudo cargar la cita",
+        "errorDescription": "No pudimos cargar esta cita en este momento. Puedes intentarlo de nuevo.",
+        "retry": "Intentar de nuevo"
     },
     "profileMenu": {
         "accountMenu": "Menú de cuenta",

@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger.server';
 import type {
     BookAppointmentResult,
     CancelAppointmentResult,
+    JoinAppointmentResult,
     ListMyAppointmentsResult,
 } from './types';
 
@@ -55,10 +56,29 @@ async function cancelAppointment(
     );
 }
 
-export { listMyAppointments, bookAppointment, cancelAppointment };
+async function joinAppointment(
+    accessToken: string,
+    appointmentId: number,
+    lang?: string,
+) {
+    return apiFetchAuth<JoinAppointmentResult>(
+        `${APPOINTMENTS_BASE}/${appointmentId}/join`,
+        {
+            method: 'POST',
+            logger,
+            caller: `${component}.join`,
+            lang,
+            body: {},
+        },
+        accessToken,
+    );
+}
+
+export { listMyAppointments, bookAppointment, cancelAppointment, joinAppointment };
 export type {
     BookAppointmentResult,
     CancelAppointmentResult,
+    JoinAppointmentResult,
     ListMyAppointmentsResult,
     UserAppointmentDto,
 } from './types';

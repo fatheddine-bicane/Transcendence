@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
     bookAppointment,
     cancelAppointment,
+    joinAppointment,
     listMyAppointments,
 } from '@/lib/api/appointments';
 import { authenticatedProcedure, createTRPCRouter } from '@/trpc/init';
@@ -45,5 +46,19 @@ export const appointmentsRouter = createTRPCRouter({
                 mapApiError(error);
             }
             return data.appointement;
+        }),
+
+    join: authenticatedProcedure
+        .input(z.object({ appointmentId: z.number().int().positive() }))
+        .mutation(async ({ ctx, input }) => {
+            const { data, error } = await joinAppointment(
+                ctx.accessToken,
+                input.appointmentId,
+                ctx.locale,
+            );
+            if (error) {
+                mapApiError(error);
+            }
+            return data;
         }),
 });

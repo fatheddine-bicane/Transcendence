@@ -17,3 +17,8 @@ export type CancelAppointmentResult = {
 export type BookAppointmentResult = {
     appointement: { appointmentId: number };
 };
+
+export type JoinAppointmentResult = {
+    meetLink: string;
+    created: boolean;
+};
