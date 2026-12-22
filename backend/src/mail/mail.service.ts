@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import nodemailer, { type Transporter } from 'nodemailer';
 import type {
     AppointmentStartedEmailParams,
+    CounselorReviewEmailParams,
     InviteEmailParams,
 } from './mail.types.js';
 
@@ -57,6 +58,30 @@ export class MailService {
             );
             throw error;
         }
+    }
+
+    async sendCounselorReviewEmail({
+        to,
+        firstName,
+        status,
+        feedback,
+    }: CounselorReviewEmailParams): Promise<void> {
+        const outcome =
+            status === 'RESUBMIT' ? 'changes requested' : status.toLowerCase();
+
+        await this.transporter.sendMail({
+            from: this.from,
+            to,
+            subject: 'Your Nafs counselor application review',
+            text: [
+                `Hi ${firstName},`,
+                '',
+                `Your counselor application has been reviewed. Decision: ${outcome}.`,
+                '',
+                'Reviewer feedback:',
+                feedback,
+            ].join('\n'),
+        });
     }
 
     async sendAppointmentStartedEmail(
