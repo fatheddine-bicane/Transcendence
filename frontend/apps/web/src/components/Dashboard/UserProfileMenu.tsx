@@ -7,6 +7,7 @@ import { Button } from '@repo/ui/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/ui/popover';
 import { Separator } from '@repo/ui/components/ui/separator';
 import { Link } from '@/i18n/navigation';
+import { AccountPicture } from '@/components/Profile/ProfilePictureMenu';
 import { routes } from '@/lib/routes';
 
 type UserProfileMenuProps = {
@@ -24,7 +25,7 @@ function getInitials(firstName: string, lastName: string) {
 function UserProfileMenu({ firstName, lastName, email }: UserProfileMenuProps) {
     const t = useTranslations('profileMenu');
     const [open, setOpen] = useState(false);
-    const fullName = `${firstName} ${lastName}`.trim() || email;
+    const fullName = `${firstName} ${lastName}`.trim() || email || t('viewProfile');
     const initials = getInitials(firstName, lastName);
 
     return (
@@ -40,9 +41,7 @@ function UserProfileMenu({ firstName, lastName, email }: UserProfileMenuProps) {
                     />
                 }
             >
-                <span className="bg-primary/10 text-primary flex size-6 items-center justify-center rounded-full text-xs font-semibold">
-                    {initials}
-                </span>
+                <AccountPicture initials={initials} />
                 <span className="hidden max-w-36 truncate text-sm font-medium sm:inline">
                     {fullName}
                 </span>

@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { getLocale } from 'next-intl/server';
 import { RequireAccess } from '@/components/Auth/RequireAccess';
 import { DashboardSidebar } from '@/components/Dashboard/DashboardSidebar';
+import { ProfilePictureProvider } from '@/components/Profile/ProfilePictureMenu';
 import { UserProfileMenu } from '@/components/Dashboard/UserProfileMenu';
 import { LocaleSwitcher } from '@/components/ui/localeSwitcher';
 import { getLocaleLabel, getLocaleTxtDir } from '@/i18n/routing';
@@ -53,17 +54,19 @@ async function DashboardLayout({ children }: { children: React.ReactNode }) {
                   Inset/sidebar set dir explicitly for page and nav text.
                 */}
                 <SidebarProvider style={{ direction: 'ltr' }}>
-                    {contentDir === 'rtl' ? (
-                        <>
-                            {inset}
-                            <DashboardSidebar />
-                        </>
-                    ) : (
-                        <>
-                            <DashboardSidebar />
-                            {inset}
-                        </>
-                    )}
+                    <ProfilePictureProvider>
+                        {contentDir === 'rtl' ? (
+                            <>
+                                {inset}
+                                <DashboardSidebar />
+                            </>
+                        ) : (
+                            <>
+                                <DashboardSidebar />
+                                {inset}
+                            </>
+                        )}
+                    </ProfilePictureProvider>
                 </SidebarProvider>
             </TooltipProvider>
         </RequireAccess>

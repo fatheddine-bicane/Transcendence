@@ -14,6 +14,24 @@
         "openMenu": "Open menu",
         "closeMenu": "Close"
     },
+    "profilePicture": {
+        "label": "Profile picture",
+        "counselor": "After approval, patients will see this picture on your profile and in search results.",
+        "patient": "Only you and authorized staff can view your picture.",
+        "choose": "Choose photo",
+        "preview": "New profile picture preview",
+        "hint": "JPEG or PNG under 50 MB. We resize the photo before upload.",
+        "invalid": "Choose a valid JPEG or PNG under 50 MB.",
+        "failed": "Could not update your picture. Check your connection and try again.",
+        "retry": "Retry",
+        "save": "Save picture",
+        "saving": "Saving…",
+        "saved": "Profile picture updated.",
+        "remove": "Remove picture",
+        "confirm": "Remove your current picture?",
+        "removed": "Profile picture removed.",
+        "cancel": "Cancel"
+    },
     "sidenav": {
         "home": "Home",
         "brand": "NafsCare",

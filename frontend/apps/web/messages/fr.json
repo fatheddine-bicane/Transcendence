@@ -14,6 +14,24 @@
         "openMenu": "Ouvrir le menu",
         "closeMenu": "Fermer"
     },
+    "profilePicture": {
+        "label": "Photo de profil",
+        "counselor": "Après validation, les patients verront cette photo sur votre profil et dans les résultats de recherche.",
+        "patient": "Seuls vous et le personnel autorisé pouvez voir cette photo.",
+        "choose": "Choisir une photo",
+        "preview": "Aperçu de la photo",
+        "hint": "JPEG ou PNG de moins de 50 Mo. La photo sera redimensionnée avant l’envoi.",
+        "invalid": "Choisissez une image JPEG ou PNG valide de moins de 50 Mo.",
+        "failed": "Mise à jour impossible. Vérifiez votre connexion et réessayez.",
+        "retry": "Réessayer",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saved": "Photo de profil mise à jour.",
+        "remove": "Supprimer la photo",
+        "confirm": "Supprimer votre photo actuelle ?",
+        "removed": "Photo de profil supprimée.",
+        "cancel": "Annuler"
+    },
     "sidenav": {
         "home": "Accueil",
         "brand": "NafsCare",
