@@ -19,6 +19,7 @@ async function AuthenticatedUserMenu() {
             firstName={profile.firstName}
             lastName={profile.lastName}
             email={profile.email}
+            profilePictureId={profile.profilePictureId}
         />
     );
 }

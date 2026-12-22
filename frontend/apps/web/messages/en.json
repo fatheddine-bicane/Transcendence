@@ -672,6 +672,21 @@
             "profile": "Profile",
             "password": "Password"
         },
+        "picture": {
+            "label": "Profile photo",
+            "hint": "JPEG or PNG, up to 10 MB.",
+            "upload": "Upload photo",
+            "change": "Change photo",
+            "uploading": "Uploading…",
+            "remove": "Remove",
+            "removing": "Removing…",
+            "invalidType": "Please choose a JPEG or PNG image.",
+            "invalidSize": "Image must be smaller than 10 MB.",
+            "uploadSuccess": "Profile photo updated.",
+            "uploadFailed": "Could not upload profile photo. Please try again.",
+            "removeSuccess": "Profile photo removed.",
+            "removeFailed": "Could not remove profile photo. Please try again."
+        },
         "profile": {
             "title": "Profile details",
             "description": "Update your personal details and contact information.",

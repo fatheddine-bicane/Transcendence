@@ -672,6 +672,21 @@
             "profile": "Profil",
             "password": "Mot de passe"
         },
+        "picture": {
+            "label": "Photo de profil",
+            "hint": "JPEG ou PNG, jusqu'à 10 Mo.",
+            "upload": "Téléverser une photo",
+            "change": "Changer la photo",
+            "uploading": "Téléversement…",
+            "remove": "Supprimer",
+            "removing": "Suppression…",
+            "invalidType": "Veuillez choisir une image JPEG ou PNG.",
+            "invalidSize": "L'image doit faire moins de 10 Mo.",
+            "uploadSuccess": "Photo de profil mise à jour.",
+            "uploadFailed": "Impossible de téléverser la photo de profil. Réessayez.",
+            "removeSuccess": "Photo de profil supprimée.",
+            "removeFailed": "Impossible de supprimer la photo de profil. Réessayez."
+        },
         "profile": {
             "title": "Informations du profil",
             "description": "Mettez à jour vos informations personnelles et vos coordonnées.",

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@repo/ui/components/ui/button';
@@ -8,11 +10,13 @@ import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/ui/
 import { Separator } from '@repo/ui/components/ui/separator';
 import { Link } from '@/i18n/navigation';
 import { routes } from '@/lib/routes';
+import { useTRPC } from '@/trpc/client';
 
 type UserProfileMenuProps = {
     firstName: string;
     lastName: string;
     email: string;
+    profilePictureId?: number | null;
 };
 
 function getInitials(firstName: string, lastName: string) {
@@ -21,11 +25,24 @@ function getInitials(firstName: string, lastName: string) {
     return `${first}${last}`.toUpperCase() || 'U';
 }
 
-function UserProfileMenu({ firstName, lastName, email }: UserProfileMenuProps) {
+function UserProfileMenu({
+    firstName,
+    lastName,
+    email,
+    profilePictureId = null,
+}: UserProfileMenuProps) {
     const t = useTranslations('profileMenu');
+    const trpc = useTRPC();
     const [open, setOpen] = useState(false);
-    const fullName = `${firstName} ${lastName}`.trim() || email;
+    const fullName = `${firstName} ${lastName}`.trim() || email || t('viewProfile');
     const initials = getInitials(firstName, lastName);
+
+    const { data: downloadData } = useQuery(
+        trpc.documents.downloadUrl.queryOptions(
+            { documentId: profilePictureId ?? 0 },
+            { enabled: profilePictureId != null },
+        ),
+    );
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -40,9 +57,20 @@ function UserProfileMenu({ firstName, lastName, email }: UserProfileMenuProps) {
                     />
                 }
             >
-                <span className="bg-primary/10 text-primary flex size-6 items-center justify-center rounded-full text-xs font-semibold">
-                    {initials}
-                </span>
+                {profilePictureId != null && downloadData?.downloadUrl ? (
+                    <Image
+                        src={downloadData.downloadUrl}
+                        alt={fullName}
+                        width={24}
+                        height={24}
+                        unoptimized
+                        className="size-6 shrink-0 rounded-full object-cover"
+                    />
+                ) : (
+                    <span className="bg-primary/10 text-primary flex size-6 items-center justify-center rounded-full text-xs font-semibold">
+                        {initials}
+                    </span>
+                )}
                 <span className="hidden max-w-36 truncate text-sm font-medium sm:inline">
                     {fullName}
                 </span>

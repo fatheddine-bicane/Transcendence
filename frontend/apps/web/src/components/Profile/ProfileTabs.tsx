@@ -16,6 +16,7 @@ import { Input } from '@repo/ui/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/ui/tabs';
 import { toast } from '@repo/ui/components/ui/toast';
 import { FilterSelect, type FilterSelectOption } from '@/components/ui/FilterSelect';
+import { ProfilePictureSection } from '@/components/Profile/ProfilePictureSection';
 import { useRouter } from '@/i18n/navigation';
 import type { AuthProfile } from '@/lib/api/auth';
 import { useTRPC } from '@/trpc/client';
@@ -78,7 +79,12 @@ function ProfileDetailsForm({ profile }: ProfileTabsProps) {
                 <CardTitle>{t('title')}</CardTitle>
                 <CardDescription>{t('description')}</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-6">
+                <ProfilePictureSection
+                    firstName={profile.firstName}
+                    lastName={profile.lastName}
+                    profilePictureId={profile.profilePictureId}
+                />
                 <AppForm form={form}>
                     <FieldGroup>
                         {profile.email ? (
