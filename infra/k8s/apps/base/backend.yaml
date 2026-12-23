@@ -172,6 +172,24 @@ spec:
                 configMapKeyRef:
                   name: nafs-apps-config
                   key: INTERNAL_APP_URL
+            - name: GOOGLE_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: nafs-apps-google
+                  key: GOOGLE_CLIENT_ID
+                  optional: true
+            - name: GOOGLE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: nafs-apps-google
+                  key: GOOGLE_CLIENT_SECRET
+                  optional: true
+            - name: GOOGLE_REFRESH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: nafs-apps-google
+                  key: GOOGLE_REFRESH_TOKEN
+                  optional: true
           readinessProbe:
             httpGet:
               path: /health

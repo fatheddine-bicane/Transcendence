@@ -32,6 +32,20 @@ jobs:
       - name: Apply Traefik ingress controller
         run: kubectl apply -k infra/k8s/traefik
 
+      - name: Sync Google Meet secret
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+        run: |
+          kubectl apply -f infra/k8s/apps/base/namespace.yaml
+          kubectl create secret generic nafs-apps-google \
+            --namespace nafs-apps \
+            --from-literal=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
+            --from-literal=GOOGLE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" \
+            --from-literal=GOOGLE_REFRESH_TOKEN="$GOOGLE_REFRESH_TOKEN" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
       - name: Recreate migration job and apply staging overlay
         run: |
           kubectl -n nafs-apps delete job backend-migrate --ignore-not-found
