@@ -656,6 +656,18 @@
         "gettingMeetLink": "Obteniendo enlace…",
         "chatTitle": "Chat",
         "chatPlaceholder": "El chat estará disponible aquí pronto.",
+        "chat": {
+            "empty": "Aún no hay mensajes. Saluda para iniciar la conversación.",
+            "loadOlder": "Cargar mensajes anteriores",
+            "loadingOlder": "Cargando…",
+            "inputPlaceholder": "Escribe un mensaje…",
+            "send": "Enviar",
+            "sending": "Enviando…",
+            "live": "En vivo",
+            "connecting": "Conectando…",
+            "sendFailed": "No se pudo enviar el mensaje. Inténtalo de nuevo.",
+            "loadFailed": "No se pudieron cargar los mensajes."
+        },
         "notFoundTitle": "Cita no encontrada",
         "notFoundDescription": "Esta cita no existe o ya no tienes acceso a ella.",
         "errorTitle": "No se pudo cargar la cita",

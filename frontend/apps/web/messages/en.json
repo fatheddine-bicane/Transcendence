@@ -656,6 +656,18 @@
         "gettingMeetLink": "Getting link…",
         "chatTitle": "Chat",
         "chatPlaceholder": "Chat will be available here soon.",
+        "chat": {
+            "empty": "No messages yet. Say hello to start the conversation.",
+            "loadOlder": "Load older messages",
+            "loadingOlder": "Loading…",
+            "inputPlaceholder": "Type a message…",
+            "send": "Send",
+            "sending": "Sending…",
+            "live": "Live",
+            "connecting": "Connecting…",
+            "sendFailed": "Could not send message. Try again.",
+            "loadFailed": "Could not load messages."
+        },
         "notFoundTitle": "Appointment not found",
         "notFoundDescription": "This appointment does not exist or you no longer have access to it.",
         "errorTitle": "Unable to load appointment",

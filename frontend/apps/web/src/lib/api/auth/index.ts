@@ -11,6 +11,7 @@ export {
     COUNSELOR_USER_TYPE,
     PATIENT_USER_TYPE,
     getAccessToken,
+    getAccessTokenUserId,
     getAccessTokenUserType,
     getValidAccessToken,
     isAccessTokenExpired,

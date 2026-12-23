@@ -214,6 +214,13 @@ export class AppointmentsService {
                 slots: { select: { start_time: true, end_time: true } },
                 patients: {
                     select: {
+                        preferences: {
+                            orderBy: { created_at: 'desc' },
+                            take: 1,
+                            select: {
+                                primary_concern: { select: { name: true } },
+                            },
+                        },
                         users: {
                             select: {
                                 first_name: true,
@@ -223,6 +230,13 @@ export class AppointmentsService {
                                     select: {
                                         bio: true,
                                         gender: true,
+                                        languages: {
+                                            select: {
+                                                language: {
+                                                    select: { name: true },
+                                                },
+                                            },
+                                        },
                                     },
                                 },
                             },
@@ -279,6 +293,13 @@ export class AppointmentsService {
                     profilePictureId: patientUser.documents[0]?.id ?? null,
                     bio: patientUser.profile?.bio ?? null,
                     gender: patientUser.profile?.gender ?? null,
+                    languages:
+                        patientUser.profile?.languages.map(
+                            (l) => l.language.name,
+                        ) ?? [],
+                    primaryConcern:
+                        appointment.patients.preferences[0]?.primary_concern
+                            .name ?? null,
                 },
                 {
                     firstName: counselorUser.first_name,

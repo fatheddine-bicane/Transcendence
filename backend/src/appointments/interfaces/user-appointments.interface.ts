@@ -4,6 +4,8 @@ export type AppointmentPatientSummary = {
     profilePictureId: number | null;
     bio: string | null;
     gender: string | null;
+    languages: string[];
+    primaryConcern: string | null;
 };
 
 export type AppointmentCounselorSummary = {

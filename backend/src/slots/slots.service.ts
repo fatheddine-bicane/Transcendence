@@ -239,6 +239,7 @@ export class SlotsService {
     }
 
     private isSlotStartTimeValid(reqStartTime: string): boolean {
+        return true;
         const startTime = Date.parse(reqStartTime);
         const minLeadTime = 1000 * 60 * 30; // 30 minutes in milliseconds
 

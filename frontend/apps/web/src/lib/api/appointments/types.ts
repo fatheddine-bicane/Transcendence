@@ -4,6 +4,8 @@ export type AppointmentPatientSummary = {
     profilePictureId: number | null;
     bio: string | null;
     gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
+    languages: string[];
+    primaryConcern: string | null;
 };
 
 export type AppointmentCounselorSummary = {
@@ -44,4 +46,25 @@ export type BookAppointmentResult = {
 export type JoinAppointmentResult = {
     meetLink: string;
     created: boolean;
+};
+
+export type ChatMessageSenderDto = {
+    id: number;
+    first_name: string;
+    last_name: string;
+};
+
+export type ChatMessageDto = {
+    id: number;
+    sender_id: number;
+    appointment_id: number;
+    content: string;
+    created_at: string;
+    sender: ChatMessageSenderDto;
+};
+
+export type ListAppointmentMessagesResult = {
+    messages: ChatMessageDto[];
+    nextCursor: number | null;
+    hasMore: boolean;
 };
