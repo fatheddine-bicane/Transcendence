@@ -11,6 +11,7 @@ import {
     authSignUp,
     authUpdatePassword,
     authUpdateProfile,
+    getAccessTokenUserId,
     ApiRequestError,
     ApiUnauthorizedError,
     isWebAccessToken,
@@ -38,6 +39,10 @@ import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/
 import { localizedInput } from '@/trpc/localized-input';
 
 export const authRouter = createTRPCRouter({
+    me: authenticatedProcedure.query(({ ctx }) => ({
+        id: getAccessTokenUserId(ctx.accessToken),
+    })),
+
     profile: authenticatedProcedure.query(async ({ ctx }) => {
         const { data, error } = await authProfile(ctx.accessToken, ctx.locale);
         if (error) {
