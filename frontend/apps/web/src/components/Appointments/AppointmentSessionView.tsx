@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { useMutation } from '@tanstack/react-query';
-import { ArrowLeft, ExternalLink, MessageSquare, Video } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Video } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Button, buttonVariants } from '@repo/ui/components/ui/button';
 import {
@@ -14,6 +14,7 @@ import {
     CardTitle,
 } from '@repo/ui/components/ui/card';
 import { toast } from '@repo/ui/components/ui/toast';
+import { AppointmentChatBox } from '@/components/Appointments/AppointmentChatBox';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Link } from '@/i18n/navigation';
 import type { UserAppointmentDto } from '@/lib/api/appointments/types';
@@ -25,6 +26,9 @@ import { getClientErrorMessage } from '@/trpc/get-client-error-message';
 type AppointmentSessionViewProps = {
     appointment: UserAppointmentDto;
     viewer: 'patient' | 'counselor';
+    currentUserId: number | null;
+    socketUrl: string;
+    socketToken: string | null;
     initialMeetLink?: string;
 };
 
@@ -33,6 +37,9 @@ const SESSION_MINUTES = 50;
 function AppointmentSessionView({
     appointment,
     viewer,
+    currentUserId,
+    socketUrl,
+    socketToken,
     initialMeetLink,
 }: AppointmentSessionViewProps) {
     const t = useTranslations('appointmentPage');
@@ -120,6 +127,27 @@ function AppointmentSessionView({
                                             </p>
                                         </div>
                                     </div>
+
+                                    {patient?.languages && patient.languages.length > 0 ? (
+                                        <ul className="flex flex-wrap gap-1.5">
+                                            {patient.languages.map((language) => (
+                                                <li
+                                                    key={language}
+                                                    className="bg-background text-popover-foreground rounded-lg px-2.5 py-1 text-xs font-medium tracking-[0.02em]"
+                                                >
+                                                    {language}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : null}
+
+                                    {patient?.primaryConcern ? (
+                                        <ul className="flex flex-wrap gap-1.5">
+                                            <li className="border-sidebar-border text-neutral-light rounded-full border px-2.75 py-0.75 text-xs font-medium tracking-[0.02em]">
+                                                {patient.primaryConcern}
+                                            </li>
+                                        </ul>
+                                    ) : null}
 
                                     {patient?.bio ? (
                                         <p className="text-foreground line-clamp-4 text-sm leading-5 italic">
@@ -288,19 +316,12 @@ function AppointmentSessionView({
                     </Card>
                 </div>
 
-                <Card className="flex flex-col lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <MessageSquare className="size-4" />
-                            {t('chatTitle')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-1">
-                        <div className="border-border bg-muted/20 text-muted-foreground flex min-h-80 w-full flex-1 items-center justify-center rounded-xl border border-dashed p-6 text-center text-sm">
-                            {t('chatPlaceholder')}
-                        </div>
-                    </CardContent>
-                </Card>
+                <AppointmentChatBox
+                    appointmentId={appointment.id}
+                    currentUserId={currentUserId}
+                    socketUrl={socketUrl}
+                    socketToken={socketToken}
+                />
             </div>
         </div>
     );

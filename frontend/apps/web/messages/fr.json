@@ -656,6 +656,18 @@
         "gettingMeetLink": "Récupération du lien…",
         "chatTitle": "Discussion",
         "chatPlaceholder": "La messagerie sera bientôt disponible ici.",
+        "chat": {
+            "empty": "Aucun message pour le moment. Dites bonjour pour commencer la discussion.",
+            "loadOlder": "Charger les messages précédents",
+            "loadingOlder": "Chargement…",
+            "inputPlaceholder": "Écrire un message…",
+            "send": "Envoyer",
+            "sending": "Envoi…",
+            "live": "En direct",
+            "connecting": "Connexion…",
+            "sendFailed": "Impossible d'envoyer le message. Réessayez.",
+            "loadFailed": "Impossible de charger les messages."
+        },
         "notFoundTitle": "Rendez-vous introuvable",
         "notFoundDescription": "Ce rendez-vous n'existe pas ou vous n'y avez plus accès.",
         "errorTitle": "Impossible de charger le rendez-vous",

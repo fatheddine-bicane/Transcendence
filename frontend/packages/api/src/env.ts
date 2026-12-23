@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const serverEnvSchema = z.object({
-    API_URL: z.url(),
+    API_URL: z.url().transform((url) => url.replace(/\/+$/, '')),
 });
 
 /**
