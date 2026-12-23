@@ -15,5 +15,4 @@ images:
   - name: nafs-internal
     newTag: local
 patches:
-  - path: patches/migrate-pull-policy.yaml
-  - path: patches/app-pull-policy.yaml
+  - path: patches/pull-policy.yaml
