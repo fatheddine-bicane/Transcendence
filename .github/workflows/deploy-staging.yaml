@@ -29,9 +29,6 @@ jobs:
       - name: Save DOKS kubeconfig
         run: doctl kubernetes cluster kubeconfig save nafscare-staging-cluster
 
-      - name: Apply Traefik ingress controller
-        run: kubectl apply -k infra/k8s/traefik
-
       - name: Sync Google Meet secret
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
