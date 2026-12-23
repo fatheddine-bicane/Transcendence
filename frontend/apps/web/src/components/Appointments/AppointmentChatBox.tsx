@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { Loader2, MessageSquare, Send } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Button } from '@repo/ui/components/ui/button';
@@ -145,6 +145,11 @@ function AppointmentChatBox({
         onError: (msg) => toast.error(msg),
     });
 
+    const { data: me } = useQuery(
+        trpc.auth.me.queryOptions(undefined, { enabled: currentUserId == null }),
+    );
+    const resolvedUserId = currentUserId ?? me?.id ?? null;
+
     const { data, isPending, isError, fetchNextPage, hasNextPage, isFetchingNextPage } =
         useInfiniteQuery(
             trpc.appointments.messages.infiniteQueryOptions(
@@ -232,7 +237,7 @@ function AppointmentChatBox({
                         isPending={isPending}
                         isError={isError}
                         messages={messages}
-                        currentUserId={currentUserId}
+                        currentUserId={resolvedUserId}
                         loadFailedLabel={tChat('loadFailed')}
                         emptyLabel={tChat('empty')}
                     />
