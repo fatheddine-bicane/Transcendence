@@ -4,6 +4,7 @@ export type CounselorDto = {
     counselorId: number;
     firstName: string;
     lastName: string;
+    profilePictureId: number | null;
     bio: string | null;
     gender: gender | null;
     expYears: number | null;
@@ -15,6 +16,7 @@ export type CounselorDto = {
 
 export type CounselorDetailsDto = CounselorDto & {
     title: string | null;
+    city: string | null;
 };
 
 export type ListCounselorsResult = {

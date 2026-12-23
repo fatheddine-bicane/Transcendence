@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { profilePictureSelect } from '../docuemnts/profile-picture.select.js';
 import {
     counselors_review_status,
     slot_state,
@@ -81,6 +82,7 @@ export class MatchingService {
                     select: {
                         first_name: true,
                         last_name: true,
+                        documents: profilePictureSelect,
                         profile: {
                             select: {
                                 bio: true,
@@ -144,6 +146,7 @@ export class MatchingService {
                 counselorId: counselor.id,
                 firstName: counselor.users.first_name,
                 lastName: counselor.users.last_name,
+                profilePictureId: counselor.users.documents[0]?.id ?? null,
                 bio: profile?.bio ?? null,
                 gender: profile?.gender ?? null,
                 expYears: counselor.exp_years,

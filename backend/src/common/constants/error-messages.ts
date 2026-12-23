@@ -125,6 +125,20 @@ export const ERROR_MESSAGES = {
             fr: "L'authentification est requise ou invalide.",
         } satisfies LocalizedMessage,
 
+        INVALID_CURRENT_PASSWORD: {
+            ar: 'تعذّر التحقق من كلمة المرور الحالية.',
+            en: 'Could not verify your current password.',
+            es: 'No se pudo verificar tu contraseña actual.',
+            fr: 'Impossible de vérifier votre mot de passe actuel.',
+        } satisfies LocalizedMessage,
+
+        PASSWORD_CHANGE_CONFLICT: {
+            ar: 'تغيّرت إعدادات الحساب أثناء الطلب. حاول مرة أخرى.',
+            en: 'Your account changed during the request. Try again.',
+            es: 'Tu cuenta cambió durante la solicitud. Inténtalo de nuevo.',
+            fr: 'Votre compte a changé pendant la demande. Réessayez.',
+        } satisfies LocalizedMessage,
+
         FORBIDDEN: {
             ar: 'الوصول إلى هذا المورد غير مسموح.',
             en: 'Access to this resource is forbidden.',
@@ -249,7 +263,9 @@ export const ERROR_MESSAGES = {
         APPOINTMENT_REQUIRED:
             'Appointment ID is required for therapy workspace documents.',
 
-        DELETE_NOT_ALLOWED: 'Only therapy workspace documents can be deleted.',
+        DELETE_NOT_ALLOWED:
+            'Only profile pictures and therapy workspace documents can be deleted.',
+        INVALID_PICTURE: 'Please upload a JPEG or PNG image.',
 
         INVALID_FILE_SIZE:
             'Invalid file size: the document must be greater than 0 bytes and below 50 MB.',
@@ -260,6 +276,26 @@ export const ERROR_MESSAGES = {
 
     S3: {
         UNEXPECTED: 'An unexpected storage error occurred.',
+    },
+    PROFILE: {
+        NOT_FOUND: {
+            ar: 'الملف الشخصي غير موجود.',
+            en: 'Profile not found.',
+            es: 'Perfil no encontrado.',
+            fr: 'Profil introuvable.',
+        } satisfies LocalizedMessage,
+        EXISTS: {
+            ar: 'لديك ملف شخصي بالفعل.',
+            en: 'You already have a profile.',
+            es: 'Ya tienes un perfil.',
+            fr: 'Vous avez déjà un profil.',
+        } satisfies LocalizedMessage,
+        EMPTY_UPDATE: {
+            ar: 'أدخل حقلاً واحداً على الأقل لتحديث الملف الشخصي.',
+            en: 'Provide at least one profile field to update.',
+            es: 'Indica al menos un campo del perfil para actualizar.',
+            fr: 'Indiquez au moins un champ du profil à modifier.',
+        } satisfies LocalizedMessage,
     },
     PATIENT: {
         NOT_FOUND: {

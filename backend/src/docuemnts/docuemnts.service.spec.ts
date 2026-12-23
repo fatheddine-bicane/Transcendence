@@ -31,6 +31,7 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
     let findManyMock: ReturnType<typeof vi.fn>;
     let updateMock: ReturnType<typeof vi.fn>;
     let deleteMock: ReturnType<typeof vi.fn>;
+    let deleteManyMock: ReturnType<typeof vi.fn>;
     let appointmentFindUniqueMock: ReturnType<typeof vi.fn>;
     let getUploadUrlMock: ReturnType<typeof vi.fn>;
     let getDownloadUrlMock: ReturnType<typeof vi.fn>;
@@ -46,28 +47,35 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
         findManyMock = vi.fn();
         updateMock = vi.fn();
         deleteMock = vi.fn();
+        deleteManyMock = vi.fn();
         appointmentFindUniqueMock = vi.fn();
         getUploadUrlMock = vi.fn();
         getDownloadUrlMock = vi.fn();
         checkObjectExistsMock = vi.fn();
         deleteObjectMock = vi.fn();
         const prisma = {
+            counselors: { findUnique: vi.fn().mockResolvedValue({ id: 8 }) },
             documents: {
                 create: createMock,
                 findUnique: findUniqueMock,
                 findMany: findManyMock,
                 update: updateMock,
                 delete: deleteMock,
+                deleteMany: deleteManyMock,
             },
             appointments: {
                 findUnique: appointmentFindUniqueMock,
             },
             $transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
                 cb({
+                    $queryRaw: vi.fn(),
                     documents: {
                         create: createMock,
                         findUnique: findUniqueMock,
+                        findMany: findManyMock,
+                        update: updateMock,
                         delete: deleteMock,
+                        deleteMany: deleteManyMock,
                     },
                     appointments: {
                         findUnique: appointmentFindUniqueMock,
@@ -79,6 +87,7 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
             getUploadUrl: getUploadUrlMock,
             getDownloadUrl: getDownloadUrlMock,
             checkObjectExists: checkObjectExistsMock,
+            checkProfilePicture: checkObjectExistsMock,
             deleteObject: deleteObjectMock,
         } as unknown as S3Service;
         service = new DocuemntsService(prisma, s3Service);
@@ -273,6 +282,24 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
                     ERROR_MESSAGES.DOCUMENT.INVALID_FILE_TYPE,
                 ),
             );
+            expect(() =>
+                service.validateDocumentFile(
+                    'application/pdf',
+                    2048,
+                    document_type.PROFILE_PICTURE,
+                ),
+            ).toThrow(
+                new BadRequestException(
+                    ERROR_MESSAGES.DOCUMENT.INVALID_FILE_TYPE,
+                ),
+            );
+            expect(
+                service.validateDocumentFile(
+                    'image/png',
+                    2048,
+                    document_type.PROFILE_PICTURE,
+                ),
+            ).toBe('image/png');
         });
     });
 
@@ -305,6 +332,14 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
                 new RegExp(
                     `^counselors/documents/THERAPY_WORKSPACE/${uuidRegex}\\.png$`,
                 ),
+            );
+
+            const profilePicKey = service.generateDocumentObjectKey(
+                document_type.PROFILE_PICTURE,
+                'image/jpeg',
+            );
+            expect(profilePicKey).toMatch(
+                new RegExp(`^users/profile-pictures/${uuidRegex}\\.jpeg$`),
             );
         });
 
@@ -357,6 +392,9 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
                 data: {
                     document_type: document_type.ID_CARD,
                     object_key: objectKey,
+                    users: {
+                        connect: { id: 42 },
+                    },
                     counselors: {
                         connect: { user_id: 42 },
                     },
@@ -401,6 +439,9 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
                     document_type: document_type.THERAPY_WORKSPACE,
                     object_key: objectKey,
                     name: 'CBT Session Notes',
+                    users: {
+                        connect: { id: 42 },
+                    },
                     counselors: {
                         connect: { user_id: 42 },
                     },
@@ -457,6 +498,9 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
                     document_type: document_type.THERAPY_WORKSPACE,
                     object_key: objectKey,
                     name: 'Session Plan',
+                    users: {
+                        connect: { id: 42 },
+                    },
                     counselors: {
                         connect: { user_id: 42 },
                     },
@@ -717,6 +761,52 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
             });
         });
 
+        it('allows a PATIENT to request an upload URL for PROFILE_PICTURE and rejects non-PROFILE_PICTURE types', async () => {
+            createMock.mockResolvedValue({
+                id: 11,
+                document_type: document_type.PROFILE_PICTURE,
+                object_key: 'users/profile-pictures/pic.png',
+                name: null,
+                appointment_id: null,
+            });
+            getUploadUrlMock.mockResolvedValue('https://signed-pic-upload');
+
+            const result = await service.requestUploadUrl(
+                {
+                    documentType: document_type.PROFILE_PICTURE,
+                    fileType: 'image/png',
+                    fileSize: 1024,
+                },
+                88,
+                UserType.PATIENT,
+            );
+
+            expect(createMock).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    data: expect.objectContaining({
+                        document_type: document_type.PROFILE_PICTURE,
+                        users: { connect: { id: 88 } },
+                    }),
+                }),
+            );
+            expect(result).toEqual({
+                documentId: 11,
+                uploadUrl: 'https://signed-pic-upload',
+            });
+
+            await expect(
+                service.requestUploadUrl(
+                    {
+                        documentType: document_type.ID_CARD,
+                        fileType: 'image/png',
+                        fileSize: 1024,
+                    },
+                    88,
+                    UserType.PATIENT,
+                ),
+            ).rejects.toThrow(ForbiddenException);
+        });
+
         it('rejects invalid file metadata before querying the database or S3', async () => {
             await expect(
                 service.requestUploadUrl(
@@ -745,9 +835,10 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
         it('verifies existence in S3 via HeadObject and updates status to UPLOADED', async () => {
             findUniqueMock.mockResolvedValue({
                 id: 7,
+                document_type: document_type.ID_CARD,
                 object_key: objectKey,
                 status: document_status.PENDING,
-                counselors: { user_id: 42 },
+                user_id: 42,
             });
             checkObjectExistsMock.mockResolvedValue(true);
             updateMock.mockResolvedValue({
@@ -764,7 +855,7 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
                     document_type: true,
                     object_key: true,
                     status: true,
-                    counselors: { select: { user_id: true } },
+                    user_id: true,
                 },
             });
             expect(checkObjectExistsMock).toHaveBeenCalledWith(objectKey);
@@ -779,12 +870,55 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
             });
         });
 
+        it('replaces previous PROFILE_PICTURE records in DB and S3 when confirming a new PROFILE_PICTURE', async () => {
+            const newPicKey =
+                'users/profile-pictures/00000000-0000-4000-8000-000000000002.png';
+            const oldPicKey =
+                'users/profile-pictures/00000000-0000-4000-8000-000000000001.jpeg';
+            findUniqueMock.mockResolvedValue({
+                id: 20,
+                document_type: document_type.PROFILE_PICTURE,
+                object_key: newPicKey,
+                status: document_status.PENDING,
+                user_id: 55,
+            });
+            checkObjectExistsMock.mockResolvedValue(true);
+            findManyMock.mockResolvedValue([{ id: 10, object_key: oldPicKey }]);
+            updateMock.mockResolvedValue({
+                id: 20,
+                status: document_status.UPLOADED,
+            });
+            deleteManyMock.mockResolvedValue({ count: 1 });
+            deleteObjectMock.mockResolvedValue(undefined);
+
+            const result = await service.confirmFileUploaded(20, 55);
+
+            expect(findManyMock).toHaveBeenCalledWith({
+                where: {
+                    user_id: 55,
+                    document_type: document_type.PROFILE_PICTURE,
+                    status: document_status.UPLOADED,
+                    id: { not: 20 },
+                },
+                select: { id: true, object_key: true },
+            });
+            expect(deleteManyMock).toHaveBeenCalledWith({
+                where: { id: { in: [10] } },
+            });
+            expect(deleteObjectMock).toHaveBeenCalledWith(oldPicKey);
+            expect(result).toEqual({
+                documentId: 20,
+                status: document_status.UPLOADED,
+            });
+        });
+
         it('returns idempotently when the document is already marked UPLOADED', async () => {
             findUniqueMock.mockResolvedValue({
                 id: 7,
+                document_type: document_type.ID_CARD,
                 object_key: objectKey,
                 status: document_status.UPLOADED,
-                counselors: { user_id: 42 },
+                user_id: 42,
             });
 
             const result = await service.confirmFileUploaded(7, 42);
@@ -810,9 +944,10 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
         it('throws ForbiddenException when another counselor attempts to confirm the upload', async () => {
             findUniqueMock.mockResolvedValue({
                 id: 7,
+                document_type: document_type.ID_CARD,
                 object_key: objectKey,
                 status: document_status.PENDING,
-                counselors: { user_id: 42 },
+                user_id: 42,
             });
 
             await expect(service.confirmFileUploaded(7, 99)).rejects.toThrow(
@@ -826,9 +961,10 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
         it('throws ConflictException when the file has not been uploaded to S3 yet', async () => {
             findUniqueMock.mockResolvedValue({
                 id: 7,
+                document_type: document_type.ID_CARD,
                 object_key: objectKey,
                 status: document_status.PENDING,
-                counselors: { user_id: 42 },
+                user_id: 42,
             });
             checkObjectExistsMock.mockResolvedValue(false);
 
@@ -847,9 +983,10 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
         it('returns a presigned download URL for the owning counselor when UPLOADED', async () => {
             findUniqueMock.mockResolvedValue({
                 id: 7,
+                document_type: document_type.ID_CARD,
                 object_key: objectKey,
                 status: document_status.UPLOADED,
-                counselors: { user_id: 42 },
+                user_id: 42,
             });
             getDownloadUrlMock.mockResolvedValue('https://signed-download-url');
 
@@ -869,9 +1006,10 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
         it('allows an INTERNAL user to get a download URL for any uploaded document', async () => {
             findUniqueMock.mockResolvedValue({
                 id: 7,
+                document_type: document_type.ID_CARD,
                 object_key: objectKey,
                 status: document_status.UPLOADED,
-                counselors: { user_id: 42 },
+                user_id: 42,
             });
             getDownloadUrlMock.mockResolvedValue('https://signed-download-url');
 
@@ -885,6 +1023,31 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
             expect(result).toEqual({
                 documentId: 7,
                 downloadUrl: 'https://signed-download-url',
+            });
+        });
+
+        it('allows a patient to download an approved counselor picture', async () => {
+            const picKey =
+                'users/profile-pictures/00000000-0000-4000-8000-000000000003.png';
+            findUniqueMock.mockResolvedValue({
+                id: 30,
+                document_type: document_type.PROFILE_PICTURE,
+                object_key: picKey,
+                status: document_status.UPLOADED,
+                user_id: 42,
+            });
+            getDownloadUrlMock.mockResolvedValue('https://signed-pic-url');
+
+            const result = await service.getDownloadUrl(
+                30,
+                99,
+                UserType.PATIENT,
+            );
+
+            expect(getDownloadUrlMock).toHaveBeenCalledWith(picKey);
+            expect(result).toEqual({
+                documentId: 30,
+                downloadUrl: 'https://signed-pic-url',
             });
         });
 
@@ -903,9 +1066,10 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
         it('throws ForbiddenException when another counselor requests the download URL', async () => {
             findUniqueMock.mockResolvedValue({
                 id: 7,
+                document_type: document_type.ID_CARD,
                 object_key: objectKey,
                 status: document_status.UPLOADED,
-                counselors: { user_id: 42 },
+                user_id: 42,
             });
 
             await expect(
@@ -918,9 +1082,10 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
         it('throws ConflictException when the document is still PENDING (not yet uploaded)', async () => {
             findUniqueMock.mockResolvedValue({
                 id: 7,
+                document_type: document_type.ID_CARD,
                 object_key: objectKey,
                 status: document_status.PENDING,
-                counselors: { user_id: 42 },
+                user_id: 42,
             });
 
             await expect(
@@ -943,7 +1108,7 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
                 document_type: document_type.THERAPY_WORKSPACE,
                 object_key: workspaceKey,
                 status: document_status.UPLOADED,
-                counselors: { user_id: 42 },
+                user_id: 42,
             });
             deleteMock.mockResolvedValue({ id: 12 });
             deleteObjectMock.mockResolvedValue(undefined);
@@ -974,7 +1139,7 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
                 document_type: document_type.THERAPY_WORKSPACE,
                 object_key: workspaceKey,
                 status: document_status.UPLOADED,
-                counselors: { user_id: 42 },
+                user_id: 42,
             });
 
             await expect(service.deleteDocument(12, 99)).rejects.toThrow(
@@ -992,7 +1157,7 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
                 object_key:
                     'counselors/documents/PROFESSIONAL_LICENCE/00000000-0000-4000-8000-000000000000.pdf',
                 status: document_status.UPLOADED,
-                counselors: { user_id: 42 },
+                user_id: 42,
             });
 
             await expect(service.deleteDocument(13, 42)).rejects.toThrow(
@@ -1154,6 +1319,39 @@ describe('DocuemntsService & RequestUploadUrlDto', () => {
             ).rejects.toThrow(ForbiddenException);
 
             expect(findManyMock).not.toHaveBeenCalled();
+        });
+
+        it('returns uploaded PROFILE_PICTURE docs for the authenticated user', async () => {
+            findManyMock.mockResolvedValue([
+                makeRow(50, document_type.PROFILE_PICTURE, null),
+            ]);
+
+            const result = await service.getDocuments(
+                { docType: DocumentFilterType.PROFILE_PICTURE },
+                88,
+                UserType.PATIENT,
+            );
+
+            expect(findManyMock).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    where: {
+                        status: document_status.UPLOADED,
+                        document_type: document_type.PROFILE_PICTURE,
+                        user_id: 88,
+                    },
+                }),
+            );
+            expect(result).toEqual({
+                documents: [
+                    {
+                        documentId: 50,
+                        name: null,
+                        documentType: document_type.PROFILE_PICTURE,
+                        appointmentId: null,
+                    },
+                ],
+                nextSkip: null,
+            });
         });
 
         it('returns paginated THERAPY_WORKSPACE docs for the owning counselor and calculates nextSkip from skip', async () => {

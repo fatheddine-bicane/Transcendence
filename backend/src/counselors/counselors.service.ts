@@ -5,6 +5,7 @@ import {
     slot_state,
 } from '../generated/prisma/enums.js';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
+import { profilePictureSelect } from '../docuemnts/profile-picture.select.js';
 import { resolvePagination } from '../common/pagination/resolve-pagination.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { ListCounselorsQueryDto } from './dto/list-counselors-query.dto.js';
@@ -24,19 +25,20 @@ const counselorListSelect = {
         select: {
             first_name: true,
             last_name: true,
+            documents: profilePictureSelect,
             profile: {
                 select: {
                     bio: true,
                     gender: true,
                     languages: {
-                        include: { language: true },
+                        select: { language: { select: { name: true } } },
                     },
                 },
             },
         },
     },
     specialties: {
-        include: { specialty: true },
+        select: { specialty: { select: { name: true } } },
     },
     _count: {
         select: {
@@ -47,6 +49,9 @@ const counselorListSelect = {
 
 const counselorDetailsSelect = {
     ...counselorListSelect,
+    users: {
+        select: { ...counselorListSelect.users.select, city: true },
+    },
     professional_title: true,
 } satisfies Prisma.counselorsSelect;
 
@@ -232,6 +237,7 @@ export class CounselorsService {
             counselorId: row.id,
             firstName: row.users.first_name,
             lastName: row.users.last_name,
+            profilePictureId: row.users.documents[0]?.id ?? null,
             bio: profile?.bio ?? null,
             gender: profile?.gender ?? null,
             expYears: row.exp_years,
@@ -247,5 +253,9 @@ export class CounselorsService {
     ): CounselorDetailsDto => ({
         ...this.toCounselorDto(row),
         title: row.professional_title,
+        city:
+            row.users.city?.trim().toLowerCase() === 'other'
+                ? null
+                : row.users.city,
     });
 }

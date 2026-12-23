@@ -103,6 +103,125 @@ async function authChangePassword(changePasswordToken: string, newPassword: stri
     return { data: { ok: true as const }, error: null };
 }
 
+type ProfileGender = 'MALE' | 'FEMALE' | 'OTHER';
+
+type ProfileApiPayload = {
+    firstName: string;
+    lastName: string;
+    email: string;
+    profilePictureId: number | null;
+    bio: string | null;
+    gender: ProfileGender | null;
+    languageIds: number[];
+};
+
+type AuthProfile = ProfileApiPayload & {
+    exists: boolean;
+};
+
+type UpdateProfileInput = {
+    firstName?: string;
+    lastName?: string;
+    bio?: string | null;
+    gender?: ProfileGender | null;
+};
+
+const EMPTY_PROFILE: AuthProfile = {
+    firstName: '',
+    lastName: '',
+    email: '',
+    profilePictureId: null,
+    bio: null,
+    gender: null,
+    languageIds: [],
+    exists: false,
+};
+
+async function authProfile(accessToken: string) {
+    const { data, error } = await apiFetchAuth<{ profile: ProfileApiPayload }>(
+        '/profiles/me',
+        {
+            method: 'GET',
+            logger,
+            caller: `${component}.profile`,
+        },
+        accessToken,
+    );
+
+    if (error) {
+        if (error instanceof ApiRequestError && error.status === 404) {
+            return { data: { ...EMPTY_PROFILE }, error: null };
+        }
+        return { data: null, error };
+    }
+
+    return {
+        data: { ...data.profile, exists: true } satisfies AuthProfile,
+        error: null,
+    };
+}
+
+async function authCreateProfile(accessToken: string, body: UpdateProfileInput) {
+    const { data, error } = await apiFetchAuth<{ profile: ProfileApiPayload }>(
+        '/profiles/me',
+        {
+            method: 'POST',
+            logger,
+            caller: `${component}.createProfile`,
+            body,
+        },
+        accessToken,
+    );
+
+    if (error) {
+        return { data: null, error };
+    }
+
+    return {
+        data: { ...data.profile, exists: true } satisfies AuthProfile,
+        error: null,
+    };
+}
+
+async function authUpdateProfile(accessToken: string, body: UpdateProfileInput) {
+    const { data, error } = await apiFetchAuth<{ profile: ProfileApiPayload }>(
+        '/profiles/me',
+        {
+            method: 'PATCH',
+            logger,
+            caller: `${component}.updateProfile`,
+            body,
+        },
+        accessToken,
+    );
+
+    if (error) {
+        return { data: null, error };
+    }
+
+    return {
+        data: { ...data.profile, exists: true } satisfies AuthProfile,
+        error: null,
+    };
+}
+
+async function authUpdatePassword(
+    accessToken: string,
+    currentPassword: string,
+    newPassword: string,
+) {
+    return apiFetchAuth<void>(
+        '/auth/change-password',
+        {
+            method: 'PATCH',
+            logger,
+            caller: `${component}.updatePassword`,
+            body: { currentPassword, newPassword },
+        },
+        accessToken,
+    );
+}
+
 /** Revoke Nest refresh-token family. Requires Bearer access + refresh cookie. */
 async function authSignOut(refreshToken: string, accessToken: string) {
     return apiFetchAuth<void>(
@@ -124,8 +243,12 @@ export {
     authSignIn,
     authSignOut,
     authChangePassword,
+    authProfile,
+    authCreateProfile,
+    authUpdateProfile,
+    authUpdatePassword,
     ApiMissingRefreshTokenError,
     ApiUnauthorizedError,
     ApiRequestError,
 };
-export type { SignInData };
+export type { AuthProfile, SignInData, UpdateProfileInput };

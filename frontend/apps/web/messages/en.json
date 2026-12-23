@@ -101,7 +101,10 @@
             "cancelDialogKeep": "Keep appointment",
             "cancelDialogConfirm": "Cancel appointment",
             "cancelSuccess": "Appointment canceled.",
-            "cancelFailed": "Could not cancel this appointment. Try again."
+            "cancelFailed": "Could not cancel this appointment. Try again.",
+            "joinCta": "Join",
+            "joining": "Joining…",
+            "joinFailed": "Could not join this appointment right now."
         },
         "counselor": {
             "greeting": {
@@ -630,12 +633,107 @@
         "invalid": "Invalid input.",
         "max100": "Must be at most 100 characters.",
         "max150": "Must be at most 150 characters.",
+        "max2000": "Must be at most 2000 characters.",
         "nonNegativeInt": "Must be a non-negative whole number.",
         "selectSpecialty": "Please select at least one clinical specialty.",
         "selectLanguage": "Please select at least one language of practice.",
         "positiveRate": "Session rate must be greater than 0.",
         "confirmCredentials": "Please confirm that your credentials are authentic.",
         "acceptPrivacy": "Please accept the platform privacy policy."
+    },
+    "appointmentPage": {
+        "title": "Appointment session",
+        "backToDashboard": "Back to dashboard",
+        "sessionTag": "Encrypted session",
+        "counselorTitle": "Counselor",
+        "patientTitle": "Patient",
+        "viewCounselorProfile": "View profile",
+        "meetTitle": "Google Meet",
+        "meetDescription": "Join the video call using the Google Meet link below.",
+        "openMeetLink": "Join Google Meet",
+        "meetLinkMissing": "Click below to generate or retrieve your Google Meet link.",
+        "getMeetLink": "Get Meet link",
+        "gettingMeetLink": "Getting link…",
+        "chatTitle": "Chat",
+        "chatPlaceholder": "Chat will be available here soon.",
+        "chat": {
+            "empty": "No messages yet. Say hello to start the conversation.",
+            "loadOlder": "Load older messages",
+            "loadingOlder": "Loading…",
+            "inputPlaceholder": "Type a message…",
+            "send": "Send",
+            "sending": "Sending…",
+            "live": "Live",
+            "connecting": "Connecting…",
+            "sendFailed": "Could not send message. Try again.",
+            "loadFailed": "Could not load messages."
+        },
+        "notFoundTitle": "Appointment not found",
+        "notFoundDescription": "This appointment does not exist or you no longer have access to it.",
+        "errorTitle": "Unable to load appointment",
+        "errorDescription": "We couldn't load this appointment right now. You can try again.",
+        "retry": "Try again"
+    },
+    "profileMenu": {
+        "accountMenu": "Account menu",
+        "viewProfile": "View profile"
+    },
+    "profilePage": {
+        "title": "Profile",
+        "description": "Manage your account details and password.",
+        "tabs": {
+            "profile": "Profile",
+            "password": "Password"
+        },
+        "picture": {
+            "label": "Profile photo",
+            "hint": "JPEG or PNG, up to 10 MB.",
+            "upload": "Upload photo",
+            "change": "Change photo",
+            "uploading": "Uploading…",
+            "remove": "Remove",
+            "removing": "Removing…",
+            "invalidType": "Please choose a JPEG or PNG image.",
+            "invalidSize": "Image must be smaller than 10 MB.",
+            "uploadSuccess": "Profile photo updated.",
+            "uploadFailed": "Could not upload profile photo. Please try again.",
+            "removeSuccess": "Profile photo removed.",
+            "removeFailed": "Could not remove profile photo. Please try again."
+        },
+        "profile": {
+            "title": "Profile details",
+            "description": "Update your personal details and contact information.",
+            "emailLabel": "Email",
+            "firstNameLabel": "First name",
+            "lastNameLabel": "Last name",
+            "phoneLabel": "Phone",
+            "phonePlaceholder": "0612345678",
+            "cityLabel": "City",
+            "cityPlaceholder": "Casablanca",
+            "genderLabel": "Gender",
+            "genderUnset": "Not specified",
+            "genderMale": "Male",
+            "genderFemale": "Female",
+            "genderOther": "Other",
+            "bioLabel": "Bio",
+            "bioPlaceholder": "Tell us a little about yourself",
+            "submit": "Save changes",
+            "submitting": "Saving...",
+            "successToast": "Profile updated."
+        },
+        "password": {
+            "title": "Change password",
+            "description": "Enter your current password and choose a strong new password.",
+            "currentPasswordLabel": "Current password",
+            "newPasswordLabel": "New password",
+            "confirmPasswordLabel": "Confirm new password",
+            "submit": "Update password",
+            "submitting": "Updating...",
+            "successToast": "Password updated."
+        },
+        "errorTitle": "Unable to load profile",
+        "errorDescription": "We couldn't load your profile right now. You can try again.",
+        "retry": "Try again"
     },
     "notFoundPage": {
         "title": "Page not found",

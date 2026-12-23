@@ -14,6 +14,7 @@ import { CounselorsModule } from './counselors/counselors.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { MatchingModule } from './matching/matching.module.js';
 import { PatientsModule } from './patients/patients.module.js';
+import { ProfilesModule } from './profiles/profiles.module.js';
 import { AppointmentsModule } from './appointments/appointments.module.js';
 import { SlotsModule } from './slots/slots.module.js';
 import { CleanCanceledSchedule } from './common/tasks/clean-canceled.schedule.js';
@@ -73,6 +74,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         CatalogModule,
         MatchingModule,
         PatientsModule,
+        ProfilesModule,
         AppointmentsModule,
         SlotsModule,
         DocuemntsModule,

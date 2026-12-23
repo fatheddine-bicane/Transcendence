@@ -109,6 +109,66 @@ Populate the database with 3 internals, 3 counselors, and 3 patients (password: 
 npm run db:seed -- --config prisma7.config.ts
 ```
 
+## Change your password
+
+Send `PATCH /auth/change-password` with a normal sign-in bearer token. Use the two fields below in the JSON body.
+
+```json
+{
+  "currentPassword": "ExampleCurrent@2026",
+  "newPassword": "ExampleNew@2026"
+}
+```
+
+A successful change returns `204 No Content`. A wrong current password returns `400 Bad Request` and leaves the account unchanged. Existing sessions stay signed in. The invited-staff flow still uses `POST /auth/change-password` with its temporary password-change token.
+
+## My profile API
+
+Patients and counselors can manage their own profile with an access token from sign-in or signup. Send `Authorization: Bearer <accessToken>` on each request. The server gets the account ID from the token.
+
+| Request | Success | If the profile is missing |
+| --- | --- | --- |
+| `GET /profiles/me` | `200` with the saved profile | `404` |
+| `POST /profiles/me` | `201` with the new profile | Creates it |
+| `PATCH /profiles/me` | `200` with the updated profile | `404` |
+
+Start with `GET`. Signup can leave the profile empty, while saving patient preferences or submitting a counselor application can create it. Use `POST` with `{}` to keep the signup names and create a blank profile. A second create returns `409` and leaves the account and profile unchanged.
+
+Both writes accept `firstName`, `lastName`, `bio` and `gender`. Names are trimmed and must contain 1–150 characters. The biography accepts 1–2,000 characters after trimming. Gender accepts `FEMALE`, `MALE` or `OTHER`. Send `null` to clear the biography or gender. An empty patch or an unexpected field returns `400`.
+
+For example, this `PATCH /profiles/me` body changes the first name and clears the biography. Omitted fields keep their values.
+
+```json
+{
+  "firstName": "Alex",
+  "bio": null
+}
+```
+
+The response wraps `firstName`, `lastName`, `email`, `bio`, `gender`, `languageIds` and `profilePictureId` in `profile`. Email, language IDs and the picture ID are read-only here. Patient preferences and counselor applications manage languages. For approved counselors, name, biography and gender changes are visible in the patient directory.
+
+Missing or invalid credentials return `401`. Internal accounts receive `403`. See the [profile HTTP tests](test/profiles.e2e-spec.ts) for examples.
+
+## Patient view of a counselor
+
+Use the `counselorId` returned by the directory or matching results in `GET /counselors/:id`. The endpoint requires a patient access token. An unknown or unapproved counselor returns `404`, even through a direct link.
+
+The response wraps `counselorId`, `firstName`, `lastName`, `profilePictureId`, `title`, `city`, `bio`, `gender`, `expYears`, `price`, `specialties`, `languages` and `openSlotCount` in `counselor`. The title comes from `counselors.professional_title` and the city from `users.city`. A missing city or the signup choice `other` returns `null`. Languages and specialties are arrays of names. Fetch availability separately when opening the booking page.
+
+Counselors can edit their names, biography and gender through `PATCH /profiles/me`. Professional title, license, experience, specialties, languages, city and price remain part of the application workflow. Approval does not unlock a second way to change these fields.
+
+## Profile pictures
+
+Pictures belong to the signed-in user. Patients and counselors can manage their own picture even before creating a profile. The directory, suggestions, counselor details and personal profile return the confirmed picture's document ID in `profilePictureId`, or `null` for initials. Use the documents API to change it.
+
+1. Send `POST /documents` with `{"documentType":"PROFILE_PICTURE","fileType":"image/jpeg","fileSize":4096}`. Use the actual byte count of the prepared JPEG or PNG. Files must be nonempty and smaller than 50 MiB.
+2. Send the exact bytes to the returned `uploadUrl` using `PUT` and the matching `Content-Type`. Only send the Nest bearer token to the API. Object storage needs the signed URL.
+3. Send `POST /documents/:documentId/uploaded` with `{}`. The backend checks the stored content type and image header. The old photo stays visible until confirmation succeeds. Replacement changes the database records in one transaction, then attempts to delete the old object from storage.
+4. Use `GET /documents?docType=PROFILE_PICTURE` for your own picture. `GET /documents/:documentId/download` issues a short-lived download URL to the owner, internal staff or a patient viewing an approved counselor's picture. Treat signed URLs as temporary credentials.
+5. Send `DELETE /documents/:documentId` as the owner to remove the picture. This leaves the profile and approval documents intact.
+
+The browser must be able to reach the configured storage endpoint. Local S3 requires the `s3` service and the web origin in `CORS_ORIGINS`.
+
 ## Counselor Approval API
 
 New counselors start in `DRAFT`. They appear in the review queue only after they submit a complete application. A reviewer can approve it, reject it, or request corrections. Each decision adds a new entry to the counselor’s feedback history.

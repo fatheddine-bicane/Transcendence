@@ -1,5 +1,6 @@
 import { CounselorsList } from '@/components/Counselors/CounselorsList';
 import { CounselorsPageHeader } from '@/components/Counselors/CounselorsPageHeader';
+import { getValidAccessToken, isPatientAccessToken } from '@/lib/api/auth';
 import { SUGGESTIONS_LIMIT, shouldShowSuggestedMatches } from '@/lib/matching';
 import { getQueryClient, HydrateClient, trpc } from '@/trpc/server';
 import { listCounselorsInputSchema } from '@/validation/list-counselors';
@@ -10,8 +11,12 @@ type CounselorsPageProps = {
 
 async function CounselorsPage({ searchParams }: CounselorsPageProps) {
     const queryClient = getQueryClient();
-    const filters = listCounselorsInputSchema.parse(await searchParams);
-    const showMatches = shouldShowSuggestedMatches(filters);
+    const [filters, accessToken] = await Promise.all([
+        searchParams.then((raw) => listCounselorsInputSchema.parse(raw)),
+        getValidAccessToken(),
+    ]);
+    const isPatient = accessToken != null && isPatientAccessToken(accessToken);
+    const showMatches = isPatient && shouldShowSuggestedMatches(filters);
 
     const prefetches: Promise<unknown>[] = [
         queryClient.query(trpc.counselors.list.queryOptions(filters)),
@@ -31,7 +36,7 @@ async function CounselorsPage({ searchParams }: CounselorsPageProps) {
         <HydrateClient>
             <div className="space-y-6">
                 <CounselorsPageHeader />
-                <CounselorsList filters={filters} />
+                <CounselorsList filters={filters} canViewSuggestions={isPatient} />
             </div>
         </HydrateClient>
     );

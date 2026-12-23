@@ -3,7 +3,7 @@ import type { CounselorApprovalDocumentType } from '@/lib/api/counselors/types';
 export type DocumentListItemDto = {
     documentId: number;
     name: string | null;
-    documentType: CounselorApprovalDocumentType | 'THERAPY_WORKSPACE';
+    documentType: CounselorApprovalDocumentType | 'THERAPY_WORKSPACE' | 'PROFILE_PICTURE';
     appointmentId: number | null;
 };
 
@@ -20,4 +20,9 @@ export type RequestUploadUrlResult = {
 export type ConfirmUploadResult = {
     documentId: number;
     status: 'PENDING' | 'UPLOADED';
+};
+
+export type DownloadUrlResult = {
+    documentId: number;
+    downloadUrl: string;
 };

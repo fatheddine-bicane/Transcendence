@@ -56,6 +56,7 @@ describe('Documents (e2e)', () => {
                 `https://mock-s3.local/download/${objectKey}`,
         ),
         checkObjectExists: vi.fn(async (_objectKey: string) => true),
+        checkProfilePicture: vi.fn(async (_objectKey: string) => true),
         deleteObject: vi.fn(async (_objectKey: string) => undefined),
     };
 
@@ -121,17 +122,31 @@ describe('Documents (e2e)', () => {
     }
 
     async function seedDocument(params: {
-        counselorId: number;
+        counselorId?: number;
+        userId?: number;
         documentType: document_type;
         status?: document_status;
         name?: string | null;
         appointmentId?: number | null;
         objectKey?: string;
     }) {
+        let resolvedUserId = params.userId;
+        if (resolvedUserId === undefined && params.counselorId !== undefined) {
+            const counselor = await prisma.counselors.findUniqueOrThrow({
+                where: { id: params.counselorId },
+                select: { user_id: true },
+            });
+            resolvedUserId = counselor.user_id;
+        }
+        if (resolvedUserId === undefined) {
+            throw new Error('seedDocument requires userId or counselorId');
+        }
+
         const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
         return await prisma.documents.create({
             data: {
-                counselor_id: params.counselorId,
+                user_id: resolvedUserId,
+                counselor_id: params.counselorId ?? null,
                 document_type: params.documentType,
                 status: params.status ?? document_status.UPLOADED,
                 name: params.name ?? null,
@@ -1118,6 +1133,202 @@ describe('Documents (e2e)', () => {
                     where: { id: workspaceDoc.id },
                 }),
             ).toBeNull();
+        });
+    });
+
+    // =========================================================================
+    // 6. PROFILE_PICTURE UPLOAD, REPLACEMENT & DOWNLOAD
+    // =========================================================================
+    describe('PROFILE_PICTURE flow', () => {
+        it('validates, replaces and removes a patient picture without sharing it with other accounts', async () => {
+            const patient = await createTestUser(
+                UserType.PATIENT,
+                'pic-patient@service.com',
+            );
+            const counselor = await createTestUser(
+                UserType.COUNSELOR,
+                'pic-counselor@service.com',
+            );
+
+            // Reject PDF for PROFILE_PICTURE
+            await request(app.getHttpServer())
+                .post('/documents')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .send({
+                    documentType: document_type.PROFILE_PICTURE,
+                    fileType: 'application/pdf',
+                    fileSize: 2048,
+                })
+                .expect(HttpStatus.BAD_REQUEST);
+
+            // Reject non-PROFILE_PICTURE upload by PATIENT
+            await request(app.getHttpServer())
+                .post('/documents')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .send({
+                    documentType: document_type.ID_CARD,
+                    fileType: 'image/png',
+                    fileSize: 2048,
+                })
+                .expect(HttpStatus.FORBIDDEN);
+
+            // Patient uploads first profile picture
+            const firstUpload = await request(app.getHttpServer())
+                .post('/documents')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .send({
+                    documentType: document_type.PROFILE_PICTURE,
+                    fileType: 'image/jpeg',
+                    fileSize: 4096,
+                })
+                .expect(HttpStatus.CREATED);
+
+            const firstDocId = firstUpload.body.documentId as number;
+            const firstDoc = await prisma.documents.findUniqueOrThrow({
+                where: { id: firstDocId },
+            });
+
+            mockS3Service.checkProfilePicture.mockResolvedValue(true);
+            await request(app.getHttpServer())
+                .post(`/documents/${firstDocId}/uploaded`)
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.OK);
+
+            // Patient uploads second profile picture -> replaces first on confirm
+            const secondUpload = await request(app.getHttpServer())
+                .post('/documents')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .send({
+                    documentType: document_type.PROFILE_PICTURE,
+                    fileType: 'image/png',
+                    fileSize: 2048,
+                })
+                .expect(HttpStatus.CREATED);
+
+            const secondDocId = secondUpload.body.documentId as number;
+            mockS3Service.checkProfilePicture.mockResolvedValueOnce(false);
+            await request(app.getHttpServer())
+                .post(`/documents/${secondDocId}/uploaded`)
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.CONFLICT);
+            const current = await request(app.getHttpServer())
+                .get('/documents?docType=PROFILE_PICTURE')
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.OK);
+            expect(current.body.documents).toMatchObject([
+                { documentId: firstDocId },
+            ]);
+            expect(mockS3Service.deleteObject).not.toHaveBeenCalled();
+
+            await request(app.getHttpServer())
+                .post(`/documents/${secondDocId}/uploaded`)
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.OK);
+
+            expect(mockS3Service.deleteObject).toHaveBeenCalledWith(
+                firstDoc.object_key,
+            );
+            expect(
+                await prisma.documents.findUnique({
+                    where: { id: firstDocId },
+                }),
+            ).toBeNull();
+
+            // A patient's picture stays private even when another user knows its ID.
+            await request(app.getHttpServer())
+                .get(`/documents/${secondDocId}/download`)
+                .set('Authorization', `Bearer ${counselor.accessToken}`)
+                .expect(HttpStatus.FORBIDDEN);
+            const downloadRes = await request(app.getHttpServer())
+                .get(`/documents/${secondDocId}/download`)
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.OK);
+
+            expect(downloadRes.body).toEqual({
+                documentId: secondDocId,
+                downloadUrl: expect.any(String),
+            });
+            await request(app.getHttpServer())
+                .delete(`/documents/${secondDocId}`)
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.OK);
+        });
+
+        it('keeps one picture when two tabs confirm different uploads at once', async () => {
+            const owner = await createTestUser(
+                UserType.COUNSELOR,
+                'tabs@example.com',
+            );
+            const pictures = await Promise.all(
+                ['a', 'b'].map((name) =>
+                    seedDocument({
+                        userId: owner.userId,
+                        documentType: document_type.PROFILE_PICTURE,
+                        status: document_status.PENDING,
+                        objectKey: `users/profile-pictures/${name}.png`,
+                    }),
+                ),
+            );
+            await Promise.all(
+                pictures.map((picture) =>
+                    request(app.getHttpServer())
+                        .post(`/documents/${picture.id}/uploaded`)
+                        .set('Authorization', `Bearer ${owner.accessToken}`)
+                        .expect(HttpStatus.OK),
+                ),
+            );
+            const remaining = await prisma.documents.findMany({
+                where: {
+                    user_id: owner.userId,
+                    document_type: document_type.PROFILE_PICTURE,
+                },
+            });
+            expect(remaining).toHaveLength(1);
+            expect(remaining[0].status).toBe(document_status.UPLOADED);
+            expect(mockS3Service.deleteObject).toHaveBeenCalledTimes(1);
+            expect(mockS3Service.deleteObject).not.toHaveBeenCalledWith(
+                remaining[0].object_key,
+            );
+        });
+
+        it('only shares confirmed counselor pictures with patients while the counselor is approved', async () => {
+            const api = request(app.getHttpServer());
+            const owner = await createTestUser(
+                UserType.COUNSELOR,
+                'picture-owner@example.com',
+            );
+            const patient = await createTestUser(
+                UserType.PATIENT,
+                'viewer@example.com',
+            );
+            const picture = await prisma.documents.create({
+                data: {
+                    document_type: 'PROFILE_PICTURE',
+                    object_key: 'users/profile-pictures/example.png',
+                    user_id: owner.userId,
+                    status: 'UPLOADED',
+                },
+            });
+            const path = `/documents/${picture.id}`;
+            const view = () =>
+                api
+                    .get(path + '/download')
+                    .set('Authorization', `Bearer ${patient.accessToken}`);
+            await view().expect(HttpStatus.FORBIDDEN);
+            await prisma.counselors.update({
+                where: { user_id: owner.userId },
+                data: { review_status: 'APPROVED' },
+            });
+            await view().expect(HttpStatus.OK);
+            await api
+                .delete(path)
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.FORBIDDEN);
+            await api
+                .delete(path)
+                .set('Authorization', `Bearer ${owner.accessToken}`)
+                .expect(HttpStatus.OK);
+            await view().expect(HttpStatus.NOT_FOUND);
         });
     });
 });

@@ -14,6 +14,7 @@ import {
 import { Button } from '@repo/ui/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components/ui/card';
 import { BookableSlotCard } from '@/components/Counselors/BookableSlotCard';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Link } from '@/i18n/navigation';
 import { routes } from '@/lib/routes';
 import { initials } from '@/lib/utils';
@@ -67,12 +68,13 @@ function CounselorDetails({ counselorId }: CounselorDetailsProps) {
                                     />
                                 </div>
                             ) : (
-                                <div
-                                    className="border-sidebar-border bg-primary-lighter text-primary flex size-32 items-center justify-center rounded-2xl border text-2xl font-semibold"
-                                    aria-hidden
-                                >
-                                    {initials(counselor.firstName, counselor.lastName)}
-                                </div>
+                                <UserAvatar
+                                    profilePictureId={counselor.profilePictureId}
+                                    fallback={initials(counselor.firstName, counselor.lastName)}
+                                    alt={fullName}
+                                    size={128}
+                                    className="size-32 rounded-2xl text-2xl"
+                                />
                             )}
                         </div>
 

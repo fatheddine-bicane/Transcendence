@@ -101,7 +101,10 @@
             "cancelDialogKeep": "الإبقاء على الموعد",
             "cancelDialogConfirm": "إلغاء الموعد",
             "cancelSuccess": "تم إلغاء الموعد.",
-            "cancelFailed": "تعذر إلغاء هذا الموعد. حاول مرة أخرى."
+            "cancelFailed": "تعذر إلغاء هذا الموعد. حاول مرة أخرى.",
+            "joinCta": "انضمام",
+            "joining": "جارٍ الانضمام…",
+            "joinFailed": "تعذر الانضمام إلى هذا الموعد حاليًا."
         },
         "counselor": {
             "greeting": {
@@ -630,12 +633,107 @@
         "invalid": "إدخال غير صالح.",
         "max100": "يجب ألا يتجاوز 100 حرف.",
         "max150": "يجب ألا يتجاوز 150 حرفًا.",
+        "max2000": "يجب ألا يتجاوز 2000 حرف.",
         "nonNegativeInt": "يجب أن يكون عددًا صحيحًا غير سالب.",
         "selectSpecialty": "يرجى اختيار تخصص سريري واحد على الأقل.",
         "selectLanguage": "يرجى اختيار لغة جلسات واحدة على الأقل.",
         "positiveRate": "يجب أن يكون سعر الجلسة أكبر من 0.",
         "confirmCredentials": "يرجى التأكيد على صحة مستنداتك وشهاداتك.",
         "acceptPrivacy": "يرجى الموافقة على سياسة الخصوصية الخاصة بالمنصة."
+    },
+    "appointmentPage": {
+        "title": "جلسة الموعد",
+        "backToDashboard": "العودة إلى لوحة التحكم",
+        "sessionTag": "جلسة مشفرة",
+        "counselorTitle": "المستشار",
+        "patientTitle": "المريض",
+        "viewCounselorProfile": "عرض الملف الشخصي",
+        "meetTitle": "Google Meet",
+        "meetDescription": "انضم إلى مكالمة الفيديو باستخدام رابط Google Meet أدناه.",
+        "openMeetLink": "الانضمام عبر Google Meet",
+        "meetLinkMissing": "انقر أدناه لإنشاء أو استرجاع رابط Google Meet الخاص بك.",
+        "getMeetLink": "الحصول على رابط Meet",
+        "gettingMeetLink": "جارٍ جلب الرابط…",
+        "chatTitle": "المحادثة",
+        "chatPlaceholder": "ستتوفر المحادثة هنا قريبًا.",
+        "chat": {
+            "empty": "لا توجد رسائل بعد. ألقِ التحية لبدء المحادثة.",
+            "loadOlder": "تحميل رسائل أقدم",
+            "loadingOlder": "جارٍ التحميل…",
+            "inputPlaceholder": "اكتب رسالة…",
+            "send": "إرسال",
+            "sending": "جارٍ الإرسال…",
+            "live": "مباشر",
+            "connecting": "جارٍ الاتصال…",
+            "sendFailed": "تعذر إرسال الرسالة. حاول مرة أخرى.",
+            "loadFailed": "تعذر تحميل الرسائل."
+        },
+        "notFoundTitle": "الموعد غير موجود",
+        "notFoundDescription": "هذا الموعد غير موجود أو لم يعد لديك صلاحية الوصول إليه.",
+        "errorTitle": "تعذر تحميل الموعد",
+        "errorDescription": "تعذر تحميل هذا الموعد حاليًا. يمكنك المحاولة مرة أخرى.",
+        "retry": "حاول مرة أخرى"
+    },
+    "profileMenu": {
+        "accountMenu": "قائمة الحساب",
+        "viewProfile": "عرض الملف الشخصي"
+    },
+    "profilePage": {
+        "title": "الملف الشخصي",
+        "description": "إدارة بيانات حسابك وكلمة المرور.",
+        "tabs": {
+            "profile": "الملف الشخصي",
+            "password": "كلمة المرور"
+        },
+        "picture": {
+            "label": "صورة الملف الشخصي",
+            "hint": "JPEG أو PNG، بحد أقصى 10 ميجابايت.",
+            "upload": "رفع صورة",
+            "change": "تغيير الصورة",
+            "uploading": "جارٍ الرفع…",
+            "remove": "إزالة",
+            "removing": "جارٍ الإزالة…",
+            "invalidType": "يرجى اختيار صورة بصيغة JPEG أو PNG.",
+            "invalidSize": "يجب أن يكون حجم الصورة أقل من 10 ميجابايت.",
+            "uploadSuccess": "تم تحديث صورة الملف الشخصي.",
+            "uploadFailed": "تعذر رفع صورة الملف الشخصي. يرجى المحاولة مرة أخرى.",
+            "removeSuccess": "تمت إزالة صورة الملف الشخصي.",
+            "removeFailed": "تعذر إزالة صورة الملف الشخصي. يرجى المحاولة مرة أخرى."
+        },
+        "profile": {
+            "title": "بيانات الملف الشخصي",
+            "description": "قم بتحديث بياناتك الشخصية ومعلومات الاتصال الخاصة بك.",
+            "emailLabel": "البريد الإلكتروني",
+            "firstNameLabel": "الاسم الأول",
+            "lastNameLabel": "اسم العائلة",
+            "phoneLabel": "رقم الهاتف",
+            "phonePlaceholder": "0612345678",
+            "cityLabel": "المدينة",
+            "cityPlaceholder": "الدار البيضاء",
+            "genderLabel": "الجنس",
+            "genderUnset": "غير محدد",
+            "genderMale": "ذكر",
+            "genderFemale": "أنثى",
+            "genderOther": "آخر",
+            "bioLabel": "نبذة شخصية",
+            "bioPlaceholder": "أخبرنا قليلاً عن نفسك",
+            "submit": "حفظ التغييرات",
+            "submitting": "جارٍ الحفظ...",
+            "successToast": "تم تحديث الملف الشخصي."
+        },
+        "password": {
+            "title": "تغيير كلمة المرور",
+            "description": "أدخل كلمة المرور الحالية واختر كلمة مرور جديدة قوية.",
+            "currentPasswordLabel": "كلمة المرور الحالية",
+            "newPasswordLabel": "كلمة المرور الجديدة",
+            "confirmPasswordLabel": "تأكيد كلمة المرور الجديدة",
+            "submit": "تحديث كلمة المرور",
+            "submitting": "جارٍ التحديث...",
+            "successToast": "تم تحديث كلمة المرور."
+        },
+        "errorTitle": "تعذر تحميل الملف الشخصي",
+        "errorDescription": "تعذر تحميل ملفك الشخصي حاليًا. يمكنك المحاولة مرة أخرى.",
+        "retry": "حاول مرة أخرى"
     },
     "notFoundPage": {
         "title": "الصفحة غير موجودة",

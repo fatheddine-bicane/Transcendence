@@ -40,6 +40,7 @@ const routes = {
     signIn: '/',
     changePassword: '/change-password',
     dashboard: '/dashboard',
+    profile: '/dashboard/profile',
     users: '/dashboard/users',
     usersList,
     usersPage: (page: number) => usersList({ page }),

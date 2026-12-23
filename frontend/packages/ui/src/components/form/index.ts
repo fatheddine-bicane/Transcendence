@@ -6,6 +6,7 @@ import { FormSubmitError } from './form-submit-error';
 import { PasswordField } from './password-field';
 import { SubmitButton } from './submit-button';
 import { TextField } from './text-field';
+import { TextareaField } from './textarea-field';
 
 export { AppForm } from './form';
 
@@ -14,6 +15,7 @@ export const { useAppForm, withForm } = createFormHook({
     formContext,
     fieldComponents: {
         TextField,
+        TextareaField,
         PasswordField,
         CheckboxField,
         DateTimeField,

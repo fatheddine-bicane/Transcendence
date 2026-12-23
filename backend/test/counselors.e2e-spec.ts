@@ -8,12 +8,10 @@ import { AuthModule } from '../src/auth/auth.module.js';
 import { AuthenticationGuard } from '../src/auth/guards/authentication.guard.js';
 import { AuthorizationGuard } from '../src/auth/guards/authorization.guard.js';
 import { CounselorsModule } from '../src/counselors/counselors.module.js';
-import {
-    counselors_review_status,
-    slot_state,
-} from '../src/generated/prisma/enums.js';
+import { counselors_review_status } from '../src/generated/prisma/enums.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { ProfilesModule } from '../src/profiles/profiles.module.js';
 import { RedisModule } from '../src/redis/redis.module.js';
 import { seedSystemRoles } from '../src/roles/seed-system-roles.js';
 import { UserType } from '../src/users/enums/user-type.enum.js';
@@ -61,6 +59,8 @@ describe('Counselors (e2e)', () => {
         reviewStatus?: counselors_review_status;
         price?: number | null;
         expYears?: number | null;
+        title?: string;
+        city?: string;
         bio?: string;
         specialtyIds?: number[];
         languageIds?: number[];
@@ -77,6 +77,10 @@ describe('Counselors (e2e)', () => {
                     input.reviewStatus ?? counselors_review_status.APPROVED,
                 price: input.price ?? null,
                 exp_years: input.expYears ?? null,
+                professional_title: input.title,
+                users: input.city
+                    ? { update: { city: input.city } }
+                    : undefined,
                 ...(input.specialtyIds?.length
                     ? {
                           specialties: {
@@ -120,6 +124,7 @@ describe('Counselors (e2e)', () => {
                 RedisModule,
                 AuthModule,
                 CounselorsModule,
+                ProfilesModule,
                 JwtModule.register({
                     global: true,
                     secret: process.env.JWT_SECRET_KEY || 'secret-key-test',
@@ -208,6 +213,161 @@ describe('Counselors (e2e)', () => {
                 openSlotCount: 0,
             }),
         );
+    });
+
+    it('returns only patient-facing details for the counselor ID from the directory', async () => {
+        const patient = await signUp(UserType.PATIENT, 'viewer@test.com');
+        const specialty = await prisma.specialties.create({
+            data: { name: 'Stress' },
+        });
+        const language = await prisma.languages.create({
+            data: { name: 'Arabic' },
+        });
+        const approved = await provisionCounselor({
+            email: 'private@test.com',
+            firstName: 'Aya',
+            lastName: 'Salim',
+            title: 'Counselor',
+            city: 'Rabat',
+            expYears: 6,
+            price: 250,
+            bio: 'I help with stress.',
+            specialtyIds: [specialty.id],
+            languageIds: [language.id],
+        });
+        const picture = await prisma.documents.create({
+            data: {
+                document_type: 'PROFILE_PICTURE',
+                object_key: 'users/profile-pictures/current.png',
+                user_id: approved.userId,
+                status: 'UPLOADED',
+            },
+        });
+        await prisma.documents.createMany({
+            data: [
+                {
+                    user_id: approved.userId,
+                    document_type: 'PROFILE_PICTURE',
+                    object_key: 'pending.jpeg',
+                },
+                {
+                    user_id: approved.userId,
+                    document_type: 'ID_CARD',
+                    object_key: 'private.pdf',
+                    status: 'UPLOADED',
+                },
+            ],
+        });
+        const token = `Bearer ${patient.accessToken}`;
+        const list = await request(app.getHttpServer())
+            .get('/counselors')
+            .set('Authorization', token)
+            .expect(HttpStatus.OK);
+        const { counselorId } = list.body.counselors[0];
+        expect(counselorId).toBe(approved.counselorId);
+        expect(list.body.counselors[0].profilePictureId).toBe(picture.id);
+        expect(list.body.counselors[0]).not.toHaveProperty('city');
+        const detail = await request(app.getHttpServer())
+            .get(`/counselors/${counselorId}`)
+            .set('Authorization', token)
+            .expect(HttpStatus.OK);
+        expect(detail.body).toEqual({
+            counselor: {
+                counselorId,
+                profilePictureId: picture.id,
+                firstName: 'Aya',
+                lastName: 'Salim',
+                title: 'Counselor',
+                city: 'Rabat',
+                expYears: 6,
+                price: 250,
+                bio: 'I help with stress.',
+                gender: null,
+                specialties: ['Stress'],
+                languages: ['Arabic'],
+                openSlotCount: 0,
+            },
+        });
+    });
+
+    it('publishes biography edits without letting an approved counselor change credentials', async () => {
+        const patient = await signUp(UserType.PATIENT, 'viewer@test.com');
+        const approved = await provisionCounselor({
+            email: 'author@test.com',
+            firstName: 'Aya',
+            lastName: 'Salim',
+            title: 'Counselor',
+            bio: 'Original biography',
+        });
+        const api = request(app.getHttpServer());
+        const edit = (body: object) =>
+            api
+                .patch('/profiles/me')
+                .set('Authorization', `Bearer ${approved.accessToken}`)
+                .send(body);
+        await edit({ bio: 'New biography' }).expect(HttpStatus.OK);
+        await edit({ bio: 'Rejected', professionalTitle: 'Doctor' }).expect(
+            HttpStatus.BAD_REQUEST,
+        );
+        const { body } = await api
+            .get(`/counselors/${approved.counselorId}`)
+            .set('Authorization', `Bearer ${patient.accessToken}`)
+            .expect(HttpStatus.OK);
+        expect(body.counselor).toMatchObject({
+            bio: 'New biography',
+            title: 'Counselor',
+            city: null,
+        });
+    });
+
+    it('handles a missing profile and the private city choice', async () => {
+        const patient = await signUp(UserType.PATIENT, 'viewer@test.com');
+        const approved = await provisionCounselor({
+            email: 'minimal@test.com',
+            firstName: 'Aya',
+            lastName: 'Salim',
+            city: 'other',
+        });
+        const { body } = await request(app.getHttpServer())
+            .get(`/counselors/${approved.counselorId}`)
+            .set('Authorization', `Bearer ${patient.accessToken}`)
+            .expect(HttpStatus.OK);
+        expect(body.counselor).toMatchObject({
+            title: null,
+            profilePictureId: null,
+            city: null,
+            bio: null,
+            languages: [],
+            specialties: [],
+        });
+    });
+
+    it('checks approval and patient access even when opening a direct link', async () => {
+        const patient = await signUp(UserType.PATIENT, 'viewer@test.com');
+        const pending = await provisionCounselor({
+            email: 'pending@test.com',
+            firstName: 'Pending',
+            lastName: 'Review',
+            reviewStatus: counselors_review_status.PENDING,
+        });
+        const url = `/counselors/${pending.counselorId}`;
+        await request(app.getHttpServer())
+            .get(url)
+            .expect(HttpStatus.UNAUTHORIZED);
+        await request(app.getHttpServer())
+            .get(url)
+            .set('Authorization', `Bearer ${pending.accessToken}`)
+            .expect(HttpStatus.FORBIDDEN);
+        for (const path of [url, '/counselors/0']) {
+            await request(app.getHttpServer())
+                .get(path)
+                .set('Authorization', `Bearer ${patient.accessToken}`)
+                .expect(HttpStatus.NOT_FOUND);
+        }
+        await request(app.getHttpServer())
+            .get('/counselors/invalid')
+            .set('Authorization', `Bearer ${patient.accessToken}`)
+            .expect(HttpStatus.BAD_REQUEST);
     });
 
     it('filters by q, specialtyId, languageId, and price range', async () => {

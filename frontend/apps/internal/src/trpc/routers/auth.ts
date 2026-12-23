@@ -4,8 +4,13 @@ import { REQUEST_ID_HEADER } from '@repo/logger/schema';
 import { logger } from '@/lib/logger.server';
 import {
     authChangePassword,
+    authCreateProfile,
+    authProfile,
     authSignIn,
     authSignOut,
+    authUpdatePassword,
+    authUpdateProfile,
+    ApiRequestError,
     ApiUnauthorizedError,
     isInternalAccessToken,
 } from '@/lib/api/auth';
@@ -18,6 +23,7 @@ import {
     setAuthCookies,
 } from '@repo/api/auth/cookies';
 import { changePasswordSchema } from '@/validation/change-password';
+import { updatePasswordSchema, updateProfileSchema } from '@/validation/profile';
 import { signInSchema } from '@/validation/sign-in';
 import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/init';
 import { mapApiError } from '@/trpc/map-api-error';
@@ -32,6 +38,54 @@ export const authRouter = createTRPCRouter({
         }
         return data;
     }),
+
+    profile: authenticatedProcedure.query(async ({ ctx }) => {
+        const { data, error } = await authProfile(ctx.accessToken);
+        if (error) {
+            mapApiError(error);
+        }
+        return data;
+    }),
+
+    updateProfile: authenticatedProcedure
+        .input(updateProfileSchema)
+        .mutation(async ({ ctx, input }) => {
+            const payload = {
+                firstName: input.firstName,
+                lastName: input.lastName,
+                gender: input.gender || null,
+                bio: input.bio || null,
+            };
+
+            const updated = await authUpdateProfile(ctx.accessToken, payload);
+            if (!updated.error) {
+                return updated.data;
+            }
+
+            if (updated.error instanceof ApiRequestError && updated.error.status === 404) {
+                const created = await authCreateProfile(ctx.accessToken, payload);
+                if (created.error) {
+                    mapApiError(created.error);
+                }
+                return created.data;
+            }
+
+            mapApiError(updated.error);
+        }),
+
+    updatePassword: authenticatedProcedure
+        .input(updatePasswordSchema)
+        .mutation(async ({ ctx, input }) => {
+            const { error } = await authUpdatePassword(
+                ctx.accessToken,
+                input.currentPassword,
+                input.newPassword,
+            );
+            if (error) {
+                mapApiError(error);
+            }
+            return { ok: true as const };
+        }),
 
     signIn: baseProcedure.input(signInSchema).mutation(async ({ ctx, input }) => {
         const { data, error } = await authSignIn(input.email, input.password);

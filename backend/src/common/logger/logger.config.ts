@@ -75,6 +75,8 @@ const REQUEST_ID_PATTERN = /^[A-Za-z0-9-_]{1,64}$/;
 // Fields that must never end up in a log line, wherever they appear.
 export const REDACTED_PATHS = [
     'password',
+    'currentPassword',
+    'newPassword',
     'token',
     'secret',
     'authorization',
@@ -82,6 +84,8 @@ export const REDACTED_PATHS = [
     'apiKey',
     'refreshToken',
     '*.password',
+    '*.currentPassword',
+    '*.newPassword',
     '*.token',
     '*.secret',
     '*.authorization',

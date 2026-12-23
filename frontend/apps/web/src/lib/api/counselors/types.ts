@@ -4,6 +4,7 @@ export type CounselorDto = {
     counselorId: number;
     firstName: string;
     lastName: string;
+    profilePictureId?: number | null;
     bio: string | null;
     gender: CounselorGender | null;
     expYears: number | null;
