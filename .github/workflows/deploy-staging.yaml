@@ -1,0 +1,46 @@
+name: Deploy staging
+
+on:
+  workflow_run:
+    workflows: ["Publish images (staging)"]
+    types: [completed]
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.37.2
+
+      - uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Save DOKS kubeconfig
+        run: doctl kubernetes cluster kubeconfig save nafscare-staging-cluster
+
+      - name: Apply Traefik ingress controller
+        run: kubectl apply -k infra/k8s/traefik
+
+      - name: Recreate migration job and apply staging overlay
+        run: |
+          kubectl -n nafs-apps delete job backend-migrate --ignore-not-found
+          kubectl apply -k infra/k8s/apps/overlays/staging
+          kubectl -n nafs-apps wait --for=condition=complete job/backend-migrate --timeout=180s
+
+      - name: Rollout app deployments
+        run: |
+          kubectl -n nafs-apps rollout restart deployment/backend deployment/web deployment/internal
+          kubectl -n nafs-apps rollout status deployment/backend --timeout=180s
+          kubectl -n nafs-apps rollout status deployment/web --timeout=180s
+          kubectl -n nafs-apps rollout status deployment/internal --timeout=180s
