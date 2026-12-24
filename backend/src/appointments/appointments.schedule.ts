@@ -7,10 +7,16 @@ import { appointment_state } from '../generated/prisma/enums.js';
 export class AppointmentsSchedule {
     private readonly logger = new Logger(AppointmentsSchedule.name);
 
-    constructor(private readonly prisma: PrismaService) {}
+    constructor(private readonly prisma: PrismaService) { }
 
     @Cron(CronExpression.EVERY_MINUTE)
     async finalizeEndedAppointments(targetDate: Date = new Date()) {
+        this.logger.log(
+            {
+                targetDate
+            },
+            'checking appointments',
+        );
         const [completed, noShow] = await this.prisma.$transaction([
             this.prisma.appointments.updateMany({
                 where: {
@@ -32,15 +38,13 @@ export class AppointmentsSchedule {
             }),
         ]);
 
-        if (completed.count > 0 || noShow.count > 0) {
-            this.logger.log(
-                {
-                    completed_appointments: completed.count,
-                    no_show_appointments: noShow.count,
-                },
-                'Finalized ended appointments',
-            );
-        }
+        this.logger.log(
+            {
+                completed_appointments: completed.count,
+                no_show_appointments: noShow.count,
+            },
+            'Finalized ended appointments',
+        );
 
         return {
             completedCount: completed.count,
