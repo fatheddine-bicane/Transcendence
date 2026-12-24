@@ -1,0 +1,16 @@
+- op: add
+  path: /spec/tls/0/hosts/-
+  value: mailpit.localhost
+- op: add
+  path: /spec/rules/-
+  value:
+    host: mailpit.localhost
+    http:
+      paths:
+        - path: /
+          pathType: Prefix
+          backend:
+            service:
+              name: mailpit
+              port:
+                number: 8025

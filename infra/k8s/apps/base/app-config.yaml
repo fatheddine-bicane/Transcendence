@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nafs-apps-config
+  labels:
+    app.kubernetes.io/part-of: nafs
+    app.kubernetes.io/component: config
+data:
+  # Non-secret runtime config (override per overlay as needed)
+  CORS_ORIGINS: "https://app.localhost:8443,https://internal.localhost:8443"
+  MAX_POOL_CONNECTIONS: "10"
+  MIN_POOL_CONNECTIONS: "2"
+  POSTGRES_PORT: "5432"
+  # S3 (local Compose/SeaweedFS defaults; staging/prod overlays override for Spaces)
+  AWS_BUCKET_NAME: "transcendence-documents"
+  AWS_S3_REGION: "us-east-1"
+  AWS_S3_ENDPOINT: "http://s3:8333"
+  AWS_S3_PUBLIC_ENDPOINT: "http://localhost:8333"
+  # Mail
+  SMTP_HOST: "mailpit"
+  SMTP_PORT: "1025"
+  MAIL_FROM: "noreply@nafscare.casa"
+  INTERNAL_APP_URL: "https://internal.localhost:8443"

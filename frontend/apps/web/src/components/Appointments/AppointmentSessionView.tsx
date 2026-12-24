@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ExternalLink, MessageSquare, Video } from 'lucide-react';
+import Image from 'next/image';
+import { useMutation } from '@tanstack/react-query';
+import { ArrowLeft, ExternalLink, Video } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Button, buttonVariants } from '@repo/ui/components/ui/button';
 import {
@@ -12,8 +13,9 @@ import {
     CardHeader,
     CardTitle,
 } from '@repo/ui/components/ui/card';
-import { Skeleton } from '@repo/ui/components/ui/skeleton';
 import { toast } from '@repo/ui/components/ui/toast';
+import { AppointmentChatBox } from '@/components/Appointments/AppointmentChatBox';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Link } from '@/i18n/navigation';
 import type { UserAppointmentDto } from '@/lib/api/appointments/types';
 import { routes } from '@/lib/routes';
@@ -23,19 +25,31 @@ import { getClientErrorMessage } from '@/trpc/get-client-error-message';
 
 type AppointmentSessionViewProps = {
     appointment: UserAppointmentDto;
+    viewer: 'patient' | 'counselor';
+    currentUserId: number | null;
+    socketUrl: string;
+    socketToken: string | null;
     initialMeetLink?: string;
 };
 
-function AppointmentSessionView({ appointment, initialMeetLink }: AppointmentSessionViewProps) {
+const SESSION_MINUTES = 50;
+
+function AppointmentSessionView({
+    appointment,
+    viewer,
+    currentUserId,
+    socketUrl,
+    socketToken,
+    initialMeetLink,
+}: AppointmentSessionViewProps) {
     const t = useTranslations('appointmentPage');
     const tAppointments = useTranslations('dashboardPage.appointments');
+    const tCard = useTranslations('counselorsPage.card');
     const format = useFormatter();
     const trpc = useTRPC();
     const [meetLink, setMeetLink] = useState<string | null>(initialMeetLink ?? null);
-
-    const { data: counselor, isPending: isCounselorPending } = useQuery(
-        trpc.counselors.get.queryOptions({ id: appointment.couselorId }),
-    );
+    const isPatient = viewer === 'patient';
+    const counselor = appointment.counselor;
 
     const joinMutation = useMutation(
         trpc.appointments.join.mutationOptions({
@@ -58,6 +72,10 @@ function AppointmentSessionView({ appointment, initialMeetLink }: AppointmentSes
     const counselorName = counselor
         ? `${counselor.firstName} ${counselor.lastName}`.trim()
         : tAppointments('counselorLabel', { id: appointment.couselorId });
+    const patient = appointment.patient;
+    const patientName = patient
+        ? `${patient.firstName} ${patient.lastName}`.trim()
+        : tAppointments('patientLabel', { id: appointment.patientId });
 
     return (
         <div className="space-y-6">
@@ -81,65 +99,169 @@ function AppointmentSessionView({ appointment, initialMeetLink }: AppointmentSes
                 <div className="space-y-6 lg:col-span-1">
                     <Card>
                         <CardHeader>
-                            <CardTitle>{t('counselorTitle')}</CardTitle>
+                            <CardTitle>
+                                {isPatient ? t('counselorTitle') : t('patientTitle')}
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
-                            {isCounselorPending && !counselor ? (
-                                <div className="flex items-center gap-3">
-                                    <Skeleton className="size-12 rounded-full" />
-                                    <div className="space-y-2">
-                                        <Skeleton className="h-4 w-36" />
-                                        <Skeleton className="h-3 w-24" />
-                                    </div>
-                                </div>
-                            ) : (
+                            {!isPatient ? (
                                 <>
-                                    <div className="flex items-center gap-3">
-                                        <div className="bg-primary-lighter text-primary flex size-12 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
-                                            {counselor
-                                                ? initials(counselor.firstName, counselor.lastName)
-                                                : `#${appointment.couselorId}`}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="truncate font-semibold">
-                                                {counselorName}
+                                    <div className="flex items-center gap-3.5">
+                                        <UserAvatar
+                                            profilePictureId={patient?.profilePictureId}
+                                            fallback={
+                                                patient
+                                                    ? initials(patient.firstName, patient.lastName)
+                                                    : `#${appointment.patientId}`
+                                            }
+                                            alt={patientName}
+                                            size={64}
+                                            className="size-16 text-base"
+                                        />
+                                        <div className="min-w-0 pt-px">
+                                            <p className="text-neutral-light truncate text-lg leading-6.5 font-semibold">
+                                                {patientName}
                                             </p>
-                                            {counselor?.title ? (
-                                                <p className="text-muted-foreground truncate text-sm">
-                                                    {counselor.title}
-                                                </p>
-                                            ) : null}
+                                            <p className="text-foreground text-sm leading-5">
+                                                {t('patientTitle')}
+                                            </p>
                                         </div>
                                     </div>
 
-                                    {counselor?.specialties && counselor.specialties.length > 0 ? (
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {counselor.specialties.map((specialty) => (
-                                                <span
-                                                    key={specialty}
-                                                    className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs font-medium"
+                                    {patient?.languages && patient.languages.length > 0 ? (
+                                        <ul className="flex flex-wrap gap-1.5">
+                                            {patient.languages.map((language) => (
+                                                <li
+                                                    key={language}
+                                                    className="bg-background text-popover-foreground rounded-lg px-2.5 py-1 text-xs font-medium tracking-[0.02em]"
                                                 >
-                                                    {specialty}
-                                                </span>
+                                                    {language}
+                                                </li>
                                             ))}
-                                        </div>
+                                        </ul>
                                     ) : null}
 
-                                    {counselor?.bio ? (
-                                        <p className="text-muted-foreground line-clamp-4 text-sm">
-                                            {counselor.bio}
+                                    {patient?.primaryConcern ? (
+                                        <ul className="flex flex-wrap gap-1.5">
+                                            <li className="border-sidebar-border text-neutral-light rounded-full border px-2.75 py-0.75 text-xs font-medium tracking-[0.02em]">
+                                                {patient.primaryConcern}
+                                            </li>
+                                        </ul>
+                                    ) : null}
+
+                                    {patient?.bio ? (
+                                        <p className="text-foreground line-clamp-4 text-sm leading-5 italic">
+                                            &ldquo;{patient.bio}&rdquo;
+                                        </p>
+                                    ) : null}
+                                </>
+                            ) : (
+                                <>
+                                    <div className="flex items-center gap-3.5">
+                                        <UserAvatar
+                                            profilePictureId={counselor?.profilePictureId}
+                                            fallback={
+                                                counselor
+                                                    ? initials(
+                                                          counselor.firstName,
+                                                          counselor.lastName,
+                                                      )
+                                                    : `#${appointment.couselorId}`
+                                            }
+                                            alt={counselorName}
+                                            size={64}
+                                            className="size-16 text-base"
+                                        />
+                                        <div className="min-w-0 pt-px">
+                                            <p className="bg-primary-lighter text-primary-light inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium tracking-[0.02em]">
+                                                <Image
+                                                    src="/icons/sgg-verified.svg"
+                                                    alt=""
+                                                    width={13}
+                                                    height={12}
+                                                    className="shrink-0"
+                                                    aria-hidden
+                                                />
+                                                {tCard('verified')}
+                                            </p>
+                                            <p className="text-neutral-light mt-1 truncate text-lg leading-6.5 font-semibold">
+                                                {counselorName}
+                                            </p>
+                                            <p className="text-foreground text-sm leading-5">
+                                                {counselor?.title || tCard('role')}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {counselor?.expYears != null ? (
+                                        <p className="text-foreground text-xs font-medium tracking-[0.02em]">
+                                            {tCard('experience', { years: counselor.expYears })}
                                         </p>
                                     ) : null}
 
-                                    <Link
-                                        href={routes.counselor(appointment.couselorId)}
-                                        className={buttonVariants({
-                                            variant: 'outline',
-                                            size: 'sm',
-                                        })}
-                                    >
-                                        {t('viewCounselorProfile')}
-                                    </Link>
+                                    {counselor?.languages && counselor.languages.length > 0 ? (
+                                        <ul className="flex flex-wrap gap-1.5">
+                                            {counselor.languages.map((language) => (
+                                                <li
+                                                    key={language}
+                                                    className="bg-background text-popover-foreground rounded-lg px-2.5 py-1 text-xs font-medium tracking-[0.02em]"
+                                                >
+                                                    {language}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : null}
+
+                                    {counselor?.specialties && counselor.specialties.length > 0 ? (
+                                        <ul className="flex flex-wrap gap-1.5">
+                                            {counselor.specialties.map((specialty) => (
+                                                <li
+                                                    key={specialty}
+                                                    className="border-sidebar-border text-neutral-light rounded-full border px-2.75 py-0.75 text-xs font-medium tracking-[0.02em]"
+                                                >
+                                                    {specialty}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : null}
+
+                                    {counselor?.bio ? (
+                                        <p className="text-foreground line-clamp-3 text-sm leading-5 italic">
+                                            &ldquo;{counselor.bio}&rdquo;
+                                        </p>
+                                    ) : null}
+
+                                    <div className="border-sidebar-border flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                                        <div className="min-w-0">
+                                            {counselor?.price != null ? (
+                                                <p className="text-neutral-light text-base font-semibold">
+                                                    {tCard('priceAmount', {
+                                                        price: counselor.price,
+                                                    })}
+                                                    <span className="text-foreground text-xs font-normal">
+                                                        {' '}
+                                                        {tCard('priceDuration', {
+                                                            minutes: SESSION_MINUTES,
+                                                        })}
+                                                    </span>
+                                                </p>
+                                            ) : (
+                                                <p className="text-foreground text-xs font-medium">
+                                                    {tCard('priceUnavailable')}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <Link
+                                            href={routes.counselor(appointment.couselorId)}
+                                            className={buttonVariants({
+                                                variant: 'outline',
+                                                size: 'sm',
+                                            })}
+                                        >
+                                            {t('viewCounselorProfile')}
+                                        </Link>
+                                    </div>
                                 </>
                             )}
                         </CardContent>
@@ -194,19 +316,12 @@ function AppointmentSessionView({ appointment, initialMeetLink }: AppointmentSes
                     </Card>
                 </div>
 
-                <Card className="flex flex-col lg:col-span-2">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <MessageSquare className="size-4" />
-                            {t('chatTitle')}
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-1">
-                        <div className="border-border bg-muted/20 text-muted-foreground flex min-h-80 w-full flex-1 items-center justify-center rounded-xl border border-dashed p-6 text-center text-sm">
-                            {t('chatPlaceholder')}
-                        </div>
-                    </CardContent>
-                </Card>
+                <AppointmentChatBox
+                    appointmentId={appointment.id}
+                    currentUserId={currentUserId}
+                    socketUrl={socketUrl}
+                    socketToken={socketToken}
+                />
             </div>
         </div>
     );

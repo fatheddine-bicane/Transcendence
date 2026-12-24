@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import { passwordSchema } from './change-password';
 
-const MOROCCO_PHONE_PATTERN = /^0?[5-7]\d{8}$/;
-
-const GENDER_VALUES = ['MALE', 'FEMALE'] as const;
+const GENDER_VALUES = ['MALE', 'FEMALE', 'OTHER'] as const;
 type GenderValue = (typeof GENDER_VALUES)[number];
 
 const updateProfileSchema = z.object({
@@ -17,13 +15,6 @@ const updateProfileSchema = z.object({
         .trim()
         .min(1, 'Last name is required')
         .max(150, 'Last name must be at most 150 characters'),
-    phone: z
-        .string()
-        .trim()
-        .refine((val) => val === '' || MOROCCO_PHONE_PATTERN.test(val), {
-            message: 'Enter a valid Moroccan mobile number',
-        }),
-    city: z.string().trim().max(150, 'City must be at most 150 characters'),
     gender: z.enum(['', ...GENDER_VALUES]),
     bio: z.string().trim().max(2000, 'Bio must be at most 2000 characters'),
 });

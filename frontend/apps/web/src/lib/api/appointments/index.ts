@@ -1,11 +1,14 @@
 import 'server-only';
 
 import { apiFetchAuth } from '@repo/api/fetch';
+import { withQuery } from '@repo/api/query';
 import { logger } from '@/lib/logger.server';
 import type {
     BookAppointmentResult,
     CancelAppointmentResult,
+    ChatMessageDto,
     JoinAppointmentResult,
+    ListAppointmentMessagesResult,
     ListMyAppointmentsResult,
 } from './types';
 
@@ -74,11 +77,53 @@ async function joinAppointment(
     );
 }
 
-export { listMyAppointments, bookAppointment, cancelAppointment, joinAppointment };
+async function listAppointmentMessages(
+    accessToken: string,
+    appointmentId: number,
+    params: { cursor?: number; limit?: number } = {},
+    lang?: string,
+) {
+    return apiFetchAuth<ListAppointmentMessagesResult>(
+        withQuery(`${APPOINTMENTS_BASE}/${appointmentId}/messages`, params),
+        { method: 'GET', logger, caller: `${component}.listMessages`, lang },
+        accessToken,
+    );
+}
+
+async function sendAppointmentMessage(
+    accessToken: string,
+    appointmentId: number,
+    content: string,
+    lang?: string,
+) {
+    return apiFetchAuth<ChatMessageDto>(
+        `${APPOINTMENTS_BASE}/${appointmentId}/messages`,
+        {
+            method: 'POST',
+            logger,
+            caller: `${component}.sendMessage`,
+            lang,
+            body: { content },
+        },
+        accessToken,
+    );
+}
+
+export {
+    listMyAppointments,
+    bookAppointment,
+    cancelAppointment,
+    joinAppointment,
+    listAppointmentMessages,
+    sendAppointmentMessage,
+};
 export type {
     BookAppointmentResult,
     CancelAppointmentResult,
+    ChatMessageDto,
+    ChatMessageSenderDto,
     JoinAppointmentResult,
+    ListAppointmentMessagesResult,
     ListMyAppointmentsResult,
     UserAppointmentDto,
 } from './types';

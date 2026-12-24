@@ -7,7 +7,7 @@ SKIP_IMAGES ?= 0
 COMPOSER := bin/composer
 COMPOSER_SRC := $(shell find tools/composer -type f \( -name '*.go' -o -name 'go.mod' \))
 
-.PHONY: cluster-up tls-up images apps-up seed status down down-wipe up kustomize-check composer
+.PHONY: cluster-up tls-up images apps-up seed seed-admin status down down-wipe up kustomize-check composer
 
 up: apps-up
 
@@ -36,6 +36,9 @@ apps-up: $(COMPOSER)
 
 seed: $(COMPOSER)
 	$(COMPOSER) seed -namespace $(NAMESPACE)
+
+seed-admin: $(COMPOSER)
+	$(COMPOSER) seed-admin -overlay $(OVERLAY) -namespace $(NAMESPACE)
 
 status: $(COMPOSER)
 	$(COMPOSER) status -namespace $(NAMESPACE)

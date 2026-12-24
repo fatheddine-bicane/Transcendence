@@ -14,10 +14,9 @@ import { Field, FieldGroup, FieldLabel } from '@repo/ui/components/ui/field';
 import { Input } from '@repo/ui/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/ui/tabs';
 import { toast } from '@repo/ui/components/ui/toast';
-import { Button } from '@repo/ui/components/ui/button';
 import { Checkbox } from '@repo/ui/components/ui/checkbox';
 import type { CatalogItemDto } from '@/lib/api/catalog';
-import { ProfilePictureMenu } from './ProfilePictureMenu';
+import { ProfilePictureSection } from '@/components/Profile/ProfilePictureSection';
 import { useRouter } from '@/i18n/navigation';
 import type { AuthProfile } from '@/lib/api/auth';
 import { useTRPC } from '@/trpc/client';
@@ -34,28 +33,6 @@ type ProfileTabsProps = {
     profile: AuthProfile;
     languages: CatalogItemDto[];
 };
-
-function CreateProfile() {
-    const t = useTranslations('profilePage.profile');
-    const trpc = useTRPC();
-    const router = useRouter();
-    const create = useMutation(
-        trpc.auth.createProfile.mutationOptions({
-            onSuccess: () => router.refresh(),
-        }),
-    );
-    return (
-        <Card>
-            <CardContent className="space-y-4">
-                <p>{t('newProfile')}</p>
-                <Button disabled={create.isPending} onClick={() => create.mutate()}>
-                    {t('create')}
-                </Button>
-                {create.error && <p role="alert">{getClientErrorMessage(create.error)}</p>}
-            </CardContent>
-        </Card>
-    );
-}
 
 function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
     const t = useTranslations('profilePage.profile');
@@ -118,16 +95,16 @@ function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
 
     return (
         <Card>
-            <CardHeader className="flex items-center gap-4">
-                <ProfilePictureMenu inline counselor={!!counselor} />
-                <div className="space-y-1">
-                    <CardTitle>{t('title')}</CardTitle>
-                    <CardDescription>
-                        {t(approved ? 'approvalHint' : 'description')}
-                    </CardDescription>
-                </div>
+            <CardHeader>
+                <CardTitle>{t('title')}</CardTitle>
+                <CardDescription>{t(approved ? 'approvalHint' : 'description')}</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-6">
+                <ProfilePictureSection
+                    firstName={profile.firstName}
+                    lastName={profile.lastName}
+                    profilePictureId={profile.profilePictureId}
+                />
                 <AppForm form={form}>
                     <FieldGroup>
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -385,13 +362,7 @@ function ChangePasswordForm() {
     );
 }
 
-function ProfileTabs({
-    profile,
-    languages,
-}: {
-    profile: AuthProfile | null;
-    languages: CatalogItemDto[];
-}) {
+function ProfileTabs({ profile, languages }: ProfileTabsProps) {
     const t = useTranslations('profilePage.tabs');
 
     return (
@@ -401,11 +372,7 @@ function ProfileTabs({
                 <TabsTrigger value="password">{t('password')}</TabsTrigger>
             </TabsList>
             <TabsContent value="profile" className="mt-4">
-                {profile ? (
-                    <ProfileDetailsForm profile={profile} languages={languages} />
-                ) : (
-                    <CreateProfile />
-                )}
+                <ProfileDetailsForm profile={profile} languages={languages} />
             </TabsContent>
             <TabsContent value="password" className="mt-4">
                 <ChangePasswordForm />

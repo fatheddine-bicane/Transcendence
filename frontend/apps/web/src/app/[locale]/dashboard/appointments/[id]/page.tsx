@@ -2,6 +2,8 @@ import { ArrowLeft } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { AppointmentSessionView } from '@/components/Appointments/AppointmentSessionView';
 import { Link } from '@/i18n/navigation';
+import { getAccessTokenUserId, getValidAccessToken, isPatientAccessToken } from '@/lib/api/auth';
+import { env } from '@/lib/env';
 import { routes } from '@/lib/routes';
 import { getQueryClient, HydrateClient, trpc } from '@/trpc/server';
 import {
@@ -12,17 +14,18 @@ import {
     CardTitle,
 } from '@repo/ui/components/ui/card';
 
-type AppointmentPageProps = {
-    params: Promise<{ id: string }>;
-    searchParams: Promise<{ meetLink?: string }>;
-};
-
-async function AppointmentPage({ params, searchParams }: AppointmentPageProps) {
-    const [{ id }, { meetLink }, t] = await Promise.all([
+async function AppointmentPage({
+    params,
+    searchParams,
+}: PageProps<'/[locale]/dashboard/appointments/[id]'>) {
+    const [{ id }, { meetLink }, t, accessToken] = await Promise.all([
         params,
         searchParams,
         getTranslations('appointmentPage'),
+        getValidAccessToken(),
     ]);
+    const viewer =
+        accessToken != null && isPatientAccessToken(accessToken) ? 'patient' : 'counselor';
 
     const appointmentId = Number(id);
     const queryClient = getQueryClient();
@@ -60,9 +63,19 @@ async function AppointmentPage({ params, searchParams }: AppointmentPageProps) {
         );
     }
 
+    const initialMeetLink = typeof meetLink === 'string' ? meetLink : undefined;
+    const currentUserId = accessToken ? getAccessTokenUserId(accessToken) : null;
+
     return (
         <HydrateClient>
-            <AppointmentSessionView appointment={appointment} initialMeetLink={meetLink} />
+            <AppointmentSessionView
+                appointment={appointment}
+                viewer={viewer}
+                currentUserId={currentUserId}
+                socketUrl={env.API_URL}
+                socketToken={accessToken}
+                initialMeetLink={initialMeetLink}
+            />
         </HydrateClient>
     );
 }

@@ -26,6 +26,16 @@ function getAccessTokenUserType(token: string) {
     }
 }
 
+function getAccessTokenUserId(token: string) {
+    try {
+        const payload = decodeJwt(token);
+        const sub = Number(payload.sub);
+        return Number.isInteger(sub) && sub > 0 ? sub : null;
+    } catch {
+        return null;
+    }
+}
+
 function isPatientAccessToken(token: string) {
     return getAccessTokenUserType(token) === PATIENT_USER_TYPE;
 }
@@ -66,6 +76,7 @@ export {
     COUNSELOR_USER_TYPE,
     PATIENT_USER_TYPE,
     getAccessToken,
+    getAccessTokenUserId,
     getAccessTokenUserType,
     getValidAccessToken,
     isAccessTokenExpired,

@@ -6,7 +6,11 @@ export const APPROVAL_DOCUMENT_TYPES = [
     'BACKGROUND_CHECK',
 ] as const;
 
-export const ALLOWED_DOCUMENT_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+export const ALLOWED_DOCUMENT_MIME_TYPES = [
+    'application/pdf',
+    'image/jpeg',
+    'image/png',
+] as const;
 
 export const MAX_DOCUMENT_SIZE_BYTES = 50 * 1024 * 1024;
 
@@ -30,22 +34,9 @@ export const requestApprovalUploadUrlSchema = z.object({
     documentType: z.enum(APPROVAL_DOCUMENT_TYPES),
     name: z.string().trim().min(1).max(255).optional(),
     fileType: z.enum(ALLOWED_DOCUMENT_MIME_TYPES),
-    fileSize: z
-        .number()
-        .int()
-        .min(1)
-        .max(MAX_DOCUMENT_SIZE_BYTES - 1),
+    fileSize: z.number().int().min(1).max(MAX_DOCUMENT_SIZE_BYTES - 1),
 });
-
-export const requestUploadUrlSchema = z.union([
-    requestApprovalUploadUrlSchema,
-    z.object({
-        documentType: z.literal('PROFILE_PICTURE'),
-        fileType: z.enum(['image/png', 'image/jpeg']),
-        fileSize: requestApprovalUploadUrlSchema.shape.fileSize,
-    }),
-]);
 
 export type ApplicationChangesInput = z.infer<typeof applicationChangesSchema>;
 export type SubmitCounselorReviewInput = z.infer<typeof submitCounselorReviewSchema>;
-export type RequestUploadUrlInput = z.infer<typeof requestUploadUrlSchema>;
+export type RequestApprovalUploadUrlInput = z.infer<typeof requestApprovalUploadUrlSchema>;

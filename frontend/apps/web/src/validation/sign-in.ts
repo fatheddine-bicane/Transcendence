@@ -26,8 +26,8 @@ function useSignInSchema() {
 }
 
 const signInDefaultValues: SignInPayload = {
-    email: 'patient1@example.com',
-    password: 'Password123!',
+    email: '',
+    password: '',
 };
 
 export { createSignInSchema, signInDefaultValues, signInInputSchema, useSignInSchema };

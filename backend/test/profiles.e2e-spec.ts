@@ -61,15 +61,20 @@ describe('My profile (e2e)', () => {
         return { id, email, headers: { Authorization: `Bearer ${token}` } };
     }
 
-    it('requires a signed-in patient or counselor for all operations', async () => {
-        const staff = await account(UserType.INTERNAL);
+    it('requires authentication for all operations', async () => {
         for (const method of ['get', 'post', 'patch'] as const) {
             await request(app.getHttpServer())[method](path).expect(401);
-            await request(app.getHttpServer())
-                [method](path)
-                .set(staff.headers)
-                .expect(403);
         }
+    });
+
+    it('allows staff to manage their own profile but not set a counselor price', async () => {
+        const { headers } = await account(UserType.INTERNAL);
+        const api = request(app.getHttpServer());
+        await api.post(path).set(headers).send({}).expect(201);
+        await api.patch(path).set(headers).send({ bio: 'Staff' }).expect(200);
+        await api.patch(path).set(headers).send({ price: 200 }).expect(403);
+        const { body } = await api.get(path).set(headers).expect(200);
+        expect(body.profile).toMatchObject({ bio: 'Staff', counselor: null });
     });
 
     it('creates once and rolls back name changes on duplicate creation', async () => {

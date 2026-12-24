@@ -11,6 +11,7 @@ func All() []cli.Command {
 		AppsUp{},
 		Down{},
 		Seed{},
+		SeedAdmin{},
 		Status{},
 		KustomizeCheck{},
 	}

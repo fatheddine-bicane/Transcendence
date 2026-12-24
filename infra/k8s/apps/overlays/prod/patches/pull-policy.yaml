@@ -7,7 +7,7 @@ spec:
     spec:
       containers:
         - name: backend
-          imagePullPolicy: Never
+          imagePullPolicy: Always
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: web
-          imagePullPolicy: Never
+          imagePullPolicy: Always
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -29,4 +29,15 @@ spec:
     spec:
       containers:
         - name: internal
-          imagePullPolicy: Never
+          imagePullPolicy: Always
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backend-migrate
+spec:
+  template:
+    spec:
+      containers:
+        - name: migrate
+          imagePullPolicy: Always

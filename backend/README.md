@@ -124,7 +124,7 @@ A successful change returns `204 No Content`. A wrong current password returns `
 
 ## My profile API
 
-Patients and counselors can manage their own profile with an access token from sign-in or signup. Send `Authorization: Bearer <accessToken>` on each request. The server gets the account ID from the token.
+Patients, counselors and internal staff can manage their own profile with an access token from sign-in or signup. Send `Authorization: Bearer <accessToken>` on each request. The server gets the account ID from the token.
 
 | Request | Success | If the profile is missing |
 | --- | --- | --- |
@@ -134,7 +134,7 @@ Patients and counselors can manage their own profile with an access token from s
 
 Start with `GET`. Signup can leave the profile empty, while saving patient preferences or submitting a counselor application can create it. Use `POST` with `{}` to keep the signup names and create a blank profile. A second create returns `409` and leaves the account and profile unchanged.
 
-Patients and counselors awaiting approval can write `firstName`, `lastName`, `bio` and `gender`. Approved counselors follow the rules below. Names are trimmed and must contain 1–150 characters. The biography accepts 1–2,000 characters after trimming. Gender accepts `FEMALE`, `MALE` or `OTHER`. Send `null` to clear the biography or gender. An empty patch or an unexpected field returns `400`.
+Patients, internal staff and counselors awaiting approval can write `firstName`, `lastName`, `bio` and `gender`. Approved counselors follow the rules below. Names are trimmed and must contain 1–150 characters. The biography accepts 1–2,000 characters after trimming. Gender accepts `FEMALE`, `MALE` or `OTHER`. Send `null` to clear the biography or gender. An empty patch or an unexpected field returns `400`.
 
 For example, this `PATCH /profiles/me` body changes the first name and clears the biography. Omitted fields keep their values.
 
@@ -145,15 +145,15 @@ For example, this `PATCH /profiles/me` body changes the first name and clears th
 }
 ```
 
-The private response includes `firstName`, `lastName`, `email`, `phone`, `city`, `bio`, `gender`, `languageIds`, `profilePictureId` and `counselor` in `profile`. For patients, `counselor` is null. For counselors it holds review status, title, price, license number, years of experience and specialties. Keep this response private.
+The private response includes `firstName`, `lastName`, `email`, `phone`, `city`, `bio`, `gender`, `languageIds`, `profilePictureId` and `counselor` in `profile`. For patients and internal staff, `counselor` is null. For counselors it holds review status, title, price, license number, years of experience and specialties. Keep this response private.
 
 ### Approved counselors
 
-Use the web account menu → **View profile** to try these edits. If the profile does not exist, choose **Create profile** first. The web form sends only changed fields.
+Use the web account menu → **View profile** to try these edits. The web form sends only changed fields and creates the profile on first save if needed.
 
 | Fields in a write request | Rule |
 | --- | --- |
-| `bio` | Editable by both roles |
+| `bio` | Editable by all three roles |
 | `firstName`, `lastName`, `gender` | Locked after counselor approval, including on creation. A restricted field returns 403 for the whole write. |
 | `professionalTitle`, `city`, `price`, `languageIds` | Editable here only by approved counselors. Use a positive MAD price with up to two decimals. Send the complete nonempty set of distinct language IDs from `GET /catalog/languages`. |
 | License, experience, specialties, email, phone and review status | Read-only here. Unknown fields return 400. |
@@ -166,7 +166,7 @@ For example, an approved counselor can send the following to `PATCH /profiles/me
 
 Staff corrections for locked fields require a separate workflow. Before approval, professional details still use the application workflow. Patient language preferences still use the preferences page.
 
-Missing or invalid credentials return `401`. Internal accounts receive `403`. See the [profile HTTP tests](test/profiles.e2e-spec.ts) for examples.
+Missing or invalid credentials return `401`. See the [profile HTTP tests](test/profiles.e2e-spec.ts) for examples.
 
 ## Patient view of a counselor
 
@@ -183,7 +183,7 @@ Pictures belong to the signed-in user. Patients and counselors can manage their 
 1. Send `POST /documents` with `{"documentType":"PROFILE_PICTURE","fileType":"image/jpeg","fileSize":4096}`. Use the actual byte count of the prepared JPEG or PNG. Files must be nonempty and smaller than 50 MiB.
 2. Send the exact bytes to the returned `uploadUrl` using `PUT` and the matching `Content-Type`. Only send the Nest bearer token to the API. Object storage needs the signed URL.
 3. Send `POST /documents/:documentId/uploaded` with `{}`. The backend checks the stored content type and image header. The old photo stays visible until confirmation succeeds. Replacement changes the database records in one transaction, then attempts to delete the old object from storage.
-4. Use `GET /documents?docType=PROFILE_PICTURE` for your own picture. `GET /documents/:documentId/download` issues a short-lived download URL to the owner, internal staff or a patient viewing an approved counselor's picture. Treat signed URLs as temporary credentials.
+4. Use `GET /documents?docType=PROFILE_PICTURE` for your own picture. `GET /documents/:documentId/download` issues a short-lived download URL to the owner, internal staff or a patient viewing an approved counselor's picture. Counselors can also view a patient's picture when they share a pending or live appointment. Treat signed URLs as temporary credentials.
 5. Send `DELETE /documents/:documentId` as the owner to remove the picture. This leaves the profile and approval documents intact.
 
 The browser must be able to reach the configured storage endpoint. Local S3 requires the `s3` service and the web origin in `CORS_ORIGINS`.

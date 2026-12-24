@@ -2,7 +2,6 @@ import { CalendarClock, CalendarDays, SlidersHorizontal, Users, Home } from 'luc
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { getLocaleTxtDir } from '@/i18n/routing';
-import { ProfilePictureMenu } from '@/components/Profile/ProfilePictureMenu';
 import { SidebarSignOut } from '@/components/Dashboard/SidebarSignOut';
 import { getValidAccessToken, isCounselorAccessToken, isPatientAccessToken } from '@/lib/api/auth';
 import { routes } from '@/lib/routes';
@@ -118,7 +117,6 @@ async function DashboardSidebar() {
 
             <SidebarFooter>
                 <SidebarMenu>
-                    <ProfilePictureMenu counselor={isCounselor} />
                     <SidebarSignOut label={t('logout')} />
                 </SidebarMenu>
             </SidebarFooter>

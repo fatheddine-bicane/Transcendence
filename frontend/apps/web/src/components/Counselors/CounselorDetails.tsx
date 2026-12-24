@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
@@ -14,12 +15,14 @@ import {
 import { Button } from '@repo/ui/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components/ui/card';
 import { BookableSlotCard } from '@/components/Counselors/BookableSlotCard';
+import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Link } from '@/i18n/navigation';
 import { routes } from '@/lib/routes';
-import { ProfilePicture } from '@/components/Profile/ProfilePicture';
 import { initials } from '@/lib/utils';
 import { useTRPC } from '@/trpc/client';
 import { specialtyIconFor } from './specialty-icons';
+
+const SESSION_MINUTES = 50;
 
 type CounselorDetailsProps = {
     counselorId: number;
@@ -54,11 +57,28 @@ function CounselorDetails({ counselorId }: CounselorDetailsProps) {
             <Card>
                 <CardContent className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex min-w-0 flex-col gap-6 wrap-anywhere sm:flex-row sm:items-center">
-                        <ProfilePicture
-                            pictureId={counselor.profilePictureId}
-                            fallback={initials(counselor.firstName, counselor.lastName)}
-                            className="border-sidebar-border size-32 rounded-2xl border text-2xl"
-                        />
+                        <div className="relative w-fit shrink-0">
+                            {counselor.avatarUrl ? (
+                                <div className="border-sidebar-border relative size-32 overflow-hidden rounded-2xl border">
+                                    <Image
+                                        src={counselor.avatarUrl}
+                                        alt={fullName}
+                                        width={128}
+                                        height={128}
+                                        className="size-full object-cover"
+                                    />
+                                </div>
+                            ) : (
+                                <UserAvatar
+                                    profilePictureId={counselor.profilePictureId}
+                                    fallback={initials(counselor.firstName, counselor.lastName)}
+                                    alt={fullName}
+                                    size={128}
+                                    className="size-32 rounded-2xl text-2xl"
+                                />
+                            )}
+                        </div>
+
                         <div className="flex min-w-0 flex-col gap-2.5">
                             <div className="flex flex-wrap items-center gap-2.5">
                                 <h1 className="font-jakarta text-neutral-light text-3xl font-semibold tracking-tight">
@@ -105,7 +125,7 @@ function CounselorDetails({ counselorId }: CounselorDetailsProps) {
                                         {tCard('priceAmount', { price: counselor.price })}
                                     </span>
                                     <span className="text-foreground text-sm">
-                                        {t('priceDuration')}
+                                        {t('priceDuration', { minutes: SESSION_MINUTES })}
                                     </span>
                                 </p>
                             ) : (
@@ -134,18 +154,16 @@ function CounselorDetails({ counselorId }: CounselorDetailsProps) {
 
             <div className="grid gap-6 pt-3 lg:grid-cols-12">
                 <div className="flex flex-col gap-8 lg:col-span-8">
-                    {counselor.aboutParagraphs.length > 0 && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="text-xl">{t('aboutTitle')}</CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-foreground flex flex-col gap-4 text-base leading-6.5 wrap-anywhere whitespace-pre-line">
-                                {counselor.aboutParagraphs.map((paragraph, index) => (
-                                    <p key={index}>{paragraph}</p>
-                                ))}
-                            </CardContent>
-                        </Card>
-                    )}
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-xl">{t('aboutTitle')}</CardTitle>
+                        </CardHeader>
+                        <CardContent className="text-foreground flex flex-col gap-4 text-base leading-6.5">
+                            {counselor.aboutParagraphs.map((paragraph) => (
+                                <p key={paragraph.slice(0, 48)}>{paragraph}</p>
+                            ))}
+                        </CardContent>
+                    </Card>
 
                     {counselor.specialties.length > 0 && (
                         <Card>
@@ -224,7 +242,7 @@ function CounselorDetails({ counselorId }: CounselorDetailsProps) {
                                 <li className="flex items-center justify-between gap-3">
                                     <span className="text-foreground inline-flex items-center gap-2 text-sm">
                                         <Check className="text-primary size-4.5" aria-hidden />
-                                        {t('pricingSession')}
+                                        {t('pricingSession', { minutes: SESSION_MINUTES })}
                                     </span>
                                     {counselor.price != null && (
                                         <span className="text-neutral-light shrink-0 text-sm font-semibold">

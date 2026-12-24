@@ -12,20 +12,33 @@ export class MailService {
     private readonly transporter: Transporter;
     private readonly from: string;
     private readonly portalUrl: string;
+    private readonly webUrl: string;
 
     constructor(private readonly config: ConfigService) {
         const host = this.config.get<string>('SMTP_HOST') ?? 'localhost';
         const port = Number(this.config.get<string>('SMTP_PORT') ?? 1025);
+        const user = this.config.get<string>('SMTP_USER');
+        const pass = this.config.get<string>('SMTP_PASS');
         this.from =
             this.config.get<string>('MAIL_FROM') ?? 'noreply@nafscare.casa';
         this.portalUrl =
             this.config.get<string>('INTERNAL_APP_URL') ??
             'http://localhost:3002';
 
+        const firstCorsOrigin = this.config
+            .get<string>('CORS_ORIGINS')
+            ?.split(',')[0]
+            ?.trim();
+        this.webUrl = (firstCorsOrigin || 'http://localhost:3001').replace(
+            /\/$/,
+            '',
+        );
+
         this.transporter = nodemailer.createTransport({
             host,
             port,
-            secure: this.config.get<string>('NODE_ENV') === 'production',
+            secure: port === 465,
+            ...(user && pass ? { auth: { user, pass } } : {}),
         });
     }
 
@@ -68,15 +81,17 @@ export class MailService {
             otherPartyName,
             startTime,
             endTime,
-            meetLink,
+            appointmentId,
         } = params;
+        const roomUrl = `${this.webUrl}/dashboard/appointments/${appointmentId}`;
         const subject = 'Your Nafs appointment has started';
+
         const text = [
             `Hi ${recipientName},`,
             '',
             `Your appointment with ${otherPartyName} has started.`,
             `Time: ${startTime.toISOString()} - ${endTime.toISOString()}`,
-            `Join here: ${meetLink}`,
+            `Join the session room: ${roomUrl}`,
             '',
             'If you did not expect this email, please ignore it.',
         ].join('\n');

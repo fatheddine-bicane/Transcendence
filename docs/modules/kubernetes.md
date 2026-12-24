@@ -2,9 +2,7 @@
 
 **Category:** Modules of choice  
 **Type:** Major (2 points)  
-**Status:** In progress / implemented for local (k3d) with staging/prod overlays
-
-This document is the evaluation justification required by *ft_transcendence* §IV.10 (Modules of choice). A shorter summary also lives in the root [README.md](../../README.md#modules).
+**Status:** Implemented for local (k3d) and cloud staging (DOKS), with prod overlay ready
 
 Operational how-to (bring-up, hosts, TLS, Make targets): [docs/devops/local-k8s.md](../devops/local-k8s.md).
 
@@ -25,15 +23,15 @@ Reasons:
 
 ## Technical challenges it addresses
 
-| Challenge | How Kubernetes (in this repo) addresses it |
-| --- | --- |
-| Running several apps with clear boundaries | Separate Deployments/Services for `web`, `internal`, `backend`, plus a migrate Job |
-| Environment parity (local vs staging vs prod) | Kustomize base + overlays (`local` / `staging` / `prod`): image tags, pull policy, ingress hosts, local-only Postgres |
-| HTTPS for browser → backend (subject requirement) | Traefik Ingress on `websecure` + cert-manager Certificate → TLS Secret (self-signed locally) |
-| One-command local stack | `make apps-up` / `composer apps-up`: cluster, TLS, image build/import, apply, wait |
-| Schema changes without baking migrate into the API process | Dedicated `backend-migrate` Job applied with the overlay |
-| Local vs managed data stores | In-cluster Postgres only in `overlays/local`; staging/prod expect managed Postgres (no local StatefulSet) |
-| Repeatable cluster lifecycle | k3d config + `composer` CLI (`cluster-up`, `down`, `down-wipe`, `status`, `kustomize-check`) |
+| Challenge                                                  | How Kubernetes (in this repo) addresses it                                                                            |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Running several apps with clear boundaries                 | Separate Deployments/Services for `web`, `internal`, `backend`, plus a migrate Job                                    |
+| Environment parity (local vs staging vs prod)              | Kustomize base + overlays (`local` / `staging` / `prod`): image tags, pull policy, ingress hosts, local-only Postgres |
+| HTTPS for browser → backend (subject requirement)          | Traefik Ingress on `websecure` + cert-manager Certificate → TLS Secret (self-signed locally)                          |
+| One-command local stack                                    | `make apps-up` / `composer apps-up`: cluster, TLS, image build/import, apply, wait                                    |
+| Schema changes without baking migrate into the API process | Dedicated `backend-migrate` Job applied with the overlay                                                              |
+| Local vs managed data stores                               | In-cluster Postgres only in `overlays/local`; staging/prod expect managed Postgres (no local StatefulSet)             |
+| Repeatable cluster lifecycle                               | k3d config + `composer` CLI (`cluster-up`, `down`, `down-wipe`, `status`, `kustomize-check`)                          |
 
 These are non-trivial relative to “`docker compose up` and expose ports”: we own manifests, overlays, TLS issuance, image import into the cluster, and a Go tooling layer that encodes the operator workflow.
 
@@ -67,14 +65,14 @@ Taken together, this is orchestration + GitOps-style manifests + TLS + DX toolin
 
 ## Implementation overview
 
-| Area | Location |
-| --- | --- |
-| Cluster bootstrap | `infra/k8s/cluster/k3d-config.yaml` |
-| App base manifests | `infra/k8s/apps/base/` |
-| Environment overlays | `infra/k8s/apps/overlays/{local,staging,prod}/` |
-| Local TLS issuer | `infra/k8s/cert-manager/` |
-| Operator CLI | `tools/composer/` → `bin/composer` |
-| Entry commands | Root `Makefile` (`apps-up`, `tls-up`, `images`, `seed`, `status`, `down`, …) |
+| Area                 | Location                                                                     |
+| -------------------- | ---------------------------------------------------------------------------- |
+| Cluster bootstrap    | `infra/k8s/cluster/k3d-config.yaml`                                          |
+| App base manifests   | `infra/k8s/apps/base/`                                                       |
+| Environment overlays | `infra/k8s/apps/overlays/{local,staging,prod}/`                              |
+| Local TLS issuer     | `infra/k8s/cert-manager/`                                                    |
+| Operator CLI         | `tools/composer/` → `bin/composer`                                           |
+| Entry commands       | Root `Makefile` (`apps-up`, `tls-up`, `images`, `seed`, `status`, `down`, …) |
 
 **Bring-up (local):**
 
@@ -100,5 +98,5 @@ Details: [local-k8s.md](../devops/local-k8s.md).
 
 ## Out of scope / honesty notes
 
-- Staging/prod overlays exist; full cloud deploy (e.g. DOKS + managed Postgres + Cloudflare TLS) may land after local is solid — call out what is demoable during evaluation.
+- Local (`k3d` + Traefik + `cert-manager` + in-cluster Postgres/Mailpit) and cloud staging (`DOKS` + `ingress-nginx` + Cloudflare Origin CA + Managed Postgres + Resend SMTP, deployed via `.github/workflows/deploy-staging.yaml`) are implemented; the `prod` overlay mirrors `staging` and can be activated when production DNS/secrets are provisioned.
 - Compose may still exist for narrow backend-only workflows; **Kubernetes is the chosen primary deployment path** for the integrated product and this Major module claim.

@@ -54,7 +54,7 @@ export class DocuemntsService {
         userType: UserType = UserType.COUNSELOR,
     ): Promise<RequestUploadUrlResponse> {
         if (
-            userType === UserType.PATIENT &&
+            (userType === UserType.PATIENT || userType === UserType.INTERNAL) &&
             body.documentType !== document_type.PROFILE_PICTURE
         ) {
             throw new ForbiddenException();
@@ -214,6 +214,7 @@ export class DocuemntsService {
             userType === UserType.INTERNAL,
             this.prisma,
             userType === UserType.PATIENT,
+            userType === UserType.COUNSELOR,
         );
 
         if (document.status !== document_status.UPLOADED) {
@@ -546,6 +547,7 @@ export class DocuemntsService {
         bypassOwnership = false,
         client: Prisma.TransactionClient | PrismaService = this.prisma,
         allowApprovedCounselorPicture = false,
+        allowAppointmentPatientPicture = false,
     ) {
         const document = await client.documents.findUnique({
             where: { id: fileId },
@@ -575,6 +577,21 @@ export class DocuemntsService {
                 select: { id: true },
             });
             if (approved) return document;
+        }
+        if (
+            allowAppointmentPatientPicture &&
+            document.document_type === document_type.PROFILE_PICTURE &&
+            document.status === document_status.UPLOADED
+        ) {
+            const sharedAppointment = await client.appointments.findFirst({
+                where: {
+                    counselors: { user_id: userId },
+                    patients: { user_id: document.user_id },
+                    state: { in: ['PENDING', 'LIVE'] },
+                },
+                select: { id: true },
+            });
+            if (sharedAppointment) return document;
         }
         throw new ForbiddenException();
     }

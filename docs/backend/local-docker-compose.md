@@ -64,6 +64,7 @@ docker compose up -d --wait s3
 printf '%s\n' 's3.bucket.list' | docker compose exec -T s3 weed shell
 ```
 
+
 Check that Postgres is up:
 
 ```bash

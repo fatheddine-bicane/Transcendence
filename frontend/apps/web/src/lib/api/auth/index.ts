@@ -2,9 +2,9 @@ import 'server-only';
 
 import { parseCookieFromSetCookie } from '@repo/api/auth/cookies';
 import { apiFetch, apiFetchAuth, ApiRequestError, ApiUnauthorizedError } from '@repo/api/fetch';
-import { REFRESH_TOKEN_COOKIE } from '@/lib/constants.server';
-import type { GenderValue, UpdateProfileInput } from '@/validation/profile';
 import type { CounselorReviewStatus } from '@/lib/api/counselors/types';
+import type { GenderValue, UpdateProfileInput } from '@/validation/profile';
+import { REFRESH_TOKEN_COOKIE } from '@/lib/constants.server';
 import { logger } from '@/lib/logger.server';
 
 const component = 'web.auth';
@@ -13,6 +13,7 @@ export {
     COUNSELOR_USER_TYPE,
     PATIENT_USER_TYPE,
     getAccessToken,
+    getAccessTokenUserId,
     getAccessTokenUserType,
     getValidAccessToken,
     isAccessTokenExpired,
@@ -133,7 +134,7 @@ async function authSignOut(refreshToken: string, accessToken: string) {
     );
 }
 
-type AuthProfile = {
+type ProfileApiPayload = {
     firstName: string;
     lastName: string;
     email: string;
@@ -153,25 +154,93 @@ type AuthProfile = {
     } | null;
 };
 
-async function authProfile(accessToken: string, lang: string) {
-    return apiFetchAuth<{ profile: AuthProfile }>(
+type AuthProfile = ProfileApiPayload & {
+    exists: boolean;
+};
+
+const EMPTY_PROFILE: AuthProfile = {
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: null,
+    city: null,
+    counselor: null,
+    profilePictureId: null,
+    bio: null,
+    gender: null,
+    languageIds: [],
+    exists: false,
+};
+
+async function authProfile(accessToken: string, lang?: string) {
+    const { data, error } = await apiFetchAuth<{ profile: ProfileApiPayload }>(
         '/profiles/me',
-        { method: 'GET', logger, caller: `${component}.profile`, lang },
+        {
+            method: 'GET',
+            logger,
+            caller: `${component}.profile`,
+            lang,
+        },
         accessToken,
     );
+
+    if (error) {
+        if (error instanceof ApiRequestError && error.status === 404) {
+            return { data: { ...EMPTY_PROFILE }, error: null };
+        }
+        return { data: null, error };
+    }
+
+    return {
+        data: { ...data.profile, exists: true } satisfies AuthProfile,
+        error: null,
+    };
 }
 
-async function authUpdateProfile(
-    accessToken: string,
-    lang: string,
-    body: UpdateProfileInput,
-    method: 'POST' | 'PATCH',
-) {
-    return apiFetchAuth<{ profile: AuthProfile }>(
+async function authCreateProfile(accessToken: string, body: UpdateProfileInput, lang?: string) {
+    const { data, error } = await apiFetchAuth<{ profile: ProfileApiPayload }>(
         '/profiles/me',
-        { method, body, logger, caller: `${component}.updateProfile`, lang },
+        {
+            method: 'POST',
+            logger,
+            caller: `${component}.createProfile`,
+            lang,
+            body,
+        },
         accessToken,
     );
+
+    if (error) {
+        return { data: null, error };
+    }
+
+    return {
+        data: { ...data.profile, exists: true } satisfies AuthProfile,
+        error: null,
+    };
+}
+
+async function authUpdateProfile(accessToken: string, body: UpdateProfileInput, lang?: string) {
+    const { data, error } = await apiFetchAuth<{ profile: ProfileApiPayload }>(
+        '/profiles/me',
+        {
+            method: 'PATCH',
+            logger,
+            caller: `${component}.updateProfile`,
+            lang,
+            body,
+        },
+        accessToken,
+    );
+
+    if (error) {
+        return { data: null, error };
+    }
+
+    return {
+        data: { ...data.profile, exists: true } satisfies AuthProfile,
+        error: null,
+    };
 }
 
 async function authUpdatePassword(
@@ -198,6 +267,7 @@ export {
     authSignUp,
     authSignOut,
     authProfile,
+    authCreateProfile,
     authUpdateProfile,
     authUpdatePassword,
     ApiMissingRefreshTokenError,

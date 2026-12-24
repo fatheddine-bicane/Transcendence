@@ -36,9 +36,25 @@ spec:
         app.kubernetes.io/part-of: nafs
         app.kubernetes.io/component: cache
     spec:
+      securityContext:
+        # redis uid/gid in the official image
+        fsGroup: 999
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
+      initContainers:
+        # DO block storage mounts root-owned; entrypoint can't chown as non-root
+        - name: fix-data-perms
+          image: busybox:1.37
+          command: ["sh", "-c", "chown -R 999:999 /data"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: data
+              mountPath: /data
       containers:
         - name: redis
-          image: redis:7.4-alpine
+          image: redis:8.12-alpine
           args:
             - redis-server
             - --appendonly
@@ -82,7 +98,7 @@ spec:
           app.kubernetes.io/part-of: nafs
       spec:
         accessModes: ["ReadWriteOnce"]
-        storageClassName: local-path
+        # Omit storageClassName → cluster default (local-path on k3d, do-block-storage on DOKS)
         resources:
           requests:
             storage: 1Gi

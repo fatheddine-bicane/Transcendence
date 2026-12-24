@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
     CheckCircle2,
     Download,
+    Eye,
     FileText,
     Loader2,
     MessageSquareWarning,
@@ -22,6 +23,10 @@ import {
     CardTitle,
 } from '@repo/ui/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@repo/ui/components/ui/field';
+import {
+    FilePreviewDialog,
+    type FilePreviewTarget,
+} from '@repo/ui/components/ui/file-preview-dialog';
 import { toast } from '@repo/ui/components/ui/toast';
 import { cn } from '@repo/ui/lib/utils';
 import type { CounselorApprovalDocumentType, CounselorReviewStatus } from '@/lib/api/counselors';
@@ -85,6 +90,8 @@ function CounselorReviewDetails({ counselorId }: Props) {
     const trpc = useTRPC();
     const queryClient = useQueryClient();
     const [downloadingId, setDownloadingId] = useState<number | null>(null);
+    const [previewingId, setPreviewingId] = useState<number | null>(null);
+    const [previewFile, setPreviewFile] = useState<FilePreviewTarget | null>(null);
 
     const { data: me } = useSuspenseQuery(trpc.auth.me.queryOptions());
     const { data: counselor } = useSuspenseQuery(
@@ -105,6 +112,20 @@ function CounselorReviewDetails({ counselorId }: Props) {
             toast.error(getClientErrorMessage(error, 'Could not open document. Please try again.'));
         } finally {
             setDownloadingId(null);
+        }
+    }
+
+    async function handlePreviewDocument(documentId: number, name: string) {
+        setPreviewingId(documentId);
+        try {
+            const { downloadUrl } = await downloadMutation.mutateAsync({ documentId });
+            setPreviewFile({ url: downloadUrl, name });
+        } catch (error) {
+            toast.error(
+                getClientErrorMessage(error, 'Could not preview document. Please try again.'),
+            );
+        } finally {
+            setPreviewingId(null);
         }
     }
 
@@ -247,6 +268,8 @@ function CounselorReviewDetails({ counselorId }: Props) {
                             <ul className="divide-sidebar-border divide-y">
                                 {documents.map((doc) => {
                                     const isDownloading = downloadingId === doc.id;
+                                    const isPreviewing = previewingId === doc.id;
+                                    const docName = doc.name?.trim() || `${doc.document_type}.pdf`;
                                     return (
                                         <li
                                             key={doc.id}
@@ -260,24 +283,49 @@ function CounselorReviewDetails({ counselorId }: Props) {
                                                     {doc.name?.trim() || `${doc.document_type}`}
                                                 </p>
                                             </div>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                disabled={isDownloading}
-                                                onClick={() => void handleOpenDocument(doc.id)}
-                                                className="shrink-0 gap-1.5"
-                                            >
-                                                {isDownloading ? (
-                                                    <Loader2
-                                                        className="size-3.5 animate-spin"
-                                                        aria-hidden
-                                                    />
-                                                ) : (
-                                                    <Download className="size-3.5" aria-hidden />
-                                                )}
-                                                View / Download
-                                            </Button>
+                                            <div className="flex shrink-0 items-center gap-2">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    disabled={isPreviewing || isDownloading}
+                                                    onClick={() =>
+                                                        void handlePreviewDocument(doc.id, docName)
+                                                    }
+                                                    className="gap-1.5"
+                                                >
+                                                    {isPreviewing ? (
+                                                        <Loader2
+                                                            className="size-3.5 animate-spin"
+                                                            aria-hidden
+                                                        />
+                                                    ) : (
+                                                        <Eye className="size-3.5" aria-hidden />
+                                                    )}
+                                                    Preview
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    disabled={isDownloading || isPreviewing}
+                                                    onClick={() => void handleOpenDocument(doc.id)}
+                                                    className="gap-1.5"
+                                                >
+                                                    {isDownloading ? (
+                                                        <Loader2
+                                                            className="size-3.5 animate-spin"
+                                                            aria-hidden
+                                                        />
+                                                    ) : (
+                                                        <Download
+                                                            className="size-3.5"
+                                                            aria-hidden
+                                                        />
+                                                    )}
+                                                    Download
+                                                </Button>
+                                            </div>
                                         </li>
                                     );
                                 })}
@@ -401,6 +449,13 @@ function CounselorReviewDetails({ counselorId }: Props) {
                     </CardContent>
                 </Card>
             )}
+
+            <FilePreviewDialog
+                file={previewFile}
+                onOpenChange={(open) => {
+                    if (!open) setPreviewFile(null);
+                }}
+            />
         </div>
     );
 }

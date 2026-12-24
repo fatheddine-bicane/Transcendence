@@ -6,7 +6,7 @@ import { UserType } from '../users/enums/user-type.enum.js';
 import { ProfileFieldsDto } from './dto/profile-fields.dto.js';
 import { ProfilesService } from './profiles.service.js';
 
-@RequiredUserTypes(UserType.PATIENT, UserType.COUNSELOR)
+@RequiredUserTypes(UserType.PATIENT, UserType.COUNSELOR, UserType.INTERNAL)
 @Controller('profiles/me')
 export class ProfilesController {
     constructor(private readonly profiles: ProfilesService) {}

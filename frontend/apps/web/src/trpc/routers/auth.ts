@@ -4,12 +4,14 @@ import { z } from 'zod';
 import { REQUEST_ID_HEADER } from '@repo/logger/schema';
 import { logger } from '@/lib/logger.server';
 import {
+    authCreateProfile,
     authProfile,
     authSignIn,
     authSignOut,
     authSignUp,
     authUpdatePassword,
     authUpdateProfile,
+    getAccessTokenUserId,
     ApiRequestError,
     ApiUnauthorizedError,
     isWebAccessToken,
@@ -28,37 +30,64 @@ import {
     updatePasswordInputSchema,
     updateProfileInputSchema,
 } from '@/validation/profile';
-import { SIGN_UP_USER_TYPES, createSignUpSchema, signUpInputSchema } from '@/validation/sign-up';
+import {
+    SIGN_UP_USER_TYPES,
+    createSignUpSchema,
+    signUpInputSchema,
+} from '@/validation/sign-up';
 import { authenticatedProcedure, baseProcedure, createTRPCRouter } from '@/trpc/init';
-import { mapApiError } from '@/trpc/map-api-error';
 import { localizedInput } from '@/trpc/localized-input';
 
 export const authRouter = createTRPCRouter({
+    me: authenticatedProcedure.query(({ ctx }) => ({
+        id: getAccessTokenUserId(ctx.accessToken),
+    })),
+
     profile: authenticatedProcedure.query(async ({ ctx }) => {
         const { data, error } = await authProfile(ctx.accessToken, ctx.locale);
-        if (error instanceof ApiRequestError && error.status === 404) return null;
-        if (error) mapApiError(error);
-        return data.profile;
-    }),
-
-    createProfile: authenticatedProcedure.mutation(async ({ ctx }) => {
-        const { data, error } = await authUpdateProfile(ctx.accessToken, ctx.locale, {}, 'POST');
-        if (error) mapApiError(error);
-        return data.profile;
+        if (error) {
+            throw new TRPCError({
+                code:
+                    error instanceof ApiUnauthorizedError
+                        ? 'UNAUTHORIZED'
+                        : 'INTERNAL_SERVER_ERROR',
+                message: error.message,
+            });
+        }
+        return data;
     }),
 
     updateProfile: authenticatedProcedure
         .use(localizedInput(createUpdateProfileSchema))
         .input(updateProfileInputSchema)
         .mutation(async ({ ctx, input }) => {
-            const { data, error } = await authUpdateProfile(
-                ctx.accessToken,
-                ctx.locale,
-                input,
-                'PATCH',
-            );
-            if (error) mapApiError(error);
-            return data.profile;
+            // Omit untouched fields. A null gender would count as an identity change.
+            const updated = await authUpdateProfile(ctx.accessToken, input, ctx.locale);
+            if (!updated.error) {
+                return updated.data;
+            }
+
+            if (updated.error instanceof ApiRequestError && updated.error.status === 404) {
+                const created = await authCreateProfile(ctx.accessToken, input, ctx.locale);
+                if (!created.error) {
+                    return created.data;
+                }
+                throw new TRPCError({
+                    code:
+                        created.error instanceof ApiUnauthorizedError
+                            ? 'UNAUTHORIZED'
+                            : 'BAD_REQUEST',
+                    message: created.error.message,
+                });
+            }
+
+            throw new TRPCError({
+                code:
+                    updated.error instanceof ApiUnauthorizedError
+                        ? 'UNAUTHORIZED'
+                        : 'BAD_REQUEST',
+                message: updated.error.message,
+            });
         }),
 
     updatePassword: authenticatedProcedure
@@ -73,7 +102,10 @@ export const authRouter = createTRPCRouter({
             );
             if (error) {
                 throw new TRPCError({
-                    code: error instanceof ApiUnauthorizedError ? 'UNAUTHORIZED' : 'BAD_REQUEST',
+                    code:
+                        error instanceof ApiUnauthorizedError
+                            ? 'UNAUTHORIZED'
+                            : 'BAD_REQUEST',
                     message: error.message,
                 });
             }
@@ -90,7 +122,11 @@ export const authRouter = createTRPCRouter({
             });
             const requestId = ctx.headers.get(REQUEST_ID_HEADER) ?? undefined;
 
-            const { data, error } = await authSignIn(input.email, input.password, ctx.locale);
+            const { data, error } = await authSignIn(
+                input.email,
+                input.password,
+                ctx.locale,
+            );
 
             if (error) {
                 if (error instanceof ApiUnauthorizedError) {

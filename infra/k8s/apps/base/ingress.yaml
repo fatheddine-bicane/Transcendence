@@ -5,10 +5,8 @@ metadata:
   labels:
     app.kubernetes.io/part-of: nafs
     app.kubernetes.io/component: ingress
-  annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: websecure
 spec:
-  ingressClassName: traefik
+  ingressClassName: nginx
   tls:
     - hosts:
         - app.localhost

@@ -57,6 +57,7 @@ function CounesolorOnboarding({ initialStatus }: CounesolorOnboardingProps) {
         for (const doc of documentsData.documents) {
             if ((APPROVAL_DOCUMENT_TYPES as readonly string[]).includes(doc.documentType)) {
                 map.set(doc.documentType as CounselorApprovalDocumentType, {
+                    documentId: doc.documentId,
                     name: doc.name?.trim() || `${doc.documentType}.pdf`,
                 });
             }

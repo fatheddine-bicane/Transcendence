@@ -1,0 +1,14 @@
+# Copy to terraform.tfvars and fill in (terraform.tfvars is gitignored)
+do_token             = ""   # or use TF_VAR_do_token
+do_region            = "ams3"
+do_project_name      = "nafscare"
+environment          = "staging"
+k8s_version          = ""   # Optional; auto-selects latest valid DOKS version if empty
+
+spaces_access_id     = ""
+spaces_secret_key    = ""
+
+cloudflare_api_token = ""
+cloudflare_zone_id   = "da3f3c36687908c1a8b07c58da17d8b9"
+domain_name          = "nafscare.casa"
+jwt_secret_key       = ""   # Optional; auto-generated if left empty
