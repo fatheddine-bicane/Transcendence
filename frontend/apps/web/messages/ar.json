@@ -217,11 +217,11 @@
         },
         "card": {
             "matchPercent": "تطابق {percent}%",
-            "verified": "موثّق SGG / الهيئة الوطنية",
-            "role": "أخصائي نفسي سريري",
+            "verified": "مستشار معتمد",
+            "role": "مستشار",
             "experience": "{years} سنوات خبرة",
             "priceAmount": "{price} درهم",
-            "priceDuration": "/ {minutes} دقيقة",
+            "priceDuration": "/ جلسة",
             "priceUnavailable": "السعر عند الطلب",
             "openSlots": "{count, plural, =0 {لا مواعيد مفتوحة} one {موعد مفتوح واحد} other {# مواعيد مفتوحة}}",
             "viewProfile": "عرض الملف",
@@ -230,7 +230,7 @@
         "details": {
             "back": "العودة إلى مستشارينا",
             "experience": "{years} سنوات خبرة",
-            "priceDuration": "/ جلسة {minutes} دقيقة",
+            "priceDuration": "/ جلسة",
             "bookOnline": "حجز جلسة عبر الإنترنت",
             "aboutTitle": "عن ممارستي",
             "specialtiesTitle": "مجالات التركيز والتخصصات",
@@ -247,7 +247,7 @@
             "bookSuccess": "تم حجز الموعد.",
             "bookFailed": "تعذر حجز هذا الموعد. حاول مرة أخرى.",
             "pricingTitle": "تسعير شفاف",
-            "pricingSession": "جلسة عبر الإنترنت لمدة {minutes} دقيقة",
+            "pricingSession": "جلسة عبر الإنترنت",
             "pricingNoFees": "بدون رسوم منصة مخفية",
             "pricingRematch": "إعادة مطابقة مجانية مع مستشار في أي وقت",
             "error": {
@@ -538,7 +538,7 @@
             "licenseNumberHint": "رمز الاعتراف الصادر عن الأمانة العامة للحكومة أو الهيئة الوطنية للأطباء.",
             "cityLabel": "المدينة الأساسية في المغرب *",
             "cityPlaceholder": "مثال: الدار البيضاء",
-            "cityHint": "مقر العمل للسجل الضريبي والتنظيمي."
+            "cityHint": "ستظهر هذه المدينة للمرضى في ملفك الشخصي بعد الموافقة."
         },
         "specialties": {
             "eyebrow": "القسم 02",
@@ -710,7 +710,7 @@
         },
         "profile": {
             "title": "بيانات الملف الشخصي",
-            "description": "قم بتحديث بياناتك الشخصية ومعلومات الاتصال الخاصة بك.",
+            "description": "عدّل بياناتك الشخصية وصورتك.",
             "emailLabel": "البريد الإلكتروني",
             "firstNameLabel": "الاسم الأول",
             "lastNameLabel": "اسم العائلة",
@@ -727,7 +727,14 @@
             "bioPlaceholder": "أخبرنا قليلاً عن نفسك",
             "submit": "حفظ التغييرات",
             "submitting": "جارٍ الحفظ...",
-            "successToast": "تم تحديث الملف الشخصي."
+            "successToast": "تم تحديث الملف الشخصي.",
+            "approvalHint": "بعد الموافقة، لا يمكنك تغيير الاسم أو النسب أو الجنس. تواصل مع الإدارة لطلب التصحيح.",
+            "professionalTitle": "المسمى المهني",
+            "price": "سعر الجلسة بالدرهم",
+            "languages": "اللغات",
+            "license": "رقم الترخيص",
+            "experience": "سنوات الخبرة",
+            "specialties": "التخصصات"
         },
         "password": {
             "title": "تغيير كلمة المرور",

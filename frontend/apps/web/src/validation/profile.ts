@@ -4,32 +4,30 @@ import { z } from 'zod';
 import type { ValidationTranslator } from './messages';
 
 const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).+$/;
-
 const GENDER_VALUES = ['MALE', 'FEMALE', 'OTHER'] as const;
 type GenderValue = (typeof GENDER_VALUES)[number];
 
-const updateProfileInputSchema = z.object({
-    firstName: z.string().trim().min(1).max(150),
-    lastName: z.string().trim().min(1).max(150),
-    gender: z.enum(['', ...GENDER_VALUES]),
-    bio: z.string().trim().max(2000),
-});
-
-type UpdateProfileFormValues = z.infer<typeof updateProfileInputSchema>;
-
-function createUpdateProfileSchema(v: ValidationTranslator) {
-    return z.object({
-        firstName: z.string().trim().min(1, v('required')).max(150, v('max150')),
-        lastName: z.string().trim().min(1, v('required')).max(150, v('max150')),
-        gender: z.enum(['', ...GENDER_VALUES]),
-        bio: z.string().trim().max(2000, v('max2000')),
-    }) satisfies z.ZodType<UpdateProfileFormValues>;
+function createUpdateProfileSchema(v?: ValidationTranslator) {
+    const text = z.string().trim().min(1, v?.('required')).max(150, v?.('max150'));
+    return z
+        .strictObject({
+            firstName: text,
+            lastName: text,
+            gender: z.enum(GENDER_VALUES).nullable(),
+            bio: z.string().trim().min(1, v?.('required')).max(2000, v?.('max2000')).nullable(),
+            city: text,
+            professionalTitle: text,
+            price: z
+                .number()
+                .positive(v?.('positiveRate'))
+                .max(99_999_999.99, v?.('invalid'))
+                .multipleOf(0.01, v?.('invalid')),
+            languageIds: z.array(z.number().int().positive()).min(1, v?.('selectLanguage')),
+        })
+        .partial();
 }
-
-function useUpdateProfileSchema() {
-    const v = useTranslations('validation');
-    return useMemo(() => createUpdateProfileSchema(v), [v]);
-}
+const updateProfileInputSchema = createUpdateProfileSchema();
+type UpdateProfileInput = z.infer<typeof updateProfileInputSchema>;
 
 const updatePasswordInputSchema = z.object({
     currentPassword: z.string().min(1).max(128),
@@ -76,6 +74,5 @@ export {
     updatePasswordInputSchema,
     updateProfileInputSchema,
     useUpdatePasswordSchema,
-    useUpdateProfileSchema,
 };
-export type { GenderValue, UpdatePasswordFormValues, UpdateProfileFormValues };
+export type { GenderValue, UpdatePasswordFormValues, UpdateProfileInput };

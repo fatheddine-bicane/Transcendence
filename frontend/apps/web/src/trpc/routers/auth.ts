@@ -61,20 +61,14 @@ export const authRouter = createTRPCRouter({
         .use(localizedInput(createUpdateProfileSchema))
         .input(updateProfileInputSchema)
         .mutation(async ({ ctx, input }) => {
-            const payload = {
-                firstName: input.firstName,
-                lastName: input.lastName,
-                gender: input.gender || null,
-                bio: input.bio || null,
-            };
-
-            const updated = await authUpdateProfile(ctx.accessToken, payload, ctx.locale);
+            // Omit untouched fields. A null gender would count as an identity change.
+            const updated = await authUpdateProfile(ctx.accessToken, input, ctx.locale);
             if (!updated.error) {
                 return updated.data;
             }
 
             if (updated.error instanceof ApiRequestError && updated.error.status === 404) {
-                const created = await authCreateProfile(ctx.accessToken, payload, ctx.locale);
+                const created = await authCreateProfile(ctx.accessToken, input, ctx.locale);
                 if (!created.error) {
                     return created.data;
                 }

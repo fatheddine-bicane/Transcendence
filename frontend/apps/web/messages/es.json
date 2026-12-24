@@ -217,11 +217,11 @@
         },
         "card": {
             "matchPercent": "{percent}% de coincidencia",
-            "verified": "SGG / Orden Nacional verificado",
-            "role": "Psicólogo clínico",
+            "verified": "Profesional aprobado",
+            "role": "Consejero",
             "experience": "{years} años de experiencia",
             "priceAmount": "{price} MAD",
-            "priceDuration": "/ {minutes} min",
+            "priceDuration": "/ sesión",
             "priceUnavailable": "Precio a consultar",
             "openSlots": "{count, plural, =0 {Sin franjas abiertas} one {1 franja abierta} other {# franjas abiertas}}",
             "viewProfile": "Ver perfil",
@@ -230,7 +230,7 @@
         "details": {
             "back": "Volver a nuestros consejeros",
             "experience": "{years} años de experiencia",
-            "priceDuration": "/ sesión de {minutes} min",
+            "priceDuration": "/ sesión",
             "bookOnline": "Reservar sesión en línea",
             "aboutTitle": "Sobre mi práctica",
             "specialtiesTitle": "Áreas de enfoque y especialidades",
@@ -247,7 +247,7 @@
             "bookSuccess": "Cita reservada.",
             "bookFailed": "No se pudo reservar esta franja. Inténtalo de nuevo.",
             "pricingTitle": "Precios transparentes",
-            "pricingSession": "Sesión en línea de {minutes} minutos",
+            "pricingSession": "Sesión en línea",
             "pricingNoFees": "Sin comisiones ocultas de la plataforma",
             "pricingRematch": "Reasignación gratuita de consejero en cualquier momento",
             "error": {
@@ -538,7 +538,7 @@
             "licenseNumberHint": "Código de reconocimiento de la Secretaría General del Gobierno o CNOM.",
             "cityLabel": "Ciudad principal en Marruecos *",
             "cityPlaceholder": "ej. Casablanca",
-            "cityHint": "Residencia base para el registro fiscal y normativo."
+            "cityHint": "Tras la aprobación, los pacientes verán esta ciudad en tu perfil."
         },
         "specialties": {
             "eyebrow": "Sección 02",
@@ -710,7 +710,7 @@
         },
         "profile": {
             "title": "Datos del perfil",
-            "description": "Actualiza tus datos personales e información de contacto.",
+            "description": "Edita tus datos personales y tu foto.",
             "emailLabel": "Correo electrónico",
             "firstNameLabel": "Nombre",
             "lastNameLabel": "Apellido",
@@ -727,7 +727,14 @@
             "bioPlaceholder": "Cuéntanos un poco sobre ti",
             "submit": "Guardar cambios",
             "submitting": "Guardando...",
-            "successToast": "Perfil actualizado."
+            "successToast": "Perfil actualizado.",
+            "approvalHint": "Tu nombre, apellidos y género están bloqueados tras la aprobación. Contacta con el equipo para pedir una corrección.",
+            "professionalTitle": "Título profesional",
+            "price": "Precio por sesión (MAD)",
+            "languages": "Idiomas",
+            "license": "Número de licencia",
+            "experience": "Años de experiencia",
+            "specialties": "Especialidades"
         },
         "password": {
             "title": "Cambiar contraseña",

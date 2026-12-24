@@ -2,6 +2,8 @@ import 'server-only';
 
 import { parseCookieFromSetCookie } from '@repo/api/auth/cookies';
 import { apiFetch, apiFetchAuth, ApiRequestError, ApiUnauthorizedError } from '@repo/api/fetch';
+import type { CounselorReviewStatus } from '@/lib/api/counselors/types';
+import type { GenderValue, UpdateProfileInput } from '@/validation/profile';
 import { REFRESH_TOKEN_COOKIE } from '@/lib/constants.server';
 import { logger } from '@/lib/logger.server';
 
@@ -132,33 +134,37 @@ async function authSignOut(refreshToken: string, accessToken: string) {
     );
 }
 
-type ProfileGender = 'MALE' | 'FEMALE' | 'OTHER';
-
 type ProfileApiPayload = {
     firstName: string;
     lastName: string;
     email: string;
-    profilePictureId: number | null;
+    phone: string | null;
+    city: string | null;
+    gender: GenderValue | null;
     bio: string | null;
-    gender: ProfileGender | null;
+    profilePictureId: number | null;
     languageIds: number[];
+    counselor: {
+        reviewStatus: CounselorReviewStatus;
+        professionalTitle: string | null;
+        price: number | null;
+        expYears: number | null;
+        licenseNumber: string | null;
+        specialties: string[];
+    } | null;
 };
 
 type AuthProfile = ProfileApiPayload & {
     exists: boolean;
 };
 
-type UpdateProfileInput = {
-    firstName?: string;
-    lastName?: string;
-    bio?: string | null;
-    gender?: ProfileGender | null;
-};
-
 const EMPTY_PROFILE: AuthProfile = {
     firstName: '',
     lastName: '',
     email: '',
+    phone: null,
+    city: null,
+    counselor: null,
     profilePictureId: null,
     bio: null,
     gender: null,

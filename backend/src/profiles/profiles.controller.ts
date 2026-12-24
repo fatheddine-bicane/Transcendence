@@ -22,7 +22,11 @@ export class ProfilesController {
         @Req() req: RequestUserObject,
         @Body(TransformValidationPipe) body: ProfileFieldsDto,
     ) {
-        const profile = await this.profiles.createProfile(req.user.id, body);
+        const profile = await this.profiles.saveProfile(
+            req.user,
+            body,
+            'create',
+        );
         return { profile };
     }
 
@@ -31,7 +35,11 @@ export class ProfilesController {
         @Req() req: RequestUserObject,
         @Body(TransformValidationPipe) body: ProfileFieldsDto,
     ) {
-        const profile = await this.profiles.updateProfile(req.user.id, body);
+        const profile = await this.profiles.saveProfile(
+            req.user,
+            body,
+            'update',
+        );
         return { profile };
     }
 }

@@ -10,8 +10,6 @@ import type { CounselorDto } from '@/lib/api/counselors';
 import { routes } from '@/lib/routes';
 import { initials } from '@/lib/utils';
 
-const SESSION_MINUTES = 50;
-
 type CounselorCardProps = {
     counselor: CounselorDto;
     matchPercent?: number;
@@ -122,7 +120,7 @@ function CounselorCard({ counselor, matchPercent }: CounselorCardProps) {
                             {t('priceAmount', { price: counselor.price })}
                             <span className="text-foreground text-sm font-normal">
                                 {' '}
-                                {t('priceDuration', { minutes: SESSION_MINUTES })}
+                                {t('priceDuration')}
                             </span>
                         </p>
                     ) : (

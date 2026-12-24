@@ -8,6 +8,9 @@ async function ProfilePage() {
         getQueryClient().query(trpc.auth.profile.queryOptions()),
     ]);
 
+    const catalog = profile?.counselor
+        ? await getQueryClient().query(trpc.catalog.languages.queryOptions())
+        : null;
     return (
         <HydrateClient>
             <div className="space-y-6">
@@ -15,7 +18,7 @@ async function ProfilePage() {
                     <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
                     <p className="text-muted-foreground text-sm">{t('description')}</p>
                 </div>
-                <ProfileTabs profile={profile} />
+                <ProfileTabs profile={profile} languages={catalog?.languages ?? []} />
             </div>
         </HydrateClient>
     );

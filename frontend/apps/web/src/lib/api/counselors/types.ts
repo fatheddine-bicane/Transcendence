@@ -16,6 +16,7 @@ export type CounselorDto = {
 
 export type CounselorDetailsDto = CounselorDto & {
     title: string | null;
+    city: string | null;
     avatarUrl: string | null;
     aboutParagraphs: string[];
 };
@@ -31,6 +32,7 @@ export type ListCounselorsResult = {
 export type GetCounselorResult = {
     counselor: CounselorDto & {
         title: string | null;
+        city: string | null;
     };
 };
 

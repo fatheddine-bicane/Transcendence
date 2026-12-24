@@ -61,15 +61,20 @@ describe('My profile (e2e)', () => {
         return { id, email, headers: { Authorization: `Bearer ${token}` } };
     }
 
-    it('requires a signed-in patient or counselor for all operations', async () => {
-        const staff = await account(UserType.INTERNAL);
+    it('requires authentication for all operations', async () => {
         for (const method of ['get', 'post', 'patch'] as const) {
             await request(app.getHttpServer())[method](path).expect(401);
-            await request(app.getHttpServer())
-                [method](path)
-                .set(staff.headers)
-                .expect(403);
         }
+    });
+
+    it('allows staff to manage their own profile but not set a counselor price', async () => {
+        const { headers } = await account(UserType.INTERNAL);
+        const api = request(app.getHttpServer());
+        await api.post(path).set(headers).send({}).expect(201);
+        await api.patch(path).set(headers).send({ bio: 'Staff' }).expect(200);
+        await api.patch(path).set(headers).send({ price: 200 }).expect(403);
+        const { body } = await api.get(path).set(headers).expect(200);
+        expect(body.profile).toMatchObject({ bio: 'Staff', counselor: null });
     });
 
     it('creates once and rolls back name changes on duplicate creation', async () => {
@@ -83,6 +88,9 @@ describe('My profile (e2e)', () => {
             .expect(404);
         const profile = {
             email,
+            phone: null,
+            city: null,
+            counselor: null,
             firstName: 'Alex',
             lastName: 'Stone',
             bio: 'Hello',
@@ -118,6 +126,16 @@ describe('My profile (e2e)', () => {
             .set(headers)
             .expect(200, {
                 profile: {
+                    phone: null,
+                    city: null,
+                    counselor: {
+                        reviewStatus: 'DRAFT',
+                        professionalTitle: null,
+                        price: null,
+                        licenseNumber: null,
+                        expYears: null,
+                        specialties: [],
+                    },
                     firstName: 'Sam',
                     lastName: 'Stone',
                     email,
@@ -174,6 +192,16 @@ describe('My profile (e2e)', () => {
             .send({ lastName: 'Jones', bio: null })
             .expect(200, {
                 profile: {
+                    phone: null,
+                    city: null,
+                    counselor: {
+                        reviewStatus: 'DRAFT',
+                        professionalTitle: null,
+                        price: null,
+                        licenseNumber: null,
+                        expYears: null,
+                        specialties: [],
+                    },
                     email: owner.email,
                     firstName: 'Sam',
                     lastName: 'Jones',
@@ -193,6 +221,42 @@ describe('My profile (e2e)', () => {
             lastName: 'Stone',
             bio: 'Separate',
             profilePictureId: null,
+        });
+    });
+
+    it('reserves professional fields for approved counselors and enforces the identity lock on creation', async () => {
+        const api = request(app.getHttpServer());
+        const patient = await account(UserType.PATIENT);
+        const counselor = await account(UserType.COUNSELOR);
+        for (const { headers } of [patient, counselor]) {
+            await api.post(path).set(headers).send({ price: 50 }).expect(403);
+        }
+        await prisma.counselors.update({
+            where: { user_id: counselor.id },
+            data: { review_status: 'APPROVED' },
+        });
+        await api
+            .post(path)
+            .set(counselor.headers)
+            .send({ firstName: 'No' })
+            .expect(403);
+        await api.post(path).set(counselor.headers).send({}).expect(201);
+        for (const fields of [
+            { firstName: 'No' },
+            { lastName: 'No' },
+            { gender: null },
+        ]) {
+            await api
+                .patch(path)
+                .set(counselor.headers)
+                .send({ ...fields, price: 350 })
+                .expect(403);
+        }
+        const { body } = await api.get(path).set(counselor.headers).expect(200);
+        expect(body.profile).toMatchObject({
+            firstName: 'Sam',
+            lastName: 'Stone',
+            counselor: { price: null },
         });
     });
 });
