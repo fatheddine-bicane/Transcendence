@@ -9,13 +9,13 @@ resource "digitalocean_database_db" "nafsapps" {
 }
 
 resource "digitalocean_database_cluster" "nafsapps" {
-  name                  = "${local.resource_name}-postgresql-cluster"
-  engine                = "pg"
-  version               = "18"
-  size                  = "db-s-1vcpu-1gb"
-  region                = var.do_region
-  node_count            = local.is_production ? 2 : 1
-  private_network_uuid  = digitalocean_vpc.nafsapps.id
+  name                 = "${local.resource_name}-postgresql-cluster"
+  engine               = "pg"
+  version              = "18"
+  size                 = "db-s-1vcpu-1gb"
+  region               = var.do_region
+  node_count           = local.is_production ? 2 : 1
+  private_network_uuid = digitalocean_vpc.nafsapps.id
 }
 
 resource "digitalocean_database_firewall" "nafsapps" {
