@@ -76,12 +76,29 @@ export class ProfilesService {
     constructor(private readonly prisma: PrismaService) {}
 
     async getProfile(userId: number) {
-        const row = await this.prisma.profiles.findUnique({
+        const existing = await this.prisma.profiles.findUnique({
             where: { user_id: userId },
             select: profileSelect,
         });
-        if (!row) throw new NotFoundException(ERROR_MESSAGES.PROFILE.NOT_FOUND);
-        return toProfileDto(row);
+        if (existing) return toProfileDto(existing);
+
+        try {
+            const created = await this.prisma.profiles.upsert({
+                where: { user_id: userId },
+                create: { user_id: userId },
+                update: {},
+                select: profileSelect,
+            });
+            return toProfileDto(created);
+        } catch (error) {
+            if (
+                error instanceof Prisma.PrismaClientKnownRequestError &&
+                error.code === 'P2003'
+            ) {
+                throw new NotFoundException(ERROR_MESSAGES.PROFILE.NOT_FOUND);
+            }
+            throw error;
+        }
     }
 
     async saveProfile(
@@ -175,9 +192,15 @@ export class ProfilesService {
                         select: profileSelect,
                     });
                 }
-                return tx.profiles.update({
+                return tx.profiles.upsert({
                     where: { user_id: user.id },
-                    data: {
+                    create: {
+                        user_id: user.id,
+                        bio,
+                        gender,
+                        languages: createMany && { createMany },
+                    },
+                    update: {
                         bio,
                         gender,
                         languages: createMany && { deleteMany: {}, createMany },
