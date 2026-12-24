@@ -6,9 +6,10 @@ import { createTRPCClient, httpBatchLink } from '@trpc/client';
 import { createTRPCContext } from '@trpc/tanstack-react-query';
 import type { Locale } from 'next-intl';
 import { useMemo } from 'react';
+import { createRefreshingTrpcFetch } from '@repo/api/auth/client-refresh';
 import { REQUEST_ID_HEADER } from '@repo/logger/schema';
 import { useRequestId } from '@/lib/client-logger';
-import { LOCALE_HEADER, TRPC_ENDPOINT } from '@/lib/constants';
+import { AUTH_REFRESH_PATH, LOCALE_HEADER, TRPC_ENDPOINT } from '@/lib/constants';
 import { makeQueryClient } from './query-client';
 import type { AppRouter } from './routers/_app';
 
@@ -33,21 +34,25 @@ export function TRPCReactProvider(props: Props) {
     const requestId = useRequestId();
     const queryClient = getQueryClient();
 
-    const trpcClient = useMemo(
-        () =>
-            createTRPCClient<AppRouter>({
-                links: [
-                    httpBatchLink({
-                        url: TRPC_ENDPOINT,
-                        headers: {
-                            [LOCALE_HEADER]: props.locale,
-                            [REQUEST_ID_HEADER]: requestId,
-                        },
+    const trpcClient = useMemo(() => {
+        const headers = {
+            [LOCALE_HEADER]: props.locale,
+            [REQUEST_ID_HEADER]: requestId,
+        };
+        return createTRPCClient<AppRouter>({
+            links: [
+                httpBatchLink({
+                    url: TRPC_ENDPOINT,
+                    headers,
+                    fetch: createRefreshingTrpcFetch({
+                        refreshPath: AUTH_REFRESH_PATH,
+                        trpcEndpoint: TRPC_ENDPOINT,
+                        extraHeaders: headers,
                     }),
-                ],
-            }),
-        [props.locale, requestId],
-    );
+                }),
+            ],
+        });
+    }, [props.locale, requestId]);
 
     return (
         <QueryClientProvider client={queryClient}>

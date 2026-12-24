@@ -8,7 +8,8 @@
         "./fetch": "./src/fetch.ts",
         "./query": "./src/query.ts",
         "./auth/cookies": "./src/auth/cookies.ts",
-        "./auth/session": "./src/auth/session.ts"
+        "./auth/session": "./src/auth/session.ts",
+        "./auth/client-refresh": "./src/auth/client-refresh.ts"
     },
     "scripts": {
         "format": "prettier --write \"src/**/*.ts\" \"package.json\""
