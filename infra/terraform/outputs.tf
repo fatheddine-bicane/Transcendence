@@ -1,5 +1,5 @@
 output "kubeconfig" {
-  value = digitalocean_kubernetes_cluster.nafsapps.kube_config[0].raw_config
+  value     = digitalocean_kubernetes_cluster.nafsapps.kube_config[0].raw_config
   sensitive = true
 }
 
@@ -29,26 +29,34 @@ output "node_pool_count" {
 }
 
 output "db_host" {
-  value = digitalocean_database_cluster.nafsapps.private_host
+  value     = digitalocean_database_cluster.nafsapps.private_host
   sensitive = true
 }
 
 output "db_port" {
-  value = digitalocean_database_cluster.nafsapps.port
+  value     = digitalocean_database_cluster.nafsapps.port
   sensitive = true
 }
 
 output "db_name" {
-  value = digitalocean_database_db.nafsapps.name
+  value     = digitalocean_database_db.nafsapps.name
   sensitive = true
 }
 
 output "db_user" {
-  value = digitalocean_database_cluster.nafsapps.user
+  value     = digitalocean_database_cluster.nafsapps.user
   sensitive = true
 }
 
 output "db_pass" {
-  value = digitalocean_database_cluster.nafsapps.password
+  value     = digitalocean_database_cluster.nafsapps.password
   sensitive = true
+}
+
+output "ingress_lb_ip" {
+  value = kubernetes_service_v1.ingress_nginx_controller.status[0].load_balancer[0].ingress[0].ip
+}
+
+output "domains" {
+  value = [for host in local.app_hosts : "https://${host}"]
 }
