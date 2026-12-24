@@ -43,6 +43,16 @@ jobs:
             --from-literal=GOOGLE_REFRESH_TOKEN="$GOOGLE_REFRESH_TOKEN" \
             --dry-run=client -o yaml | kubectl apply -f -
 
+      - name: Sync SMTP secret
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          kubectl create secret generic nafs-apps-smtp \
+            --namespace nafs-apps \
+            --from-literal=SMTP_USER="resend" \
+            --from-literal=SMTP_PASS="$RESEND_API_KEY" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
       - name: Recreate migration job and apply staging overlay
         run: |
           kubectl -n nafs-apps delete job backend-migrate --ignore-not-found

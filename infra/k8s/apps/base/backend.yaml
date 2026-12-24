@@ -162,6 +162,18 @@ spec:
                 configMapKeyRef:
                   name: nafs-apps-config
                   key: SMTP_PORT
+            - name: SMTP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: nafs-apps-smtp
+                  key: SMTP_USER
+                  optional: true
+            - name: SMTP_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: nafs-apps-smtp
+                  key: SMTP_PASS
+                  optional: true
             - name: MAIL_FROM
               valueFrom:
                 configMapKeyRef:

@@ -5,6 +5,7 @@ resources:
   - ../../base
   - ingress-certificate.yaml
   - postgres.yaml
+  - mailpit.yaml
 images:
   - name: nafs-backend
     newTag: local
@@ -17,3 +18,7 @@ images:
 patches:
   - path: patches/pull-policy.yaml
   - path: patches/ingress-traefik.yaml
+  - target:
+      kind: Ingress
+      name: nafs-apps-https
+    path: patches/ingress-mailpit.yaml
