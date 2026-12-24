@@ -2,6 +2,11 @@ resource "digitalocean_spaces_bucket" "nafsapps" {
   name   = local.resource_name
   region = var.do_region
   acl    = "private"
+}
+
+resource "digitalocean_spaces_bucket_cors_configuration" "nafsapps" {
+  bucket = digitalocean_spaces_bucket.nafsapps.name
+  region = var.do_region
 
   cors_rule {
     allowed_headers = ["*"]
