@@ -20,6 +20,7 @@ type AppointmentChatBoxProps = {
     currentUserId: number | null;
     socketUrl: string;
     socketToken: string | null;
+    canSend?: boolean;
 };
 
 function mergeMessages(history: ChatMessageDto[], live: ChatMessageDto[]) {
@@ -121,6 +122,7 @@ function AppointmentChatBox({
     currentUserId,
     socketUrl,
     socketToken,
+    canSend = true,
 }: AppointmentChatBoxProps) {
     const t = useTranslations('appointmentPage');
     const tChat = useTranslations('appointmentPage.chat');
@@ -177,7 +179,7 @@ function AppointmentChatBox({
     async function handleSend(e: React.FormEvent) {
         e.preventDefault();
         const content = draft.trim();
-        if (!content || isSending) return;
+        if (!canSend || !content || isSending) return;
 
         setIsSending(true);
         try {
@@ -246,33 +248,39 @@ function AppointmentChatBox({
                     <div ref={bottomRef} />
                 </div>
 
-                <form
-                    onSubmit={handleSend}
-                    className="border-sidebar-border flex items-center gap-2 border-t pt-3"
-                >
-                    <Input
-                        ref={inputRef}
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        placeholder={tChat('inputPlaceholder')}
-                        maxLength={2000}
-                        readOnly={isSending}
-                        className="py-2.5"
-                    />
-                    <Button
-                        type="submit"
-                        size="lg"
-                        disabled={!draft.trim() || isSending}
-                        className="h-11 shrink-0 gap-1.5 px-5"
+                {canSend ? (
+                    <form
+                        onSubmit={handleSend}
+                        className="border-sidebar-border flex items-center gap-2 border-t pt-3"
                     >
-                        {isSending ? (
-                            <Loader2 className="size-4 animate-spin" />
-                        ) : (
-                            <Send className="size-4" />
-                        )}
-                        {isSending ? tChat('sending') : tChat('send')}
-                    </Button>
-                </form>
+                        <Input
+                            ref={inputRef}
+                            value={draft}
+                            onChange={(e) => setDraft(e.target.value)}
+                            placeholder={tChat('inputPlaceholder')}
+                            maxLength={2000}
+                            readOnly={isSending}
+                            className="py-2.5"
+                        />
+                        <Button
+                            type="submit"
+                            size="lg"
+                            disabled={!draft.trim() || isSending}
+                            className="h-11 shrink-0 gap-1.5 px-5"
+                        >
+                            {isSending ? (
+                                <Loader2 className="size-4 animate-spin" />
+                            ) : (
+                                <Send className="size-4" />
+                            )}
+                            {isSending ? tChat('sending') : tChat('send')}
+                        </Button>
+                    </form>
+                ) : (
+                    <p className="border-sidebar-border text-muted-foreground border-t pt-3 text-center text-sm">
+                        {t('sessionEnded')}
+                    </p>
+                )}
             </CardContent>
         </Card>
     );

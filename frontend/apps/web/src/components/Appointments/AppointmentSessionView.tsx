@@ -326,6 +326,7 @@ function AppointmentSessionView({
                     currentUserId={currentUserId}
                     socketUrl={socketUrl}
                     socketToken={socketToken}
+                    canSend={canJoinSession}
                 />
             </div>
         </div>
