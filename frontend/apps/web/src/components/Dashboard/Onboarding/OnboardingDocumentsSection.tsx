@@ -173,7 +173,7 @@ function OnboardingDocumentsSection({
                                                 <Check className="size-3 shrink-0" aria-hidden />
                                                 <span className="truncate">{uploaded.name}</span>
                                             </span>
-                                            <div className="flex w-full items-center gap-2">
+                                            <div className="flex w-full flex-col gap-2">
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -181,7 +181,7 @@ function OnboardingDocumentsSection({
                                                     onClick={() =>
                                                         void handlePreview(docCard.type, uploaded)
                                                     }
-                                                    className="h-9 flex-1 gap-1.5 rounded-lg bg-white"
+                                                    className="h-9 w-full gap-1.5 rounded-lg bg-white"
                                                 >
                                                     {isPreviewLoading ? (
                                                         <Loader2
@@ -203,7 +203,7 @@ function OnboardingDocumentsSection({
                                                                 docCard.type
                                                             ]?.click()
                                                         }
-                                                        className="bg-background text-neutral-light hover:bg-muted h-9 flex-1 rounded-lg"
+                                                        className="bg-background text-neutral-light hover:bg-muted h-9 w-full rounded-lg"
                                                     >
                                                         {isUploading ? (
                                                             <>
