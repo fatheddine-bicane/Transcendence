@@ -9,7 +9,7 @@ resource "digitalocean_kubernetes_cluster" "nafsapps" {
 
   node_pool {
     name       = "${local.resource_name}-pool"
-    size       = local.is_production ? "s-2vcpu-4gb" : "s-2vcpu-2gb"
-    node_count = local.is_production ? 4 : 2
+    size       = local.is_production ? "s-2vcpu-4gb" : "s-2vcpu-4gb"
+    node_count = local.is_production ? 4 : 1
   }
 }
