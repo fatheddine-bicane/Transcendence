@@ -408,7 +408,8 @@ export class AppointmentsService {
             throw new NotFoundException(ERROR_MESSAGES.APPOINTMENT.NOT_FOUND);
         }
         const isParticipant =
-            appointment.patients.user_id || appointment.counselors.user_id;
+            appointment.patients.user_id === userId ||
+            appointment.counselors.user_id === userId;
         if (!isParticipant) {
             throw new ForbiddenException(ERROR_MESSAGES.CHAT.NOT_PARTICIPANT);
         }

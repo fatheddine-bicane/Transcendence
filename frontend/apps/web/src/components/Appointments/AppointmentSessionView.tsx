@@ -64,6 +64,8 @@ function AppointmentSessionView({
 
     const start = new Date(appointment.startTime);
     const end = new Date(appointment.endTime);
+    const canJoinSession =
+        (appointment.state === 'PENDING' || appointment.state === 'LIVE') && new Date() <= end;
     const whenLabel = `${format.dateTime(start, {
         dateStyle: 'medium',
         timeStyle: 'short',
@@ -278,7 +280,11 @@ function AppointmentSessionView({
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            {meetLink ? (
+                            {!canJoinSession ? (
+                                <p className="bg-muted text-muted-foreground rounded-lg px-3 py-2 text-sm">
+                                    {t('sessionEnded')}
+                                </p>
+                            ) : meetLink ? (
                                 <>
                                     <p className="bg-muted text-muted-foreground rounded-lg px-3 py-2 text-xs break-all">
                                         {meetLink}

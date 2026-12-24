@@ -660,6 +660,7 @@
         "meetLinkMissing": "Click below to generate or retrieve your Google Meet link.",
         "getMeetLink": "Get Meet link",
         "gettingMeetLink": "Getting link…",
+        "sessionEnded": "This session is no longer active.",
         "chatTitle": "Chat",
         "chatPlaceholder": "Chat will be available here soon.",
         "chat": {
