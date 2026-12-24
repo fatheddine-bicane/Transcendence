@@ -15,12 +15,28 @@ import (
 
 type Seed struct{}
 
-func (Seed) Name() string      { return "seed" }
-func (Seed) Summary() string   { return "Port-forward postgres and run prisma db seed on the host" }
+func (Seed) Name() string { return "seed" }
+func (Seed) Summary() string {
+	return "Run prisma db seed (port-forward locally, or in-cluster pod on staging)"
+}
 func (Seed) Aliases() []string { return nil }
 
 func (Seed) Run(cfg config.Config) error {
+	if cfg.Overlay == "prod" {
+		return fmt.Errorf("refusing to run demo seed against prod overlay")
+	}
+
 	sh := shell.Runner{Dir: cfg.Root}
+
+	if !cfg.IsLocal() {
+		sh.Step(fmt.Sprintf("Running prisma db seed in-cluster in namespace %s (%s)...", cfg.Namespace, cfg.Overlay))
+		if err := runMigratePod(cfg, "seed", []string{"npx", "prisma", "db", "seed", "--config", "prisma7.config.ts"}, nil); err != nil {
+			return err
+		}
+		sh.Step("Seed complete.")
+		fmt.Println("Login users use password: Password123! (see backend/prisma/seed.ts)")
+		return nil
+	}
 
 	sh.Step("Reading DB credentials from Secret/nafs-apps-db...")
 	user, err := secretKey(sh, cfg.Namespace, "POSTGRES_USER")
@@ -91,7 +107,7 @@ func waitTCP(host, port string, timeout time.Duration) error {
 			_ = conn.Close()
 			return nil
 		}
-		time.Sleep(300 * time.Millisecond)
+		time.Sleep(300*time.Millisecond)
 	}
 	return fmt.Errorf("timed out waiting for %s", addr)
 }
