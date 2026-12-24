@@ -16,3 +16,4 @@ images:
     newTag: local
 patches:
   - path: patches/pull-policy.yaml
+  - path: patches/ingress-traefik.yaml

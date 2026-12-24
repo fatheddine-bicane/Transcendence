@@ -5,12 +5,12 @@ metadata:
 spec:
   tls:
     - hosts:
-        - app.staging.nafscare.casa
-        - internal.staging.nafscare.casa
-        - api.staging.nafscare.casa
+        - app-staging.nafscare.casa
+        - internal-staging.nafscare.casa
+        - api-staging.nafscare.casa
       secretName: nafs-ingress-tls
   rules:
-    - host: app.staging.nafscare.casa
+    - host: app-staging.nafscare.casa
       http:
         paths:
           - path: /
@@ -20,7 +20,7 @@ spec:
                 name: web
                 port:
                   number: 3001
-    - host: internal.staging.nafscare.casa
+    - host: internal-staging.nafscare.casa
       http:
         paths:
           - path: /
@@ -30,7 +30,7 @@ spec:
                 name: internal
                 port:
                   number: 3002
-    - host: api.staging.nafscare.casa
+    - host: api-staging.nafscare.casa
       http:
         paths:
           - path: /

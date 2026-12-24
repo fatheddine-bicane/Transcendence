@@ -3,7 +3,7 @@ kind: ConfigMap
 metadata:
   name: nafs-apps-config
 data:
-  CORS_ORIGINS: "https://app.staging.nafscare.casa,https://internal.staging.nafscare.casa"
+  CORS_ORIGINS: "https://app-staging.nafscare.casa,https://internal-staging.nafscare.casa"
   POSTGRES_PORT: "25060"
   AWS_BUCKET_NAME: "nafscare-staging"
   AWS_S3_REGION: "ams3"
@@ -12,4 +12,4 @@ data:
   SMTP_HOST: "localhost"
   SMTP_PORT: "587"
   MAIL_FROM: "noreply@nafscare.casa"
-  INTERNAL_APP_URL: "https://internal.staging.nafscare.casa"
+  INTERNAL_APP_URL: "https://internal-staging.nafscare.casa"
