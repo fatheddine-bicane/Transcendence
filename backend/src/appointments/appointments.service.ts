@@ -15,6 +15,7 @@ import { AppointmentAccessUserType } from './enum/user-types.enum.js';
 import { UserAppointment } from './interfaces/user-appointments.interface.js';
 import { UserType } from '../users/enums/user-type.enum.js';
 import { GoogleMeetService } from './google-meet.service.js';
+import { AppointmentsSchedule } from './appointments.schedule.js';
 import { MailService } from '../mail/mail.service.js';
 import { profilePictureSelect } from '../docuemnts/profile-picture.select.js';
 
@@ -24,6 +25,7 @@ export class AppointmentsService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly googleMeetService: GoogleMeetService,
+        private readonly appointmentsSchedule: AppointmentsSchedule,
         private readonly mailService: MailService,
     ) {}
 
@@ -185,6 +187,8 @@ export class AppointmentsService {
         userType: AppointmentAccessUserType,
         userId: number,
     ): Promise<UserAppointment[]> {
+        await this.appointmentsSchedule.finalizeEndedAppointments();
+
         const appointments = await this.prisma.appointments.findMany({
             where: {
                 AND: [
@@ -416,6 +420,17 @@ export class AppointmentsService {
             appointment.state === appointment_state.LIVE ||
             appointment.state === appointment_state.PENDING;
         if (!isWithingWindow || !canJoin) {
+            if (now > appointment.slots.end_time && canJoin) {
+                await this.prisma.appointments.updateMany({
+                    where: { id: appointmentId, state: appointment.state },
+                    data: {
+                        state:
+                            appointment.state === appointment_state.LIVE
+                                ? appointment_state.COMPLETED
+                                : appointment_state.NO_SHOW,
+                    },
+                });
+            }
             throw new ForbiddenException(ERROR_MESSAGES.CHAT.SESSION_NOT_LIVE);
         }
         if (appointment.meet_link) {
