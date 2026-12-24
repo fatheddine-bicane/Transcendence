@@ -88,6 +88,25 @@ describe('Appointments (e2e)', () => {
         };
     }
 
+    const basicProfile = {
+        firstName: 'TestFirst',
+        lastName: 'TestLast',
+        profilePictureId: null,
+        bio: null,
+        gender: null,
+        languages: [],
+    };
+    const appointmentProfiles = {
+        patient: { ...basicProfile, primaryConcern: null },
+        counselor: {
+            ...basicProfile,
+            title: null,
+            expYears: null,
+            price: null,
+            specialties: [],
+        },
+    };
+
     // Helper: Provision an open LIVE slot directly in DB for a counselor
     async function createLiveSlot(
         _counselorToken: string,
@@ -140,14 +159,19 @@ describe('Appointments (e2e)', () => {
         await app.init();
     });
 
+    async function clearSchedule() {
+        await prisma.appointments.deleteMany({});
+        await prisma.slots.deleteMany({});
+    }
+
     afterAll(async () => {
+        // The next suite may delete users while a slot still references its counselor.
+        await clearSchedule();
         await app.close();
     });
 
     beforeEach(async () => {
-        // Enforce strict relational dependency order when clearing state
-        await prisma.appointments.deleteMany({});
-        await prisma.slots.deleteMany({});
+        await clearSchedule();
         await prisma.users.deleteMany({});
         await prisma.refresh_tokens.deleteMany({});
     });
@@ -222,6 +246,7 @@ describe('Appointments (e2e)', () => {
                 1,
             );
             expect(patientAppointmentsRes.body.userAppointments[0]).toEqual({
+                ...appointmentProfiles,
                 id: appointmentId,
                 startTime: slot.startTime,
                 endTime: slot.endTime,
@@ -1016,6 +1041,7 @@ describe('Appointments (e2e)', () => {
 
             expect(res.body.userAppointments).toHaveLength(1);
             expect(res.body.userAppointments[0]).toEqual({
+                ...appointmentProfiles,
                 id: appt1Res.body.appointement.appointmentId,
                 startTime: slot1.startTime,
                 endTime: slot1.endTime,
@@ -1171,6 +1197,7 @@ describe('Appointments (e2e)', () => {
 
             expect(res.body.userAppointments).toEqual([
                 {
+                    ...appointmentProfiles,
                     id: bookRes.body.appointement.appointmentId,
                     startTime: slot.startTime,
                     endTime: slot.endTime,
