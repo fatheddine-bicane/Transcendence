@@ -3,10 +3,16 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { Check, FileUp, Loader2, Upload } from 'lucide-react';
+import { Check, Eye, FileUp, Loader2, Upload } from 'lucide-react';
 import { Button } from '@repo/ui/components/ui/button';
 import { Card, CardContent } from '@repo/ui/components/ui/card';
+import {
+    FilePreviewDialog,
+    type FilePreviewTarget,
+} from '@repo/ui/components/ui/file-preview-dialog';
 import { toast } from '@repo/ui/components/ui/toast';
+import { UploadProgress } from '@repo/ui/components/ui/upload-progress';
+import { useFileUpload } from '@repo/ui/hooks/use-file-upload';
 import type { CounselorApprovalDocumentType } from '@/lib/api/counselors/types';
 import { useTRPC } from '@/trpc/client';
 import { getClientErrorMessage } from '@/trpc/get-client-error-message';
@@ -24,6 +30,7 @@ function isAllowedMime(type: string): type is AllowedMime {
 }
 
 type UploadedDocSummary = {
+    documentId: number;
     name: string;
 };
 
@@ -39,7 +46,11 @@ function OnboardingDocumentsSection({
     const t = useTranslations('counselorOnboardingPage.documents');
     const trpc = useTRPC();
     const queryClient = useQueryClient();
-    const [uploadingType, setUploadingType] = useState<CounselorApprovalDocumentType | null>(null);
+    const upload = useFileUpload<CounselorApprovalDocumentType>();
+    const [previewingType, setPreviewingType] = useState<CounselorApprovalDocumentType | null>(
+        null,
+    );
+    const [previewFile, setPreviewFile] = useState<FilePreviewTarget | null>(null);
     const fileInputRefs = useRef<
         Partial<Record<CounselorApprovalDocumentType, HTMLInputElement | null>>
     >({});
@@ -60,38 +71,47 @@ function OnboardingDocumentsSection({
             return;
         }
 
-        setUploadingType(docType);
         try {
-            const { documentId, uploadUrl } = await requestUploadMutation.mutateAsync({
-                documentType: docType,
-                name: file.name,
-                fileType: mimeType,
-                fileSize: file.size,
-            });
+            await upload.runUpload({
+                key: docType,
+                task: async (uploadToUrl) => {
+                    const { documentId, uploadUrl } = await requestUploadMutation.mutateAsync({
+                        documentType: docType,
+                        name: file.name,
+                        fileType: mimeType,
+                        fileSize: file.size,
+                    });
 
-            const uploadResponse = await fetch(uploadUrl, {
-                method: 'PUT',
-                headers: { 'Content-Type': mimeType },
-                body: file,
+                    await uploadToUrl(uploadUrl, file, mimeType, t('uploadFailed'));
+                    await confirmUploadMutation.mutateAsync({ documentId });
+                    await Promise.all([
+                        queryClient.invalidateQueries(trpc.documents.approval.queryFilter()),
+                        queryClient.invalidateQueries(trpc.counselors.myReview.queryFilter()),
+                    ]);
+                    toast.success(t('uploadSuccess'));
+                },
             });
-            if (!uploadResponse.ok) {
-                throw new Error(t('uploadFailed'));
-            }
-
-            await confirmUploadMutation.mutateAsync({ documentId });
-            await Promise.all([
-                queryClient.invalidateQueries(trpc.documents.approval.queryFilter()),
-                queryClient.invalidateQueries(trpc.counselors.myReview.queryFilter()),
-            ]);
-            toast.success(t('uploadSuccess'));
         } catch (error) {
             toast.error(getClientErrorMessage(error, t('uploadFailed')));
         } finally {
-            setUploadingType(null);
             const input = fileInputRefs.current[docType];
             if (input) {
                 input.value = '';
             }
+        }
+    }
+
+    async function handlePreview(docType: CounselorApprovalDocumentType, doc: UploadedDocSummary) {
+        setPreviewingType(docType);
+        try {
+            const { downloadUrl } = await queryClient.fetchQuery(
+                trpc.documents.downloadUrl.queryOptions({ documentId: doc.documentId }),
+            );
+            setPreviewFile({ url: downloadUrl, name: doc.name });
+        } catch (error) {
+            toast.error(getClientErrorMessage(error, t('previewFailed')));
+        } finally {
+            setPreviewingType(null);
         }
     }
 
@@ -106,7 +126,8 @@ function OnboardingDocumentsSection({
                 {DOCUMENT_CARDS.map((docCard) => {
                     const Icon = docCard.icon;
                     const uploaded = latestDocumentByType.get(docCard.type);
-                    const isUploading = uploadingType === docCard.type;
+                    const isUploading = upload.uploadingKey === docCard.type;
+                    const isPreviewLoading = previewingType === docCard.type;
 
                     return (
                         <Card
@@ -140,35 +161,64 @@ function OnboardingDocumentsSection({
                                             void handleFileSelected(docCard.type, file);
                                         }}
                                     />
+                                    {isUploading ? (
+                                        <UploadProgress
+                                            progress={upload.progress}
+                                            label={t('uploading')}
+                                        />
+                                    ) : null}
                                     {uploaded && (
                                         <>
                                             <span className="bg-secondary-lighter text-secondary inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold">
                                                 <Check className="size-3 shrink-0" aria-hidden />
                                                 <span className="truncate">{uploaded.name}</span>
                                             </span>
-                                            {isEditable && (
+                                            <div className="flex w-full flex-col gap-2">
                                                 <Button
                                                     type="button"
-                                                    variant="ghost"
-                                                    disabled={isUploading}
+                                                    variant="outline"
+                                                    disabled={isPreviewLoading || isUploading}
                                                     onClick={() =>
-                                                        fileInputRefs.current[docCard.type]?.click()
+                                                        void handlePreview(docCard.type, uploaded)
                                                     }
-                                                    className="bg-background text-neutral-light hover:bg-muted h-9 w-full rounded-lg"
+                                                    className="h-9 w-full gap-1.5 rounded-lg bg-white"
                                                 >
-                                                    {isUploading ? (
-                                                        <>
-                                                            <Loader2
-                                                                className="size-4 animate-spin"
-                                                                aria-hidden
-                                                            />
-                                                            {t('uploading')}
-                                                        </>
+                                                    {isPreviewLoading ? (
+                                                        <Loader2
+                                                            className="size-4 animate-spin"
+                                                            aria-hidden
+                                                        />
                                                     ) : (
-                                                        t('replace')
+                                                        <Eye className="size-4" aria-hidden />
                                                     )}
+                                                    {t('preview')}
                                                 </Button>
-                                            )}
+                                                {isEditable && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        disabled={isUploading}
+                                                        onClick={() =>
+                                                            fileInputRefs.current[
+                                                                docCard.type
+                                                            ]?.click()
+                                                        }
+                                                        className="bg-background text-neutral-light hover:bg-muted h-9 w-full rounded-lg"
+                                                    >
+                                                        {isUploading ? (
+                                                            <>
+                                                                <Loader2
+                                                                    className="size-4 animate-spin"
+                                                                    aria-hidden
+                                                                />
+                                                                {t('uploading')}
+                                                            </>
+                                                        ) : (
+                                                            t('replace')
+                                                        )}
+                                                    </Button>
+                                                )}
+                                            </div>
                                         </>
                                     )}
 
@@ -208,6 +258,16 @@ function OnboardingDocumentsSection({
                     );
                 })}
             </div>
+
+            <FilePreviewDialog
+                file={previewFile}
+                onOpenChange={(open) => {
+                    if (!open) setPreviewFile(null);
+                }}
+                openInNewTabLabel={t('openInNewTab')}
+                closeLabel={t('close')}
+                unsupportedLabel={t('unsupportedPreview')}
+            />
         </OnboardingSectionCard>
     );
 }
