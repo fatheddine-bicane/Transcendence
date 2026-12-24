@@ -17,6 +17,8 @@ export class MailService {
     constructor(private readonly config: ConfigService) {
         const host = this.config.get<string>('SMTP_HOST') ?? 'localhost';
         const port = Number(this.config.get<string>('SMTP_PORT') ?? 1025);
+        const user = this.config.get<string>('SMTP_USER');
+        const pass = this.config.get<string>('SMTP_PASS');
         this.from =
             this.config.get<string>('MAIL_FROM') ?? 'noreply@nafscare.casa';
         this.portalUrl =
@@ -35,7 +37,8 @@ export class MailService {
         this.transporter = nodemailer.createTransport({
             host,
             port,
-            secure: this.config.get<string>('NODE_ENV') === 'production',
+            secure: port === 465,
+            ...(user && pass ? { auth: { user, pass } } : {}),
         });
     }
 

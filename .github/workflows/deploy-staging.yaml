@@ -1,0 +1,67 @@
+name: Deploy staging
+
+on:
+  workflow_run:
+    workflows: ["Publish images (staging)"]
+    types: [completed]
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.37.2
+
+      - uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Save DOKS kubeconfig
+        run: doctl kubernetes cluster kubeconfig save nafscare-staging-cluster
+
+      - name: Sync Google Meet secret
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+        run: |
+          kubectl apply -f infra/k8s/apps/base/namespace.yaml
+          kubectl create secret generic nafs-apps-google \
+            --namespace nafs-apps \
+            --from-literal=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
+            --from-literal=GOOGLE_CLIENT_SECRET="$GOOGLE_CLIENT_SECRET" \
+            --from-literal=GOOGLE_REFRESH_TOKEN="$GOOGLE_REFRESH_TOKEN" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Sync SMTP secret
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          kubectl create secret generic nafs-apps-smtp \
+            --namespace nafs-apps \
+            --from-literal=SMTP_USER="resend" \
+            --from-literal=SMTP_PASS="$RESEND_API_KEY" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Recreate migration job and apply staging overlay
+        run: |
+          kubectl -n nafs-apps delete job backend-migrate --ignore-not-found
+          kubectl apply -k infra/k8s/apps/overlays/staging
+          kubectl -n nafs-apps wait --for=condition=complete job/backend-migrate --timeout=180s
+
+      - name: Rollout app deployments
+        run: |
+          kubectl -n nafs-apps rollout restart deployment/backend deployment/web deployment/internal
+          kubectl -n nafs-apps rollout status deployment/backend --timeout=180s
+          kubectl -n nafs-apps rollout status deployment/web --timeout=180s
+          kubectl -n nafs-apps rollout status deployment/internal --timeout=180s

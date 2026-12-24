@@ -3,8 +3,11 @@ kind: Kustomization
 namespace: nafs-apps
 resources:
   - namespace.yaml
+  - app-config.yaml
+  - redis.yaml
   - backend-migrate-job.yaml
   - backend.yaml
+  - adminer.yaml
   - web.yaml
   - internal.yaml
   - ingress.yaml

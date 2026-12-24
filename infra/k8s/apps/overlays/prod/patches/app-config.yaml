@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nafs-apps-config
+data:
+  CORS_ORIGINS: "https://app.nafscare.casa,https://internal.nafscare.casa"
+  POSTGRES_PORT: "25060"
+  AWS_BUCKET_NAME: "nafscare-production"
+  AWS_S3_REGION: "ams3"
+  AWS_S3_ENDPOINT: "https://ams3.digitaloceanspaces.com"
+  AWS_S3_PUBLIC_ENDPOINT: "https://ams3.digitaloceanspaces.com"
+  SMTP_HOST: "localhost"
+  SMTP_PORT: "587"
+  MAIL_FROM: "noreply@nafscare.casa"
+  INTERNAL_APP_URL: "https://internal.nafscare.casa"

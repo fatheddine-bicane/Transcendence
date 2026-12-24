@@ -10,9 +10,9 @@ import (
 
 type AppsUp struct{}
 
-func (AppsUp) Name() string            { return "apps-up" }
-func (AppsUp) Summary() string         { return "Cluster + secret/TLS/images (local) + apply overlay + wait" }
-func (AppsUp) Aliases() []string       { return []string{"up"} }
+func (AppsUp) Name() string      { return "apps-up" }
+func (AppsUp) Summary() string   { return "Cluster + secret/TLS/images (local) + apply overlay + wait" }
+func (AppsUp) Aliases() []string { return []string{"up"} }
 
 func (AppsUp) Run(cfg config.Config) error {
 	overlay := cfg.AppsOverlay()
@@ -24,6 +24,10 @@ func (AppsUp) Run(cfg config.Config) error {
 
 	sh.Step("Ensuring backend/.env exists...")
 	secrets, err := resolveSecrets(cfg)
+	if err != nil {
+		return err
+	}
+	appCfg, err := resolveAppConfig(cfg)
 	if err != nil {
 		return err
 	}
@@ -48,7 +52,8 @@ func (AppsUp) Run(cfg config.Config) error {
 		}
 	} else {
 		sh.Step(fmt.Sprintf("OVERLAY=%s: skipping local secret/TLS/image bootstrap", cfg.Overlay))
-		fmt.Println("    Ensure Secrets, TLS issuer, and registry pull access exist for this env.")
+		fmt.Println("    Ensure Secret/nafs-apps-db (incl. AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY) and registry pull access exist for this env.")
+		fmt.Println("    ConfigMap/nafs-apps-config comes from the overlay (CORS/pool/port/S3/SMTP).")
 	}
 
 	sh.Step("Deleting previous migrate Job (if any) so it can re-run...")
@@ -57,6 +62,13 @@ func (AppsUp) Run(cfg config.Config) error {
 	sh.Step("Applying apps overlay: " + overlay)
 	if err := sh.Kubectl("apply", "-k", overlay); err != nil {
 		return err
+	}
+
+	// After overlay so .env-driven values win over base ConfigMap defaults (local).
+	if cfg.IsLocal() {
+		if err := applyAppConfig(sh, cfg, appCfg); err != nil {
+			return err
+		}
 	}
 
 	sh.Step("Waiting for workloads...")
