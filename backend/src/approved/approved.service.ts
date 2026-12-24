@@ -247,9 +247,10 @@ export class ApprovedService {
                 status,
                 feedback: trimmedFeedback,
             });
-        } catch (error) {
+        } catch {
+            // SMTP errors can contain the recipient address or message content.
             this.logger.warn(
-                { err: error, counselorId },
+                { counselorId },
                 'Failed to send counselor review email',
             );
         }
