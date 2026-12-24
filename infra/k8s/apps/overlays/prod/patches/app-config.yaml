@@ -13,3 +13,4 @@ data:
   SMTP_PORT: "587"
   MAIL_FROM: "noreply@nafscare.casa"
   INTERNAL_APP_URL: "https://internal.nafscare.casa"
+  PUBLIC_API_URL: "https://api.nafscare.casa"

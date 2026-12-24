@@ -21,3 +21,4 @@ data:
   SMTP_PORT: "1025"
   MAIL_FROM: "noreply@nafscare.casa"
   INTERNAL_APP_URL: "https://internal.localhost:8443"
+  PUBLIC_API_URL: "https://api.localhost:8443"

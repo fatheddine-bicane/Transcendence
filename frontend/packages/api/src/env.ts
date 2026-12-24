@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 const serverEnvSchema = z.object({
     API_URL: z.url().transform((url) => url.replace(/\/+$/, '')),
+    PUBLIC_API_URL: z
+        .url()
+        .transform((url) => url.replace(/\/+$/, ''))
+        .optional(),
 });
 
 /**
@@ -12,6 +16,7 @@ const serverEnvSchema = z.object({
 export const env = {
     ...serverEnvSchema.parse({
         API_URL: process.env.API_URL,
+        PUBLIC_API_URL: process.env.PUBLIC_API_URL || undefined,
     }),
     isProd: process.env.NODE_ENV === 'production',
 };

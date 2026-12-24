@@ -57,6 +57,11 @@ spec:
               value: info
             - name: API_URL
               value: http://backend.nafs-apps.svc.cluster.local:3000
+            - name: PUBLIC_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: nafs-apps-config
+                  key: PUBLIC_API_URL
           readinessProbe:
             httpGet:
               path: /api/health

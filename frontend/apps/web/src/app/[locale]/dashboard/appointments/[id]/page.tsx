@@ -72,7 +72,7 @@ async function AppointmentPage({
                 appointment={appointment}
                 viewer={viewer}
                 currentUserId={currentUserId}
-                socketUrl={env.API_URL}
+                socketUrl={env.PUBLIC_API_URL ?? env.API_URL}
                 socketToken={accessToken}
                 initialMeetLink={initialMeetLink}
             />
