@@ -7,13 +7,13 @@ import { appointment_state } from '../generated/prisma/enums.js';
 export class AppointmentsSchedule {
     private readonly logger = new Logger(AppointmentsSchedule.name);
 
-    constructor(private readonly prisma: PrismaService) { }
+    constructor(private readonly prisma: PrismaService) {}
 
     @Cron(CronExpression.EVERY_MINUTE)
     async finalizeEndedAppointments(targetDate: Date = new Date()) {
         this.logger.log(
             {
-                targetDate
+                targetDate,
             },
             'checking appointments',
         );

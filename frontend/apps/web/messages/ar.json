@@ -660,6 +660,7 @@
         "meetLinkMissing": "انقر أدناه لإنشاء أو استرجاع رابط Google Meet الخاص بك.",
         "getMeetLink": "الحصول على رابط Meet",
         "gettingMeetLink": "جارٍ جلب الرابط…",
+        "sessionEnded": "هذه الجلسة لم تعد نشطة.",
         "chatTitle": "المحادثة",
         "chatPlaceholder": "ستتوفر المحادثة هنا قريبًا.",
         "chat": {

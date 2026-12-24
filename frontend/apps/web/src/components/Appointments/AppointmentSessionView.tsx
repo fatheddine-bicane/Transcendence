@@ -64,8 +64,7 @@ function AppointmentSessionView({
 
     const start = new Date(appointment.startTime);
     const end = new Date(appointment.endTime);
-    const canJoinSession =
-        (appointment.state === 'PENDING' || appointment.state === 'LIVE') && new Date() <= end;
+    const canJoinSession = new Date() <= end;
     const whenLabel = `${format.dateTime(start, {
         dateStyle: 'medium',
         timeStyle: 'short',
