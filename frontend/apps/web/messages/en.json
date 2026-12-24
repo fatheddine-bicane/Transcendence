@@ -397,7 +397,8 @@
             "madPricing": "Pricing in Dirhams (MAD)",
             "brand": "NafsCare\nMorocco",
             "tagline": "— Accessible, compassionate, stigma-free mental health in Casablanca, Rabat, Marrakech and across Morocco.",
-            "privacy": "Privacy",
+            "privacy": "Privacy Policy",
+            "terms": "Terms of Service",
             "legal": "Legal notice",
             "copyright": "© 2025 NafsCare. All rights reserved."
         }
@@ -750,5 +751,57 @@
     "errorPage": {
         "description": "<p>We've unfortunately encountered an error.</p><p>You can try to <retry>reload the page</retry> you were visiting.</p>",
         "title": "Something went wrong!"
+    },
+    "privacyPage": {
+        "eyebrow": "Legal & Privacy",
+        "title": "Privacy Policy",
+        "lastUpdated": "Last updated: December 24, 2026",
+        "intro": "NafsCare is committed to protecting your personal and health-related information in accordance with Moroccan Law No. 09-08 on the protection of individuals with regard to the processing of personal data (CNDP).",
+        "backHome": "Back to home",
+        "crossLinkLabel": "Read Terms of Service",
+        "sections": {
+            "collection": {
+                "title": "1. Information We Collect",
+                "body": "We collect only the information necessary to operate the platform: account details (name, email address, phone number, gender), patient matching preferences (language, specialty needs, fee range), appointment schedules, real-time session chat messages, and—for counselors—professional credentials and verification documents (practice license, national ID, and background check)."
+            },
+            "usage": {
+                "title": "2. How We Use Your Data",
+                "body": "Your data is used strictly to authenticate your account, match patients with qualified counselors, schedule and deliver teleconsultations, verify counselor credentials, and send essential transactional notifications such as appointment confirmations and password resets. We never sell or rent your personal data to third parties."
+            },
+            "security": {
+                "title": "3. Confidentiality & Security",
+                "body": "All traffic between your browser and NafsCare servers is encrypted via HTTPS/TLS. Passwords are hashed using Argon2, authentication relies on short-lived JWTs and HttpOnly refresh cookies, and uploaded verification documents and avatars are stored in private object storage accessed exclusively through time-limited presigned URLs."
+            },
+            "retention": {
+                "title": "4. Data Retention & Your Rights",
+                "body": "You may view and update your profile information at any time from your dashboard. Under Law No. 09-08, you have the right to access, rectify, or request deletion of your personal data, as well as to object to processing for legitimate reasons, by contacting our privacy team at privacy@nafs.ma."
+            }
+        }
+    },
+    "termsPage": {
+        "eyebrow": "Legal & Compliance",
+        "title": "Terms of Service",
+        "lastUpdated": "Last updated: December 24, 2026",
+        "intro": "By creating an account or using NafsCare, you agree to these Terms of Service. Please read them carefully before booking or providing counseling services on the platform.",
+        "backHome": "Back to home",
+        "crossLinkLabel": "Read Privacy Policy",
+        "sections": {
+            "scope": {
+                "title": "1. Platform Scope & Emergency Disclaimer",
+                "body": "NafsCare connects patients with licensed mental health counselors for scheduled online sessions. NafsCare is not an emergency medical service and is not suitable for acute psychiatric crises. In an immediate life-threatening emergency in Morocco, contact SAMU (15) or Civil Protection (150) immediately."
+            },
+            "accounts": {
+                "title": "2. User Accounts & Counselor Verification",
+                "body": "You must provide accurate registration details and keep your credentials confidential. Counselors must submit authentic licensing, identity, and background documentation and may only offer consultations once approved by NafsCare's internal review team."
+            },
+            "appointments": {
+                "title": "3. Appointments, Chat & Conduct",
+                "body": "Patients and counselors agree to attend scheduled sessions on time and communicate respectfully in session chat and video calls. Harassment, impersonation, unauthorized recording, or sharing another person's confidential information is strictly prohibited and may result in account suspension."
+            },
+            "liability": {
+                "title": "4. Service Availability & Liability",
+                "body": "Clinical advice and care are provided solely by independent, verified counselors. While NafsCare strives for continuous availability and secure infrastructure, the platform is provided on an as-available basis and is not liable for indirect damages or third-party service interruptions."
+            }
+        }
     }
 }

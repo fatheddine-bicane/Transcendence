@@ -398,6 +398,7 @@
             "brand": "NafsCare\nMaroc",
             "tagline": "— Santé mentale accessible, bienveillante et sans tabou à Casablanca, Rabat, Marrakech et partout au Maroc.",
             "privacy": "Confidentialité",
+            "terms": "Conditions d'utilisation",
             "legal": "Mentions légales",
             "copyright": "© 2025 NafsCare. Tous droits réservés."
         }
@@ -750,5 +751,57 @@
     "errorPage": {
         "description": "<p>Nous avons malheureusement rencontré une erreur.</p><p>Vous pouvez essayer de <retry>recharger la page</retry> que vous consultiez.</p>",
         "title": "Une erreur s'est produite !"
+    },
+    "privacyPage": {
+        "eyebrow": "Légal & Confidentialité",
+        "title": "Politique de confidentialité",
+        "lastUpdated": "Dernière mise à jour : 24 décembre 2026",
+        "intro": "NafsCare s'engage à protéger vos données personnelles et de santé conformément à la loi marocaine n° 09-08 relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel (CNDP).",
+        "backHome": "Retour à l'accueil",
+        "crossLinkLabel": "Lire les conditions d'utilisation",
+        "sections": {
+            "collection": {
+                "title": "1. Données collectées",
+                "body": "Nous collectons uniquement les données nécessaires au fonctionnement de la plateforme : informations de compte (nom, e-mail, téléphone, genre), préférences de mise en relation, créneaux de rendez-vous, messages de session et, pour les praticiens, justificatifs professionnels (autorisation d'exercer, CIN et casier judiciaire)."
+            },
+            "usage": {
+                "title": "2. Utilisation des données",
+                "body": "Vos données servent exclusivement à l'authentification, à la mise en relation avec des praticiens qualifiés, à la gestion des téléconsultations, à la vérification des diplômes et à l'envoi de notifications essentielles. Nous ne vendons ni ne louons jamais vos données personnelles."
+            },
+            "security": {
+                "title": "3. Confidentialité et sécurité",
+                "body": "Toutes les communications sont chiffrées via HTTPS/TLS. Les mots de passe sont hachés avec Argon2, l'authentification utilise des JWT de courte durée et des cookies HttpOnly, et les documents sont stockés dans un espace privé accessible uniquement via des URL signées temporaires."
+            },
+            "retention": {
+                "title": "4. Conservation et droits des utilisateurs",
+                "body": "Vous pouvez consulter et modifier votre profil à tout moment depuis votre tableau de bord. Conformément à la loi 09-08, vous disposez d'un droit d'accès, de rectification et de suppression de vos données en contactant privacy@nafs.ma."
+            }
+        }
+    },
+    "termsPage": {
+        "eyebrow": "Légal & Conformité",
+        "title": "Conditions d'utilisation",
+        "lastUpdated": "Dernière mise à jour : 24 décembre 2026",
+        "intro": "En créant un compte ou en utilisant NafsCare, vous acceptez les présentes conditions d'utilisation. Veuillez les lire attentivement avant de réserver ou de dispenser des séances.",
+        "backHome": "Retour à l'accueil",
+        "crossLinkLabel": "Lire la politique de confidentialité",
+        "sections": {
+            "scope": {
+                "title": "1. Objet de la plateforme et urgences",
+                "body": "NafsCare met en relation des patients avec des professionnels de la santé mentale vérifiés pour des séances en ligne planifiées. NafsCare n'est pas un service d'urgence médicale. En cas d'urgence vitale ou de crise psychiatrique au Maroc, contactez immédiatement le SAMU (15) ou la Protection Civile (150)."
+            },
+            "accounts": {
+                "title": "2. Comptes et vérification des praticiens",
+                "body": "Vous devez fournir des informations exactes et préserver la confidentialité de vos identifiants. Les praticiens doivent soumettre des justificatifs authentiques et ne peuvent consulter qu'après validation par l'équipe interne de NafsCare."
+            },
+            "appointments": {
+                "title": "3. Rendez-vous, messagerie et conduite",
+                "body": "Les utilisateurs s'engagent à respecter les horaires de rendez-vous et à adopter une communication respectueuse. Le harcèlement, l'usurpation d'identité, l'enregistrement non autorisé ou la divulgation d'informations confidentielles sont strictement interdits."
+            },
+            "liability": {
+                "title": "4. Disponibilité et responsabilité",
+                "body": "Les conseils cliniques relèvent exclusivement de la responsabilité des praticiens indépendants vérifiés. NafsCare met tout en œuvre pour assurer un service fiable et sécurisé sans pouvoir garantir une disponibilité ininterrompue."
+            }
+        }
     }
 }

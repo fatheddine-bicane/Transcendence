@@ -398,6 +398,7 @@
             "brand": "NafsCare\nMarruecos",
             "tagline": "— Salud mental accesible, empática y sin tabúes en Casablanca, Rabat, Marrakech y en todo Marruecos.",
             "privacy": "Privacidad",
+            "terms": "Términos de servicio",
             "legal": "Aviso legal",
             "copyright": "© 2025 NafsCare. Todos los derechos reservados."
         }
@@ -750,5 +751,57 @@
     "errorPage": {
         "description": "<p>Lamentablemente hemos encontrado un error.</p><p>Puedes intentar <retry>recargar la página</retry> que estabas visitando.</p>",
         "title": "¡Algo salió mal!"
+    },
+    "privacyPage": {
+        "eyebrow": "Legal y Privacidad",
+        "title": "Política de privacidad",
+        "lastUpdated": "Última actualización: 24 de diciembre de 2026",
+        "intro": "NafsCare se compromete a proteger sus datos personales y de salud de conformidad con la Ley marroquí n.º 09-08 sobre protección de datos personales (CNDP).",
+        "backHome": "Volver al inicio",
+        "crossLinkLabel": "Leer Términos de servicio",
+        "sections": {
+            "collection": {
+                "title": "1. Información que recopilamos",
+                "body": "Recopilamos únicamente los datos necesarios para operar la plataforma: datos de cuenta (nombre, correo, teléfono, género), preferencias de emparejamiento, horarios de citas, mensajes del chat de sesión y, para los especialistas, credenciales profesionales y documentos de verificación."
+            },
+            "usage": {
+                "title": "2. Uso de sus datos",
+                "body": "Sus datos se utilizan exclusivamente para autenticar su cuenta, conectarle con especialistas cualificados, gestionar teleconsultas, verificar credenciales y enviar notificaciones esenciales. Nunca vendemos ni alquilamos su información personal."
+            },
+            "security": {
+                "title": "3. Confidencialidad y seguridad",
+                "body": "Todo el tráfico está cifrado mediante HTTPS/TLS. Las contraseñas se protegen con Argon2, la autenticación usa JWT de corta duración y cookies HttpOnly, y los documentos se almacenan en almacenamiento privado accesible solo mediante URLs firmadas temporales."
+            },
+            "retention": {
+                "title": "4. Retención y sus derechos",
+                "body": "Puede consultar y actualizar su perfil en cualquier momento desde su panel. Conforme a la Ley 09-08, tiene derecho de acceso, rectificación y supresión escribiendo a privacy@nafs.ma."
+            }
+        }
+    },
+    "termsPage": {
+        "eyebrow": "Legal y Cumplimiento",
+        "title": "Términos de servicio",
+        "lastUpdated": "Última actualización: 24 de diciembre de 2026",
+        "intro": "Al crear una cuenta o utilizar NafsCare, usted acepta estos Términos de servicio. Léalos atentamente antes de reservar u ofrecer sesiones.",
+        "backHome": "Volver al inicio",
+        "crossLinkLabel": "Leer Política de privacidad",
+        "sections": {
+            "scope": {
+                "title": "1. Alcance y emergencias médicas",
+                "body": "NafsCare conecta a pacientes con especialistas en salud mental verificados para sesiones programadas en línea. No es un servicio de emergencias médicas. En caso de emergencia vital o crisis psiquiátrica en Marruecos, contacte inmediatamente al SAMU (15) o Protección Civil (150)."
+            },
+            "accounts": {
+                "title": "2. Cuentas y verificación profesional",
+                "body": "Debe proporcionar datos verídicos y mantener la confidencialidad de sus credenciales. Los especialistas deben aportar documentación auténtica y solo pueden atender tras la aprobación del equipo interno de NafsCare."
+            },
+            "appointments": {
+                "title": "3. Citas, chat y conducta",
+                "body": "Pacientes y especialistas se comprometen a asistir puntualmente y comunicarse con respeto. Se prohíbe el acoso, la suplantación de identidad, la grabación no autorizada o la divulgación de información confidencial."
+            },
+            "liability": {
+                "title": "4. Disponibilidad y responsabilidad",
+                "body": "La atención clínica es responsabilidad exclusiva de los especialistas independientes verificados. NafsCare se esfuerza por mantener la plataforma disponible y segura, sin asumir responsabilidad por interrupciones de terceros."
+            }
+        }
     }
 }

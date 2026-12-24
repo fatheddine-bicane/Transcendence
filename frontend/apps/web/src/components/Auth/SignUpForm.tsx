@@ -9,7 +9,7 @@ import { Field, FieldError, FieldLabel } from '@repo/ui/components/ui/field';
 import { Input } from '@repo/ui/components/ui/input';
 import { cn } from '@repo/ui/lib/utils';
 import { FilterSelect } from '@/components/ui/FilterSelect';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { routes } from '@/lib/routes';
 import { getClientErrorMessage } from '@/trpc/get-client-error-message';
 import { useTRPC } from '@/trpc/client';
@@ -293,9 +293,13 @@ function SignUpForm({ userType = 'patient' }: SignUpFormProps) {
                                                                 </span>
                                                             ),
                                                             terms: (chunks) => (
-                                                                <span className="text-input font-medium">
+                                                                <Link
+                                                                    href="/terms"
+                                                                    target="_blank"
+                                                                    className="text-input font-medium underline underline-offset-2"
+                                                                >
                                                                     {chunks}
-                                                                </span>
+                                                                </Link>
                                                             ),
                                                         })}
                                                     </span>

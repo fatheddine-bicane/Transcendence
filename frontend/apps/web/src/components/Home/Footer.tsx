@@ -71,8 +71,8 @@ async function Footer() {
                         >
                             {t('privacy')}
                         </Link>
-                        <Link href="/legal" className="hover:text-input text-sm transition-colors">
-                            {t('legal')}
+                        <Link href="/terms" className="hover:text-input text-sm transition-colors">
+                            {t('terms')}
                         </Link>
                         <p className="text-xs font-medium tracking-wide whitespace-pre-line">
                             {t('copyright')}
