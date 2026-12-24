@@ -130,6 +130,7 @@ function AppointmentChatBox({
     const [draft, setDraft] = useState('');
     const [isSending, setIsSending] = useState(false);
     const bottomRef = useRef<HTMLDivElement | null>(null);
+    const inputRef = useRef<HTMLInputElement | null>(null);
 
     const appendLiveMessage = useCallback((message: ChatMessageDto) => {
         setLiveMessages((prev) =>
@@ -189,6 +190,7 @@ function AppointmentChatBox({
             toast.error(getClientErrorMessage(error, tChat('sendFailed')));
         } finally {
             setIsSending(false);
+            requestAnimationFrame(() => inputRef.current?.focus());
         }
     }
 
@@ -249,11 +251,12 @@ function AppointmentChatBox({
                     className="border-sidebar-border flex items-center gap-2 border-t pt-3"
                 >
                     <Input
+                        ref={inputRef}
                         value={draft}
                         onChange={(e) => setDraft(e.target.value)}
                         placeholder={tChat('inputPlaceholder')}
                         maxLength={2000}
-                        disabled={isSending}
+                        readOnly={isSending}
                         className="py-2.5"
                     />
                     <Button
