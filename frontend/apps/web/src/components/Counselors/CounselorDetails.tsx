@@ -22,8 +22,6 @@ import { initials } from '@/lib/utils';
 import { useTRPC } from '@/trpc/client';
 import { specialtyIconFor } from './specialty-icons';
 
-const SESSION_MINUTES = 50;
-
 type CounselorDetailsProps = {
     counselorId: number;
 };
@@ -125,7 +123,7 @@ function CounselorDetails({ counselorId }: CounselorDetailsProps) {
                                         {tCard('priceAmount', { price: counselor.price })}
                                     </span>
                                     <span className="text-foreground text-sm">
-                                        {t('priceDuration', { minutes: SESSION_MINUTES })}
+                                        {t('priceDuration')}
                                     </span>
                                 </p>
                             ) : (
@@ -154,16 +152,18 @@ function CounselorDetails({ counselorId }: CounselorDetailsProps) {
 
             <div className="grid gap-6 pt-3 lg:grid-cols-12">
                 <div className="flex flex-col gap-8 lg:col-span-8">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="text-xl">{t('aboutTitle')}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="text-foreground flex flex-col gap-4 text-base leading-6.5">
-                            {counselor.aboutParagraphs.map((paragraph) => (
-                                <p key={paragraph.slice(0, 48)}>{paragraph}</p>
-                            ))}
-                        </CardContent>
-                    </Card>
+                    {counselor.aboutParagraphs.length > 0 && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="text-xl">{t('aboutTitle')}</CardTitle>
+                            </CardHeader>
+                            <CardContent className="text-foreground flex flex-col gap-4 text-base leading-6.5 wrap-anywhere whitespace-pre-line">
+                                {counselor.aboutParagraphs.map((paragraph, index) => (
+                                    <p key={index}>{paragraph}</p>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    )}
 
                     {counselor.specialties.length > 0 && (
                         <Card>
@@ -242,7 +242,7 @@ function CounselorDetails({ counselorId }: CounselorDetailsProps) {
                                 <li className="flex items-center justify-between gap-3">
                                     <span className="text-foreground inline-flex items-center gap-2 text-sm">
                                         <Check className="text-primary size-4.5" aria-hidden />
-                                        {t('pricingSession', { minutes: SESSION_MINUTES })}
+                                        {t('pricingSession')}
                                     </span>
                                     {counselor.price != null && (
                                         <span className="text-neutral-light shrink-0 text-sm font-semibold">

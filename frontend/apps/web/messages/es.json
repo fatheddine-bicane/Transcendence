@@ -221,7 +221,7 @@
             "role": "Consejero",
             "experience": "{years} años de experiencia",
             "priceAmount": "{price} MAD",
-            "priceDuration": "/ {minutes} min",
+            "priceDuration": "/ sesión",
             "priceUnavailable": "Precio a consultar",
             "openSlots": "{count, plural, =0 {Sin franjas abiertas} one {1 franja abierta} other {# franjas abiertas}}",
             "viewProfile": "Ver perfil",
@@ -230,7 +230,7 @@
         "details": {
             "back": "Volver a nuestros consejeros",
             "experience": "{years} años de experiencia",
-            "priceDuration": "/ sesión de {minutes} min",
+            "priceDuration": "/ sesión",
             "bookOnline": "Reservar sesión en línea",
             "aboutTitle": "Sobre mi práctica",
             "specialtiesTitle": "Áreas de enfoque y especialidades",
@@ -247,7 +247,7 @@
             "bookSuccess": "Cita reservada.",
             "bookFailed": "No se pudo reservar esta franja. Inténtalo de nuevo.",
             "pricingTitle": "Precios transparentes",
-            "pricingSession": "Sesión en línea de {minutes} minutos",
+            "pricingSession": "Sesión en línea",
             "pricingNoFees": "Sin comisiones ocultas de la plataforma",
             "pricingRematch": "Reasignación gratuita de consejero en cualquier momento",
             "error": {

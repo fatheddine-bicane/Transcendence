@@ -221,7 +221,7 @@
             "role": "Counselor",
             "experience": "{years} yrs exp",
             "priceAmount": "{price} MAD",
-            "priceDuration": "/ {minutes} min",
+            "priceDuration": "/ session",
             "priceUnavailable": "Price on request",
             "openSlots": "{count, plural, =0 {No open slots} one {1 open slot} other {# open slots}}",
             "viewProfile": "View Profile",
@@ -230,7 +230,7 @@
         "details": {
             "back": "Back to Our Counselors",
             "experience": "{years} years experience",
-            "priceDuration": "/ {minutes}-min session",
+            "priceDuration": "/ session",
             "bookOnline": "Book Online Session",
             "aboutTitle": "About My Practice",
             "specialtiesTitle": "Areas of Focus & Specialties",
@@ -247,7 +247,7 @@
             "bookSuccess": "Appointment booked.",
             "bookFailed": "Could not book this slot. Try again.",
             "pricingTitle": "Transparent Pricing",
-            "pricingSession": "{minutes}-minute online session",
+            "pricingSession": "Online session",
             "pricingNoFees": "Zero hidden platform fees",
             "pricingRematch": "Free counselor rematching anytime",
             "error": {
