@@ -52,7 +52,7 @@ function SignInForm() {
                             label="Work email"
                             type="email"
                             autoComplete="email"
-                            placeholder="internal1@example.com"
+                            placeholder="you@nafscare.casa"
                             startIcon={<Mail />}
                         />
                     )}
@@ -68,16 +68,6 @@ function SignInForm() {
                             placeholder="Enter your password"
                             showPasswordLabel="Show password"
                             hidePasswordLabel="Hide password"
-                        />
-                    )}
-                </form.AppField>
-
-                <form.AppField name="remember">
-                    {(field) => (
-                        <field.CheckboxField
-                            id="signin-remember"
-                            className="pt-1"
-                            label="Keep me signed in on this device"
                         />
                     )}
                 </form.AppField>
