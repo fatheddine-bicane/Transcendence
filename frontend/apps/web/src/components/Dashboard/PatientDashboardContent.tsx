@@ -105,7 +105,7 @@ function PatientDashboardContent() {
                     )}
                     {appointments.length > 0 && (
                         <ul className="flex flex-col gap-3">
-                            {appointments.map((appointment) => (
+                            {appointments.slice(0, 10).map((appointment) => (
                                 <AppointmentCard
                                     key={appointment.id}
                                     appointment={appointment}
