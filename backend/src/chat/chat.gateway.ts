@@ -124,6 +124,9 @@ export class ChatGateway implements OnGatewayConnection {
             const room = `appointment:${payload.appointmentId}`;
             await client.join(room);
 
+            // Ensure presence is recorded even if handleConnection is still awaiting Redis.
+            await this.redis.sadd(presenceKey(userId), client.id);
+
             const peerUserId =
                 appointment.patients.user_id === userId
                     ? appointment.counselors.user_id
