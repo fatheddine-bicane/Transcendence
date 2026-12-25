@@ -26,6 +26,7 @@ describe('Catalog (e2e)', () => {
             .post(`/auth/sign-up/${userType}`)
             .send({
                 type: userType,
+                ...(userType === UserType.COUNSELOR ? { gender: 'OTHER' } : {}),
                 firstName: 'Catalog',
                 lastName: 'Tester',
                 email,

@@ -16,6 +16,7 @@ function createUpdateProfileSchema(v?: ValidationTranslator) {
             gender: z.enum(GENDER_VALUES).nullable(),
             bio: z.string().trim().min(1, v?.('required')).max(2000, v?.('max2000')).nullable(),
             city: text,
+            phone: z.string().trim().regex(/^0?[5-7]\d{8}$/, v?.('phone')),
             professionalTitle: text,
             price: z
                 .number()

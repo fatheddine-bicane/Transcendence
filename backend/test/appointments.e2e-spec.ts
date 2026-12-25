@@ -58,6 +58,7 @@ describe('Appointments (e2e)', () => {
     }> {
         const payload = {
             type: userType,
+            ...(userType === UserType.COUNSELOR ? { gender: 'OTHER' } : {}),
             firstName: 'TestFirst',
             lastName: 'TestLast',
             email,

@@ -33,6 +33,7 @@ describe('Counselors (e2e)', () => {
             .post(`/auth/sign-up/${userType}`)
             .send({
                 type: userType,
+                ...(userType === UserType.COUNSELOR ? { gender: 'OTHER' } : {}),
                 firstName: names.firstName ?? 'Test',
                 lastName: names.lastName ?? 'User',
                 email,
@@ -96,9 +97,9 @@ describe('Counselors (e2e)', () => {
         });
 
         if (input.bio || input.languageIds?.length) {
-            await prisma.profiles.create({
+            await prisma.profiles.update({
+                where: { user_id: created.userId },
                 data: {
-                    user_id: created.userId,
                     bio: input.bio ?? null,
                     ...(input.languageIds?.length
                         ? {

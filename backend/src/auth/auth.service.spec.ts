@@ -69,6 +69,7 @@ describe('AuthService', () => {
             const id = await service.signUp(
                 {
                     type: [UserType.PATIENT],
+                    gender: 'OTHER',
                     firstName: 'Karim',
                     lastName: 'Bennani',
                     email: 'karim@example.ma',
@@ -88,6 +89,7 @@ describe('AuthService', () => {
                     phone: '0661234567',
                     city: 'casablanca',
                     patients: { create: {} },
+                    profile: { create: { gender: 'OTHER' } },
                 }),
                 select: { id: true },
             });
@@ -105,6 +107,7 @@ describe('AuthService', () => {
             const id = await service.signUp(
                 {
                     type: [UserType.COUNSELOR],
+                    gender: 'FEMALE',
                     firstName: 'Sofia',
                     lastName: 'Benjelloun',
                     email: 'sofia@example.ma',

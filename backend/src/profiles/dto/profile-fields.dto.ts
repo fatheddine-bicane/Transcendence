@@ -7,6 +7,7 @@ import {
     IsOptional,
     IsString,
     MaxLength,
+    Matches,
     NotContains,
     ValidateIf,
 } from 'class-validator';
@@ -30,6 +31,10 @@ export class ProfileFieldsDto extends PickType(ApplicationChangesDto, [
 ] as const) {
     @ProfileText()
     professionalTitle?: string;
+
+    @ProfileText()
+    @Matches(/^0?[5-7]\d{8}$/)
+    phone?: string;
 
     @ProfileText()
     city?: string;

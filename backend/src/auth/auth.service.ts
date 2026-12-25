@@ -219,6 +219,14 @@ export class AuthService {
         data: CreateInternalDto | CreateCounselorDto | CreatePatientDto,
         userType: UserType,
     ): Promise<number> {
+        if (
+            userType === UserType.COUNSELOR &&
+            (!('gender' in data) || !data.gender)
+        ) {
+            throw new BadRequestException(
+                ERROR_MESSAGES.AUTH.COUNSELOR_GENDER_REQUIRED,
+            );
+        }
         try {
             const hashedPassword = await hash(data.password);
 
@@ -231,7 +239,12 @@ export class AuthService {
                         phone: data.phone,
                         city: data.city,
                         hashed_password: hashedPassword,
-                        profile: { create: {} },
+                        profile: {
+                            create: {
+                                gender:
+                                    'gender' in data ? data.gender : undefined,
+                            },
+                        },
                         ...this.createUserRelation(userType),
                     },
                     select: { id: true },

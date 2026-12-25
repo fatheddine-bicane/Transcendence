@@ -189,6 +189,7 @@ export class ApprovedService {
                               ...USER_SUMMARY,
                               profile: {
                                   select: {
+                                      gender: true,
                                       languages: {
                                           select: {
                                               language_id: true,

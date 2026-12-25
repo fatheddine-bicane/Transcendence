@@ -186,6 +186,7 @@ export const authRouter = createTRPCRouter({
                     lastName: input.lastName,
                     email: input.email,
                     phone: input.phone,
+                    gender: input.gender || undefined,
                     city: input.city,
                     password: input.password,
                 },

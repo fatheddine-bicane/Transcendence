@@ -15,26 +15,12 @@ import { getClientErrorMessage } from '@/trpc/get-client-error-message';
 import { useTRPC } from '@/trpc/client';
 import {
     CITY_VALUES,
+    CITY_LABEL_KEYS,
     getPasswordStrength,
     signUpDefaultValues,
     useSignUpSchema,
-    type CityValue,
     type SignUpUserType,
 } from '@/validation/sign-up';
-
-const CITY_LABEL_KEYS = {
-    casablanca: 'cityCasablanca',
-    rabat: 'cityRabat',
-    marrakech: 'cityMarrakech',
-    fes: 'cityFes',
-    tangier: 'cityTangier',
-    agadir: 'cityAgadir',
-    meknes: 'cityMeknes',
-    oujda: 'cityOujda',
-    kenitra: 'cityKenitra',
-    tetouan: 'cityTetouan',
-    other: 'cityOther',
-} as const satisfies Record<CityValue, string>;
 
 const STRENGTH_LABEL_KEYS = [
     'strengthEmpty',
@@ -50,7 +36,8 @@ type SignUpFormProps = {
 
 function SignUpForm({ userType = 'patient' }: SignUpFormProps) {
     const t = useTranslations('signUpPage');
-    const formSchema = useSignUpSchema();
+    const profileLabels = useTranslations('profilePage.profile');
+    const formSchema = useSignUpSchema(userType);
     const router = useRouter();
     const trpc = useTRPC();
 
@@ -144,6 +131,67 @@ function SignUpForm({ userType = 'patient' }: SignUpFormProps) {
                             </form.AppField>
 
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <form.AppField name="gender">
+                                    {(field) => {
+                                        const isInvalid =
+                                            field.state.meta.isTouched && !field.state.meta.isValid;
+                                        const genderOptions = [
+                                            ...(userType === 'counselor'
+                                                ? []
+                                                : [
+                                                      {
+                                                          value: 'UNSET',
+                                                          label: profileLabels('genderUnset'),
+                                                      },
+                                                  ]),
+                                            {
+                                                value: 'FEMALE',
+                                                label: profileLabels('genderFemale'),
+                                            },
+                                            {
+                                                value: 'MALE',
+                                                label: profileLabels('genderMale'),
+                                            },
+                                            {
+                                                value: 'OTHER',
+                                                label: profileLabels('genderOther'),
+                                            },
+                                        ] as const;
+
+                                        return (
+                                            <Field data-invalid={isInvalid || undefined}>
+                                                <FieldLabel htmlFor="signup-gender">
+                                                    {profileLabels('genderLabel')}
+                                                </FieldLabel>
+                                                <FilterSelect
+                                                    id="signup-gender"
+                                                    label={profileLabels('genderLabel')}
+                                                    value={
+                                                        field.state.value ||
+                                                        (userType === 'counselor'
+                                                            ? profileLabels('genderLabel')
+                                                            : 'UNSET')
+                                                    }
+                                                    startIcon={null}
+                                                    className="sm:w-full"
+                                                    triggerClassName="bg-accent text-input focus-visible:ring-primary-light/30 data-[size=default]:h-auto h-auto border-0 px-4 py-4 text-base"
+                                                    contentClassName="bg-accent"
+                                                    options={genderOptions}
+                                                    onValueChange={(value) =>
+                                                        field.handleChange(
+                                                            (value === 'UNSET'
+                                                                ? ''
+                                                                : value) as typeof field.state.value,
+                                                        )
+                                                    }
+                                                />
+                                                {isInvalid && (
+                                                    <FieldError errors={field.state.meta.errors} />
+                                                )}
+                                            </Field>
+                                        );
+                                    }}
+                                </form.AppField>
                                 <form.AppField name="phone">
                                     {(field) => {
                                         const isInvalid =

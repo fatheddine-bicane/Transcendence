@@ -15,6 +15,7 @@ import { Input } from '@repo/ui/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/ui/tabs';
 import { toast } from '@repo/ui/components/ui/toast';
 import { Checkbox } from '@repo/ui/components/ui/checkbox';
+import { CITY_LABEL_KEYS, CITY_VALUES } from '@/validation/sign-up';
 import type { CatalogItemDto } from '@/lib/api/catalog';
 import { ProfilePictureSection } from '@/components/Profile/ProfilePictureSection';
 import { useRouter } from '@/i18n/navigation';
@@ -37,16 +38,19 @@ type ProfileTabsProps = {
 function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
     const t = useTranslations('profilePage.profile');
     const v = useTranslations('validation');
+    const cities = useTranslations('signUpPage');
     const router = useRouter();
     const trpc = useTRPC();
     const queryClient = useQueryClient();
     const update = useMutation(trpc.auth.updateProfile.mutationOptions());
     const counselor = profile.counselor;
     const approved = counselor?.reviewStatus === 'APPROVED';
+    const patient = profile.exists && counselor === null;
     const defaults = {
         firstName: profile.firstName,
         lastName: profile.lastName,
         city: profile.city ?? '',
+        phone: profile.phone ?? '',
         gender: (profile.gender ?? '') as '' | GenderValue,
         bio: profile.bio ?? '',
         professionalTitle: counselor?.professionalTitle ?? '',
@@ -59,8 +63,11 @@ function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
             onSubmitAsync: async ({ value }) => {
                 const changes: UpdateProfileInput = {};
                 if (value.bio !== defaults.bio) changes.bio = value.bio.trim() || null;
+                if ((approved || patient) && value.city !== defaults.city) {
+                    changes.city = value.city;
+                }
+                if (patient && value.phone !== defaults.phone) changes.phone = value.phone;
                 if (approved) {
-                    if (value.city !== defaults.city) changes.city = value.city;
                     if (value.professionalTitle !== defaults.professionalTitle)
                         changes.professionalTitle = value.professionalTitle;
                     if (value.price !== defaults.price) changes.price = Number(value.price);
@@ -132,10 +139,16 @@ function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
                                 <FieldLabel htmlFor="profile-email">{t('emailLabel')}</FieldLabel>
                                 <Input id="profile-email" value={profile.email} disabled />
                             </Field>
-                            <Field>
-                                <FieldLabel htmlFor="profile-phone">{t('phoneLabel')}</FieldLabel>
-                                <Input id="profile-phone" value={profile.phone ?? '—'} disabled />
-                            </Field>
+                            <form.AppField name="phone">
+                                {(field) => (
+                                    <field.TextField
+                                        label={t('phoneLabel')}
+                                        type="tel"
+                                        autoComplete="tel"
+                                        disabled={!patient}
+                                    />
+                                )}
+                            </form.AppField>
                             <form.AppField name="gender">
                                 {(field) => (
                                     <Field>
@@ -161,13 +174,42 @@ function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
                                 )}
                             </form.AppField>
                             <form.AppField name="city">
-                                {(field) => (
-                                    <field.TextField
-                                        label={t('cityLabel')}
-                                        disabled={!approved}
-                                        autoComplete="address-level2"
-                                    />
-                                )}
+                                {(field) =>
+                                    patient ? (
+                                        <Field>
+                                            <FieldLabel htmlFor="profile-city">
+                                                {t('cityLabel')}
+                                            </FieldLabel>
+                                            <select
+                                                id="profile-city"
+                                                className="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
+                                                value={field.state.value}
+                                                onChange={(event) =>
+                                                    field.handleChange(event.target.value)
+                                                }
+                                            >
+                                                {!CITY_VALUES.some(
+                                                    (city) => city === field.state.value,
+                                                ) && (
+                                                    <option value={field.state.value} disabled>
+                                                        {field.state.value || t('cityLabel')}
+                                                    </option>
+                                                )}
+                                                {CITY_VALUES.map((city) => (
+                                                    <option key={city} value={city}>
+                                                        {cities(CITY_LABEL_KEYS[city])}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </Field>
+                                    ) : (
+                                        <field.TextField
+                                            label={t('cityLabel')}
+                                            disabled={!approved}
+                                            autoComplete="address-level2"
+                                        />
+                                    )
+                                }
                             </form.AppField>
                         </div>
                         <form.AppField name="bio">
