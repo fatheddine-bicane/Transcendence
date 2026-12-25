@@ -1,12 +1,14 @@
 import {
     BadRequestException,
     Injectable,
+    Logger,
     NotFoundException,
     ConflictException,
     ForbiddenException,
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
+import { MailService } from '../mail/mail.service.js';
 import type {
     ApplicationChangesDto,
     SubmitCounselorDto,
@@ -52,7 +54,12 @@ const PROFILE_LANGUAGES = {
 
 @Injectable()
 export class ApprovedService {
-    constructor(private readonly prisma: PrismaService) {}
+    private readonly logger = new Logger(ApprovedService.name);
+
+    constructor(
+        private readonly prisma: PrismaService,
+        private readonly mailService: MailService,
+    ) {}
 
     async getPendingCounselors(
         status: counselors_review_status = counselors_review_status.PENDING,
@@ -207,7 +214,7 @@ export class ApprovedService {
         feedback: string,
     ) {
         const trimmedFeedback = feedback.trim();
-        const result = await this.prisma.counselors.updateMany({
+        const [reviewed] = await this.prisma.counselors.updateManyAndReturn({
             where: {
                 id: counselorId,
                 review_status: counselors_review_status.PENDING,
@@ -216,9 +223,10 @@ export class ApprovedService {
                 review_status: status,
                 review_feedback: { push: trimmedFeedback },
             },
+            select: { users: { select: { email: true, first_name: true } } },
         });
 
-        if (result.count === 0) {
+        if (!reviewed) {
             const counselor = await this.prisma.counselors.findUnique({
                 where: { id: counselorId },
                 select: { review_status: true },
@@ -230,6 +238,21 @@ export class ApprovedService {
                 );
             }
             throw new ConflictException('Counselor has already been reviewed');
+        }
+
+        try {
+            await this.mailService.sendCounselorReviewEmail({
+                to: reviewed.users.email,
+                firstName: reviewed.users.first_name,
+                status,
+                feedback: trimmedFeedback,
+            });
+        } catch {
+            // SMTP errors can contain the recipient address or message content.
+            this.logger.warn(
+                { counselorId },
+                'Failed to send counselor review email',
+            );
         }
 
         return {
