@@ -137,7 +137,8 @@ export class ProfilesService {
         ) {
             throw new BadRequestException(ERROR_MESSAGES.PROFILE.EMPTY_UPDATE);
         }
-        if (phone !== undefined && !patient) throw new ForbiddenException();
+        if (phone !== undefined && !patient)
+            throw new ForbiddenException(ERROR_MESSAGES.AUTH.FORBIDDEN);
         try {
             const row = await this.prisma.$transaction(async (tx) => {
                 // Keep approval from changing between checking permissions and saving.

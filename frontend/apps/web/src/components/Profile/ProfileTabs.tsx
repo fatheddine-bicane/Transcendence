@@ -177,14 +177,20 @@ function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
                                 {(field) =>
                                     patient ? (
                                         <Field>
-                                            <FieldLabel htmlFor="profile-city">{t('cityLabel')}</FieldLabel>
+                                            <FieldLabel htmlFor="profile-city">
+                                                {t('cityLabel')}
+                                            </FieldLabel>
                                             <select
                                                 id="profile-city"
                                                 className="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
                                                 value={field.state.value}
-                                                onChange={(event) => field.handleChange(event.target.value)}
+                                                onChange={(event) =>
+                                                    field.handleChange(event.target.value)
+                                                }
                                             >
-                                                {!CITY_VALUES.some((city) => city === field.state.value) && (
+                                                {!CITY_VALUES.some(
+                                                    (city) => city === field.state.value,
+                                                ) && (
                                                     <option value={field.state.value} disabled>
                                                         {field.state.value || t('cityLabel')}
                                                     </option>
