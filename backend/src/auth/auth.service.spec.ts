@@ -107,6 +107,7 @@ describe('AuthService', () => {
             const id = await service.signUp(
                 {
                     type: [UserType.COUNSELOR],
+                    gender: 'FEMALE',
                     firstName: 'Sofia',
                     lastName: 'Benjelloun',
                     email: 'sofia@example.ma',

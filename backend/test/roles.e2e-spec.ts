@@ -34,7 +34,7 @@ describe('Roles (e2e)', () => {
             .post(`/auth/sign-up/${userType}`)
             .send({
                 type: userType,
-                ...(userType === UserType.PATIENT ? { gender: 'OTHER' } : {}),
+                ...(userType === UserType.COUNSELOR ? { gender: 'OTHER' } : {}),
                 firstName: 'Role',
                 lastName: 'Tester',
                 email,

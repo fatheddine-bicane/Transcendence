@@ -61,7 +61,7 @@ describe('Slots (e2e)', () => {
     ): Promise<{ accessToken: string; userId: number; counselorId?: number }> {
         const payload = {
             type: userType,
-            ...(userType === UserType.PATIENT ? { gender: 'OTHER' } : {}),
+            ...(userType === UserType.COUNSELOR ? { gender: 'OTHER' } : {}),
             firstName: 'TestFirst',
             lastName: 'TestLast',
             email,

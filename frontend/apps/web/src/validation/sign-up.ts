@@ -80,7 +80,7 @@ function createSignUpSchema(v: ValidationTranslator, userType?: SignUpUserType) 
                 message: v('terms'),
             }),
         })
-        .refine((value) => userType !== 'patient' || !!value.gender, {
+        .refine((value) => userType !== 'counselor' || !!value.gender, {
             message: v('required'),
             path: ['gender'],
         })

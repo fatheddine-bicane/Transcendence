@@ -103,7 +103,7 @@ describe('Auth', () => {
     async function signUp(userType: UserType) {
         const requestPayload = {
             type: userType,
-            ...(userType === UserType.PATIENT ? { gender: 'OTHER' } : {}),
+            ...(userType === UserType.COUNSELOR ? { gender: 'OTHER' } : {}),
             firstName: 'testFirstName',
             lastName: 'testLastName',
             email: 'test-email@service.com',
@@ -146,13 +146,13 @@ describe('Auth', () => {
         await signUp(UserType.COUNSELOR);
     });
 
-    it('rejects patient signup without gender', async () => {
+    it('rejects counselor signup without gender', async () => {
         await request(authController.getHttpServer())
-            .post(`/auth/sign-up/${UserType.PATIENT}`)
+            .post(`/auth/sign-up/${UserType.COUNSELOR}`)
             .send({
-                type: UserType.PATIENT,
+                type: UserType.COUNSELOR,
                 firstName: 'Test',
-                lastName: 'Patient',
+                lastName: 'Counselor',
                 email: 'missing-gender@example.com',
                 password: 'TestPassword@2026',
             })
@@ -175,7 +175,6 @@ describe('Auth', () => {
             .post(`/auth/sign-up/${UserType.PATIENT}`)
             .send({
                 type: UserType.PATIENT,
-                gender: 'OTHER',
                 firstName: 'Me',
                 lastName: 'User',
                 email,

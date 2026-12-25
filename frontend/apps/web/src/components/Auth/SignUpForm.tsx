@@ -139,7 +139,7 @@ function SignUpForm({ userType = 'patient' }: SignUpFormProps) {
                                             </FieldLabel>
                                             <select
                                                 id="signup-gender"
-                                                required={userType === 'patient'}
+                                                required={userType === 'counselor'}
                                                 className="border-input rounded-md border px-3 py-2"
                                                 value={field.state.value ?? ''}
                                                 onChange={(event) =>
@@ -148,8 +148,8 @@ function SignUpForm({ userType = 'patient' }: SignUpFormProps) {
                                                     )
                                                 }
                                             >
-                                                <option value="" disabled={userType === 'patient'}>
-                                                    {userType === 'patient'
+                                                <option value="" disabled={userType === 'counselor'}>
+                                                    {userType === 'counselor'
                                                         ? profileLabels('genderLabel')
                                                         : profileLabels('genderUnset')}
                                                 </option>

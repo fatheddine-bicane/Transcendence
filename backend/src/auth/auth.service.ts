@@ -220,10 +220,10 @@ export class AuthService {
         userType: UserType,
     ): Promise<number> {
         if (
-            userType === UserType.PATIENT &&
+            userType === UserType.COUNSELOR &&
             (!('gender' in data) || !data.gender)
         ) {
-            throw new BadRequestException('Gender is required for patient signup');
+            throw new BadRequestException('Gender is required for counselor signup');
         }
         try {
             const hashedPassword = await hash(data.password);
