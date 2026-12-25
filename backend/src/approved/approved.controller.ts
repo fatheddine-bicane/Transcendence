@@ -70,6 +70,7 @@ export class ApprovedController {
 
     @Get(':id')
     @RequiredUserTypes(UserType.INTERNAL)
+    @RequiredPermissions(Permission.COUNSELORS_REVIEW)
     getCounselor(
         @Param('id', ParseIntPipe) id: number,
         @Req() req: RequestUserObject,
