@@ -2,11 +2,13 @@ import {
     ArgumentsHost,
     Catch,
     ExceptionFilter,
+    HttpStatus,
     Injectable,
     Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { RequestUserObject } from '../auth/dto/auth.dto.js';
+import { getUnauthorizedReason } from '../common/constants/unauthorized-reason.js';
 import {
     buildExceptionLogFields,
     logException,
@@ -33,6 +35,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
                 ? exception.message
                 : detail;
 
+        const reason =
+            status === HttpStatus.UNAUTHORIZED
+                ? getUnauthorizedReason(exception)
+                : null;
+
         const fields = buildExceptionLogFields({
             exception,
             isHttpException,
@@ -53,6 +60,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
             title,
             status,
             detail,
+            reason,
             errors,
             instance: req.path ?? req.url?.split('?')[0] ?? '',
         });

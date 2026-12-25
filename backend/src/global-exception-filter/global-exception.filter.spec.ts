@@ -3,9 +3,14 @@ import {
     HttpStatus,
     InternalServerErrorException,
     Logger,
+    UnauthorizedException,
 } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
+import {
+    UNAUTHORIZED_REASON,
+    withUnauthorizedReason,
+} from '../common/constants/unauthorized-reason.js';
 import { markLogged } from '../common/logger/logger.config.js';
 import { ProblemJsonService } from '../problem-json/problem-json.service.js';
 import { GlobalExceptionFilter } from './global-exception.filter.js';
@@ -91,6 +96,7 @@ describe('GlobalExceptionFilter', () => {
             status: HttpStatus.CONFLICT,
             detail: ERROR_MESSAGES.SLOT.TIME_CONFLICT.es,
             instance: '/slots',
+            reason: null,
         });
     });
 
@@ -115,6 +121,45 @@ describe('GlobalExceptionFilter', () => {
             status: HttpStatus.INTERNAL_SERVER_ERROR,
             detail: ERROR_MESSAGES.DB.UNEXPECTED.en,
             instance: '/auth/sign-in',
+            reason: null,
+        });
+    });
+
+    it('includes INVALID_ACCESS_TOKEN or INVALID_REFRESH_TOKEN reason on tagged 401 exceptions and null on untagged 401', () => {
+        const accessRes = new MockResponse();
+        filter.catch(
+            withUnauthorizedReason(
+                new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED),
+                UNAUTHORIZED_REASON.INVALID_ACCESS_TOKEN,
+            ),
+            createHost({ method: 'GET', path: '/appointments' }, accessRes),
+        );
+        expect(accessRes.jsonBody).toMatchObject({
+            status: HttpStatus.UNAUTHORIZED,
+            reason: UNAUTHORIZED_REASON.INVALID_ACCESS_TOKEN,
+        });
+
+        const refreshRes = new MockResponse();
+        filter.catch(
+            withUnauthorizedReason(
+                new UnauthorizedException(),
+                UNAUTHORIZED_REASON.INVALID_REFRESH_TOKEN,
+            ),
+            createHost({ method: 'POST', path: '/auth/refresh' }, refreshRes),
+        );
+        expect(refreshRes.jsonBody).toMatchObject({
+            status: HttpStatus.UNAUTHORIZED,
+            reason: UNAUTHORIZED_REASON.INVALID_REFRESH_TOKEN,
+        });
+
+        const otherRes = new MockResponse();
+        filter.catch(
+            new UnauthorizedException(),
+            createHost({ method: 'POST', path: '/auth/sign-in' }, otherRes),
+        );
+        expect(otherRes.jsonBody).toMatchObject({
+            status: HttpStatus.UNAUTHORIZED,
+            reason: null,
         });
     });
 });
