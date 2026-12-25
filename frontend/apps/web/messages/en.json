@@ -87,7 +87,7 @@
             "footerExplore": "Explore Recommended Counselors"
         },
         "appointments": {
-            "title": "Upcoming appointments",
+            "title": "My appointments",
             "descriptionPatient": "Your booked sessions. Times are shown in your local timezone.",
             "descriptionCounselor": "Pending sessions booked by patients. Times shown in your local timezone.",
             "empty": "No upcoming appointments yet.",
@@ -103,6 +103,7 @@
             "cancelSuccess": "Appointment canceled.",
             "cancelFailed": "Could not cancel this appointment. Try again.",
             "joinCta": "Join",
+            "viewCta": "View",
             "joining": "Joining…",
             "joinFailed": "Could not join this appointment right now."
         },

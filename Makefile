@@ -7,9 +7,19 @@ SKIP_IMAGES ?= 0
 COMPOSER := bin/composer
 COMPOSER_SRC := $(shell find tools/composer -type f \( -name '*.go' -o -name 'go.mod' \))
 
-.PHONY: cluster-up tls-up images apps-up seed seed-admin status down down-wipe up kustomize-check composer
+.PHONY: cluster-up tls-up images apps-up seed seed-admin status down down-wipe up kustomize-check composer compose-up compose-down compose-down-wipe
 
-up: apps-up
+up: compose-up
+
+compose-up:
+	@[ -f .env ] || cp .env.example .env
+	docker compose up --build
+
+compose-down:
+	docker compose down
+
+compose-down-wipe:
+	docker compose down -v
 
 cluster-up: $(COMPOSER)
 	$(COMPOSER) cluster-up -cluster $(CLUSTER_NAME) -k3d-config $(K3D_CONFIG)

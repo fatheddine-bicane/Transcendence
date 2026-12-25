@@ -1,21 +1,60 @@
 # Transcendence
 
-A service connecting patients with the right psychologist (working name: **Nafs**).
+A telehealth platform connecting patients with verified mental health counselors (working name: **Nafs / NafsCare**).
+
+## Quick Start (Local Docker Compose + HTTPS)
+
+Full walkthrough: [docs/backend/local-docker-compose.md](docs/backend/local-docker-compose.md).
+
+```bash
+make
+```
+
+`make` copies [`.env.example`](.env.example) to `.env` if missing and runs `docker compose up --build` using [`docker-compose.yml`](docker-compose.yml) and [`infra/caddy/Caddyfile`](infra/caddy/Caddyfile).
+
+- **Patient & counselor portal (`web`):** `https://app.localhost`
+- **Staff & admin portal (`internal`):** `https://internal.localhost`
+- **Backend API & Socket.IO (`backend`):** `https://api.localhost`
+- **S3 object storage (`s3`):** `https://s3.localhost`
+- **Mailpit inbox:** `http://localhost:8025`
+
+Optional seeding:
+
+```bash
+docker compose run --rm migrate npx prisma db seed --config prisma7.config.ts
+docker compose run --rm -e ADMIN_EMAIL=admin@nafscare.casa -e ADMIN_PASSWORD='Password123!' migrate npx tsx prisma/seed-admin.ts
+```
 
 ## Local Kubernetes
 
 See [docs/devops/local-k8s.md](docs/devops/local-k8s.md) for `make apps-up`, the `composer` CLI, and `/etc/hosts` entries for `*.localhost`.
 
+## Tech Stack
+
+- **Frontend:** Next.js 16 (App Router, SSR), React 19, TypeScript, Tailwind CSS, tRPC, TanStack Query, `next-intl` (`en`, `fr`, `es`, `ar` with RTL), shared `@repo/ui` design system.
+- **Backend:** NestJS 12, TypeScript, Prisma 7, Socket.IO, Argon2, JWT + HttpOnly refresh cookies, Nodemailer.
+- **Data & Infra:** PostgreSQL 18, Redis 7.4, SeaweedFS (S3-compatible) / DigitalOcean Spaces, Caddy (local HTTPS), Docker Compose, Kubernetes (`k3d` / DOKS), Terraform.
+
 ## Modules
 
-Point values follow the subject: **Major = 2 pts**, **Minor = 1 pt** (minimum 14 pts required).
+Point values follow the subject: **Major = 2 pts**, **Minor = 1 pt** (minimum 14 pts required; up to 5 bonus pts).
 
-| Module | Type | Pts | Owner(s) | Notes |
-| --- | --- | ---: | --- | --- |
-| Kubernetes orchestration (Modules of choice) | Major | 2 | *TBD* | Custom module — justification below |
-| Terraform Infrastructure as Code (Modules of choice) | Minor | 1 | *TBD* | Custom module — justification below |
+| Category | Module | Type | Pts | Notes |
+| --- | --- | --- | ---: | --- |
+| Web | Use a framework for both frontend and backend | Major | 2 | Next.js 16 + React 19 (`web`, `internal`) & NestJS 12 (`backend`) |
+| Web | Real-time features using WebSockets | Major | 2 | Socket.IO `/chat` gateway + `useAppointmentChatSocket` |
+| User Management | Advanced permissions system | Major | 2 | User CRUD, Roles & Permissions RBAC, role-gated `internal` portal |
+| Modules of choice | Kubernetes orchestration | Major | 2 | Custom module — justification below |
+| Web | Use an ORM for the database | Minor | 1 | Prisma 7 (`@prisma/client` + `@prisma/adapter-pg`) |
+| Web | Server-Side Rendering (SSR) | Minor | 1 | Next.js App Router Server Components & server tRPC prefetch |
+| Web | Custom-made design system | Minor | 1 | `@repo/ui` (`theme.css`, `lucide-react`, 20+ reusable components) |
+| Web | Advanced search (filters, sorting, pagination) | Minor | 1 | Counselor, user, and role filtering, sorting, and pagination |
+| Web | File upload and management system | Minor | 1 | Presigned S3 upload/download, MIME/size validation, progress bar, preview, delete |
+| Accessibility & i18n | Support for multiple languages (≥ 3) | Minor | 1 | `next-intl` with `en`, `fr`, `es`, `ar` translations + `LocaleSwitcher` |
+| Accessibility & i18n | Right-to-left (RTL) language support | Minor | 1 | Arabic (`ar`) RTL direction & layout/sidebar mirroring |
+| Modules of choice | Terraform Infrastructure as Code | Minor | 1 | Custom module — justification below |
 
-*More chosen modules will be listed here as they are locked in (current subtotal from DevOps/Infra modules of choice: **3 pts**).*
+**Total: 16 points** (14 mandatory + 2 bonus).
 
 ### Major — Kubernetes orchestration (Modules of choice)
 
