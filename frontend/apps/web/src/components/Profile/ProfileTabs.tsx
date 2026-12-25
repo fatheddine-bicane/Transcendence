@@ -15,6 +15,7 @@ import { Input } from '@repo/ui/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/ui/tabs';
 import { toast } from '@repo/ui/components/ui/toast';
 import { Checkbox } from '@repo/ui/components/ui/checkbox';
+import { CITY_LABEL_KEYS, CITY_VALUES } from '@/validation/sign-up';
 import type { CatalogItemDto } from '@/lib/api/catalog';
 import { ProfilePictureSection } from '@/components/Profile/ProfilePictureSection';
 import { useRouter } from '@/i18n/navigation';
@@ -37,6 +38,7 @@ type ProfileTabsProps = {
 function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
     const t = useTranslations('profilePage.profile');
     const v = useTranslations('validation');
+    const cities = useTranslations('signUpPage');
     const router = useRouter();
     const trpc = useTRPC();
     const queryClient = useQueryClient();
@@ -172,13 +174,36 @@ function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
                                 )}
                             </form.AppField>
                             <form.AppField name="city">
-                                {(field) => (
-                                    <field.TextField
-                                        label={t('cityLabel')}
-                                        disabled={!approved && !patient}
-                                        autoComplete="address-level2"
-                                    />
-                                )}
+                                {(field) =>
+                                    patient ? (
+                                        <Field>
+                                            <FieldLabel htmlFor="profile-city">{t('cityLabel')}</FieldLabel>
+                                            <select
+                                                id="profile-city"
+                                                className="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
+                                                value={field.state.value}
+                                                onChange={(event) => field.handleChange(event.target.value)}
+                                            >
+                                                {!CITY_VALUES.some((city) => city === field.state.value) && (
+                                                    <option value={field.state.value} disabled>
+                                                        {field.state.value || t('cityLabel')}
+                                                    </option>
+                                                )}
+                                                {CITY_VALUES.map((city) => (
+                                                    <option key={city} value={city}>
+                                                        {cities(CITY_LABEL_KEYS[city])}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </Field>
+                                    ) : (
+                                        <field.TextField
+                                            label={t('cityLabel')}
+                                            disabled={!approved}
+                                            autoComplete="address-level2"
+                                        />
+                                    )
+                                }
                             </form.AppField>
                         </div>
                         <form.AppField name="bio">

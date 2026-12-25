@@ -29,6 +29,20 @@ const CITY_VALUES = [
 
 type CityValue = (typeof CITY_VALUES)[number];
 
+const CITY_LABEL_KEYS = {
+    casablanca: 'cityCasablanca',
+    rabat: 'cityRabat',
+    marrakech: 'cityMarrakech',
+    fes: 'cityFes',
+    tangier: 'cityTangier',
+    agadir: 'cityAgadir',
+    meknes: 'cityMeknes',
+    oujda: 'cityOujda',
+    kenitra: 'cityKenitra',
+    tetouan: 'cityTetouan',
+    other: 'cityOther',
+} as const satisfies Record<CityValue, string>;
+
 const signUpInputSchema = z.object({
     firstName: z.string().min(1),
     lastName: z.string().min(1),
@@ -43,7 +57,7 @@ const signUpInputSchema = z.object({
 
 type SignUpPayload = z.infer<typeof signUpInputSchema>;
 
-function createSignUpSchema(v: ValidationTranslator) {
+function createSignUpSchema(v: ValidationTranslator, userType?: SignUpUserType) {
     return z
         .object({
             firstName: z.string().trim().min(1, v('required')),
@@ -66,15 +80,19 @@ function createSignUpSchema(v: ValidationTranslator) {
                 message: v('terms'),
             }),
         })
+        .refine((value) => userType !== 'patient' || !!value.gender, {
+            message: v('required'),
+            path: ['gender'],
+        })
         .refine((value) => value.password === value.confirmPassword, {
             message: v('passwordsMatch'),
             path: ['confirmPassword'],
         }) satisfies z.ZodType<SignUpPayload>;
 }
 
-function useSignUpSchema() {
+function useSignUpSchema(userType: SignUpUserType) {
     const v = useTranslations('validation');
-    return useMemo(() => createSignUpSchema(v), [v]);
+    return useMemo(() => createSignUpSchema(v, userType), [v, userType]);
 }
 
 const signUpDefaultValues: SignUpPayload = {
@@ -103,6 +121,7 @@ function getPasswordStrength(password: string) {
 }
 
 export {
+    CITY_LABEL_KEYS,
     CITY_VALUES,
     SIGN_UP_USER_TYPES,
     createSignUpSchema,

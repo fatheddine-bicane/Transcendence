@@ -15,26 +15,12 @@ import { getClientErrorMessage } from '@/trpc/get-client-error-message';
 import { useTRPC } from '@/trpc/client';
 import {
     CITY_VALUES,
+    CITY_LABEL_KEYS,
     getPasswordStrength,
     signUpDefaultValues,
     useSignUpSchema,
-    type CityValue,
     type SignUpUserType,
 } from '@/validation/sign-up';
-
-const CITY_LABEL_KEYS = {
-    casablanca: 'cityCasablanca',
-    rabat: 'cityRabat',
-    marrakech: 'cityMarrakech',
-    fes: 'cityFes',
-    tangier: 'cityTangier',
-    agadir: 'cityAgadir',
-    meknes: 'cityMeknes',
-    oujda: 'cityOujda',
-    kenitra: 'cityKenitra',
-    tetouan: 'cityTetouan',
-    other: 'cityOther',
-} as const satisfies Record<CityValue, string>;
 
 const STRENGTH_LABEL_KEYS = [
     'strengthEmpty',
@@ -51,7 +37,7 @@ type SignUpFormProps = {
 function SignUpForm({ userType = 'patient' }: SignUpFormProps) {
     const t = useTranslations('signUpPage');
     const profileLabels = useTranslations('profilePage.profile');
-    const formSchema = useSignUpSchema();
+    const formSchema = useSignUpSchema(userType);
     const router = useRouter();
     const trpc = useTRPC();
 
@@ -145,30 +131,35 @@ function SignUpForm({ userType = 'patient' }: SignUpFormProps) {
                             </form.AppField>
 
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                {userType === 'counselor' && (
-                                    <form.AppField name="gender">
-                                        {(field) => (
-                                            <Field>
-                                                <FieldLabel htmlFor="signup-gender">
-                                                    {profileLabels('genderLabel')}
-                                                </FieldLabel>
-                                                <select
-                                                    id="signup-gender"
-                                                    className="border-input rounded-md border px-3 py-2"
-                                                    value={field.state.value ?? ''}
-                                                    onChange={(event) =>
-                                                        field.handleChange(event.target.value as typeof field.state.value)
-                                                    }
-                                                >
-                                                    <option value="">{profileLabels('genderUnset')}</option>
-                                                    <option value="FEMALE">{profileLabels('genderFemale')}</option>
-                                                    <option value="MALE">{profileLabels('genderMale')}</option>
-                                                    <option value="OTHER">{profileLabels('genderOther')}</option>
-                                                </select>
-                                            </Field>
-                                        )}
-                                    </form.AppField>
-                                )}
+                                <form.AppField name="gender">
+                                    {(field) => (
+                                        <Field>
+                                            <FieldLabel htmlFor="signup-gender">
+                                                {profileLabels('genderLabel')}
+                                            </FieldLabel>
+                                            <select
+                                                id="signup-gender"
+                                                required={userType === 'patient'}
+                                                className="border-input rounded-md border px-3 py-2"
+                                                value={field.state.value ?? ''}
+                                                onChange={(event) =>
+                                                    field.handleChange(
+                                                        event.target.value as typeof field.state.value,
+                                                    )
+                                                }
+                                            >
+                                                <option value="" disabled={userType === 'patient'}>
+                                                    {userType === 'patient'
+                                                        ? profileLabels('genderLabel')
+                                                        : profileLabels('genderUnset')}
+                                                </option>
+                                                <option value="FEMALE">{profileLabels('genderFemale')}</option>
+                                                <option value="MALE">{profileLabels('genderMale')}</option>
+                                                <option value="OTHER">{profileLabels('genderOther')}</option>
+                                            </select>
+                                        </Field>
+                                    )}
+                                </form.AppField>
                                 <form.AppField name="phone">
                                     {(field) => {
                                         const isInvalid =
