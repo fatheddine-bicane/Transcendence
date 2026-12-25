@@ -145,6 +145,13 @@ export const ERROR_MESSAGES = {
             es: 'El acceso a este recurso está prohibido.',
             fr: "L'accès à cette ressource est interdit.",
         } satisfies LocalizedMessage,
+
+        COUNSELOR_GENDER_REQUIRED: {
+            ar: 'الجنس مطلوب لتسجيل حساب الأخصائي.',
+            en: 'Gender is required for counselor signup.',
+            es: 'El género es obligatorio para el registro de especialistas.',
+            fr: 'Le genre est requis pour l’inscription en tant que praticien.',
+        } satisfies LocalizedMessage,
     },
 
     ROLE: {

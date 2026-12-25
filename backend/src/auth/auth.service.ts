@@ -224,7 +224,7 @@ export class AuthService {
             (!('gender' in data) || !data.gender)
         ) {
             throw new BadRequestException(
-                'Gender is required for counselor signup',
+                ERROR_MESSAGES.AUTH.COUNSELOR_GENDER_REQUIRED,
             );
         }
         try {
