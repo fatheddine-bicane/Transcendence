@@ -223,7 +223,9 @@ export class AuthService {
             userType === UserType.COUNSELOR &&
             (!('gender' in data) || !data.gender)
         ) {
-            throw new BadRequestException('Gender is required for counselor signup');
+            throw new BadRequestException(
+                'Gender is required for counselor signup',
+            );
         }
         try {
             const hashedPassword = await hash(data.password);
@@ -239,7 +241,8 @@ export class AuthService {
                         hashed_password: hashedPassword,
                         profile: {
                             create: {
-                                gender: 'gender' in data ? data.gender : undefined,
+                                gender:
+                                    'gender' in data ? data.gender : undefined,
                             },
                         },
                         ...this.createUserRelation(userType),
