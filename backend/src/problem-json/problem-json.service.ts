@@ -104,6 +104,7 @@ export class ProblemJsonService {
         status,
         detail,
         instance,
+        reason = null,
         errors,
     }: SendProblemResponseParams): void {
         if (res.headersSent) return;
@@ -114,6 +115,7 @@ export class ProblemJsonService {
             status,
             detail,
             instance,
+            reason,
             ...(errors && errors.length > 0 && { errors }),
         };
 

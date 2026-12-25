@@ -18,6 +18,11 @@ import { refresh_token_status } from '../generated/prisma/enums.js';
 import { markLogged } from '../common/logger/logger.config.js';
 import { ERROR_MESSAGES } from '../common/constants/error-messages.js';
 import {
+    UNAUTHORIZED_REASON,
+    type UnauthorizedReason,
+    withUnauthorizedReason,
+} from '../common/constants/unauthorized-reason.js';
+import {
     JWTPair,
     PASSWORD_CHANGE_PURPOSE,
     RefreshTokenPayload,
@@ -277,6 +282,7 @@ export class AuthService {
         const refreshToken = this.verifyRefreshToken(
             refreshTokenEncoded,
             'Refresh failed',
+            UNAUTHORIZED_REASON.INVALID_REFRESH_TOKEN,
         );
 
         const refreshTokenRecord = await this.prisma.refresh_tokens.findUnique({
@@ -297,7 +303,12 @@ export class AuthService {
                 { reason: 'refresh_token_revoked_or_missing' },
                 'Refresh failed',
             );
-            throw markLogged(new UnauthorizedException());
+            throw markLogged(
+                withUnauthorizedReason(
+                    new UnauthorizedException(),
+                    UNAUTHORIZED_REASON.INVALID_REFRESH_TOKEN,
+                ),
+            );
         } else if (refreshTokenRecord.status === refresh_token_status.USED) {
             // A token that was already rotated was presented again —
             // possible token theft, so the whole family is revoked above.
@@ -307,7 +318,12 @@ export class AuthService {
             );
             await this.revokeTokenFamily(refreshTokenRecord.family);
 
-            throw markLogged(new UnauthorizedException());
+            throw markLogged(
+                withUnauthorizedReason(
+                    new UnauthorizedException(),
+                    UNAUTHORIZED_REASON.INVALID_REFRESH_TOKEN,
+                ),
+            );
         }
 
         const family = refreshTokenRecord.family as UUID;
@@ -411,6 +427,7 @@ export class AuthService {
     private verifyRefreshToken(
         refreshTokenEncoded: string,
         failureMessage: string,
+        unauthorizedReason?: UnauthorizedReason,
     ): RefreshTokenPayload {
         try {
             const refreshToken =
@@ -428,7 +445,10 @@ export class AuthService {
                 { reason: 'invalid_refresh_token' },
                 failureMessage,
             );
-            throw markLogged(new UnauthorizedException());
+            const exception = markLogged(new UnauthorizedException());
+            throw unauthorizedReason
+                ? withUnauthorizedReason(exception, unauthorizedReason)
+                : exception;
         }
     }
 

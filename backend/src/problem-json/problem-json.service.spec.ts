@@ -127,6 +127,7 @@ describe('ProblemJsonService', () => {
                 status: HttpStatus.BAD_REQUEST,
                 detail: 'email must be an email',
                 instance: '/auth/sign-up',
+                reason: null,
                 errors: ['email must be an email'],
             });
         });

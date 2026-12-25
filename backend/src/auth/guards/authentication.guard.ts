@@ -16,6 +16,10 @@ import {
     type SupportedLanguage,
 } from '../dto/auth.dto.js';
 import { ERROR_MESSAGES } from '../../common/constants/error-messages.js';
+import {
+    UNAUTHORIZED_REASON,
+    withUnauthorizedReason,
+} from '../../common/constants/unauthorized-reason.js';
 import { markLogged } from '../../common/logger/logger.config.js';
 import { RolesService } from '../../roles/roles.service.js';
 import { extractBearerToken, parseUserIdFromSub } from '../utils/jwt.js';
@@ -50,7 +54,10 @@ export class AuthenticationGuard implements CanActivate {
 
         const accessToken = extractBearerToken(request.headers.authorization);
         if (!accessToken) {
-            throw new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED);
+            throw withUnauthorizedReason(
+                new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED),
+                UNAUTHORIZED_REASON.INVALID_ACCESS_TOKEN,
+            );
         }
 
         let userId: number;
@@ -61,8 +68,9 @@ export class AuthenticationGuard implements CanActivate {
                 this.jwtService.verify<AccessTokenPayload>(accessToken);
             const parsedUserId = parseUserIdFromSub(token.sub);
             if (parsedUserId === undefined) {
-                throw new UnauthorizedException(
-                    ERROR_MESSAGES.AUTH.UNAUTHORIZED,
+                throw withUnauthorizedReason(
+                    new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED),
+                    UNAUTHORIZED_REASON.INVALID_ACCESS_TOKEN,
                 );
             }
             userId = parsedUserId;
@@ -75,7 +83,10 @@ export class AuthenticationGuard implements CanActivate {
             // error, so it doesn't read as an incident in ELK.
             this.logger.warn({ err: error }, 'Authentication failed');
             throw markLogged(
-                new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED),
+                withUnauthorizedReason(
+                    new UnauthorizedException(ERROR_MESSAGES.AUTH.UNAUTHORIZED),
+                    UNAUTHORIZED_REASON.INVALID_ACCESS_TOKEN,
+                ),
             );
         }
 
