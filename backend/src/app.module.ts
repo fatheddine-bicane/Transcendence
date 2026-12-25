@@ -58,7 +58,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         JwtModule.register({
             global: true,
             secret: process.env.JWT_SECRET_KEY,
-            signOptions: { expiresIn: '15m' },
+            signOptions: { expiresIn: '2h' },
         }),
 
         // INFO: cron module for task scheduling
