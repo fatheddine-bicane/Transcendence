@@ -1,6 +1,9 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { Eye } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { buttonVariants } from '@repo/ui/components/ui/button';
 import { CancelAppointmentButton } from '@/components/Dashboard/CancelAppointmentButton';
 import { JoinAppointmentButton } from '@/components/Dashboard/JoinAppointmentButton';
 import { UserAvatar } from '@/components/ui/UserAvatar';
@@ -51,6 +54,18 @@ function AppointmentCard({ appointment, viewer }: AppointmentCardProps) {
 
     const start = new Date(appointment.startTime);
     const end = new Date(appointment.endTime);
+    const endMs = end.getTime();
+    const [isEnded, setIsEnded] = useState(() => Date.now() > endMs);
+
+    useEffect(() => {
+        const remainingMs = endMs - Date.now();
+        if (remainingMs > 2_147_483_647) {
+            return;
+        }
+        const timer = setTimeout(() => setIsEnded(true), Math.max(remainingMs, 0));
+        return () => clearTimeout(timer);
+    }, [endMs]);
+
     const whenLabel = `${format.dateTime(start, {
         dateStyle: 'medium',
         timeStyle: 'short',
@@ -101,12 +116,28 @@ function AppointmentCard({ appointment, viewer }: AppointmentCardProps) {
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
-                <JoinAppointmentButton appointmentId={appointment.id} />
-                <CancelAppointmentButton
-                    appointmentId={appointment.id}
-                    partyLabel={partyLabel}
-                    whenLabel={whenLabel}
-                />
+                {isEnded ? (
+                    <Link
+                        href={routes.appointment(appointment.id)}
+                        className={buttonVariants({
+                            variant: 'outline',
+                            size: 'sm',
+                            className: 'gap-1.5',
+                        })}
+                    >
+                        <Eye className="size-4" />
+                        {t('viewCta')}
+                    </Link>
+                ) : (
+                    <>
+                        <JoinAppointmentButton appointmentId={appointment.id} />
+                        <CancelAppointmentButton
+                            appointmentId={appointment.id}
+                            partyLabel={partyLabel}
+                            whenLabel={whenLabel}
+                        />
+                    </>
+                )}
             </div>
         </li>
     );
