@@ -1,6 +1,6 @@
 ## Getting Started
 
-For a full walkthrough with a concrete Docker Compose example, see [docs/backend/local-docker-compose.md](../docs/backend/local-docker-compose.md).
+For a full walkthrough with Docker Compose and HTTPS, see the root [README.md](../README.md).
 
 ### Quick start (Docker Compose Postgres and S3)
 
