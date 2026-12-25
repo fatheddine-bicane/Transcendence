@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { decodeJwt } from 'jose';
+import { redirect } from 'next/navigation';
 import {
     getAccessToken,
     getValidAccessToken,
@@ -37,6 +38,16 @@ async function getValidInternalAccessToken() {
     return token;
 }
 
+/**
+ * Redirect authenticated staff users away from the sign-in route.
+ */
+async function requireGuestAccess(href = '/dashboard') {
+    const accessToken = await getValidAccessToken();
+    if (accessToken && isInternalAccessToken(accessToken)) {
+        redirect(href);
+    }
+}
+
 export {
     INTERNAL_USER_TYPE,
     getAccessToken,
@@ -45,4 +56,5 @@ export {
     getValidInternalAccessToken,
     isAccessTokenExpired,
     isInternalAccessToken,
+    requireGuestAccess,
 };

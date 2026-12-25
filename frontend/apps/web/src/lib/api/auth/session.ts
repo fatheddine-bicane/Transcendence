@@ -72,6 +72,16 @@ async function requireCounselorAccess(href = '/dashboard') {
     }
 }
 
+/**
+ * Redirect authenticated web users away from guest/landing routes.
+ */
+async function requireGuestAccess(href = '/dashboard') {
+    const accessToken = await getValidAccessToken();
+    if (accessToken && isWebAccessToken(accessToken)) {
+        redirect({ href, locale: await getLocale() });
+    }
+}
+
 export {
     COUNSELOR_USER_TYPE,
     PATIENT_USER_TYPE,
@@ -84,5 +94,6 @@ export {
     isPatientAccessToken,
     isWebAccessToken,
     requireCounselorAccess,
+    requireGuestAccess,
     requirePatientAccess,
 };

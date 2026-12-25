@@ -1,7 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import SignUpForm from '@/components/Auth/SignUpForm';
+import { requireGuestAccess } from '@/lib/api/auth';
 
 export default async function CounselorSignUp() {
+    await requireGuestAccess();
     const t = await getTranslations('counselorSignUpPage');
 
     return (

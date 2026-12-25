@@ -1,4 +1,6 @@
+import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
+import { isCounselorAccessToken } from '@/lib/api/auth';
 import {
     getMyCounselorReview,
     listCounselors,
@@ -44,6 +46,9 @@ export const counselorsRouter = createTRPCRouter({
         }),
 
     myReview: authenticatedProcedure.query(async ({ ctx }) => {
+        if (!isCounselorAccessToken(ctx.accessToken)) {
+            throw new TRPCError({ code: 'FORBIDDEN' });
+        }
         const { data, error } = await getMyCounselorReview(
             ctx.accessToken,
             ctx.locale,

@@ -1,8 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 import { Shield } from 'lucide-react';
 import SignUpForm from '@/components/Auth/SignUpForm';
+import { requireGuestAccess } from '@/lib/api/auth';
 
 export default async function SignUp() {
+    await requireGuestAccess();
     const t = await getTranslations('signUpPage');
 
     return (

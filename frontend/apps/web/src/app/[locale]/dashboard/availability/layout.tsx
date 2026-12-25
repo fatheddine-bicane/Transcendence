@@ -1,12 +1,19 @@
 import type { ReactNode } from 'react';
 import { getLocale } from 'next-intl/server';
 import { redirect } from '@/i18n/navigation';
-import { requireCounselorAccess } from '@/lib/api/auth';
+import { getValidAccessToken, isCounselorAccessToken } from '@/lib/api/auth';
 import { routes } from '@/lib/routes';
 import { getQueryClient, trpc } from '@/trpc/server';
 
 async function AvailabilityLayout({ children }: { children: ReactNode }) {
-    await requireCounselorAccess();
+    const accessToken = await getValidAccessToken();
+    if (!accessToken) {
+        return null;
+    }
+
+    if (!isCounselorAccessToken(accessToken)) {
+        redirect({ href: routes.dashboard, locale: await getLocale() });
+    }
 
     const queryClient = getQueryClient();
     const review = await queryClient.query(trpc.counselors.myReview.queryOptions());

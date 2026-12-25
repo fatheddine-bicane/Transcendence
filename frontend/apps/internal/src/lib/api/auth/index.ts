@@ -13,6 +13,7 @@ export {
     getValidInternalAccessToken,
     isAccessTokenExpired,
     isInternalAccessToken,
+    requireGuestAccess,
 } from './session';
 
 class ApiMissingRefreshTokenError extends Error {

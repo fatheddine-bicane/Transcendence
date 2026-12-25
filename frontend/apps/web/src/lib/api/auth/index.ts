@@ -21,6 +21,7 @@ export {
     isPatientAccessToken,
     isWebAccessToken,
     requireCounselorAccess,
+    requireGuestAccess,
     requirePatientAccess,
 } from './session';
 

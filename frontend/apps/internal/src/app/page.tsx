@@ -1,5 +1,6 @@
 import { Lock, Shield } from 'lucide-react';
 import SignInForm from '@/components/Auth/SignInForm';
+import { requireGuestAccess } from '@/lib/api/auth';
 import {
     Card,
     CardContent,
@@ -8,7 +9,8 @@ import {
     CardTitle,
 } from '@repo/ui/components/ui/card';
 
-export default function SignInPage() {
+export default async function SignInPage() {
+    await requireGuestAccess();
     return (
         <main className="bg-accent flex min-h-full items-center justify-center px-4 py-10">
             <div className="w-full max-w-md">

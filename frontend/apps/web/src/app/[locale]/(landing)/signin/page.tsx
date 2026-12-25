@@ -21,6 +21,7 @@ import {
     CardTitle,
 } from '@repo/ui/components/ui/card';
 import { Link } from '@/i18n/navigation';
+import { requireGuestAccess } from '@/lib/api/auth';
 
 type TrustCard = {
     titleKey: 'trust1Title' | 'trust2Title' | 'trust3Title';
@@ -55,6 +56,7 @@ const trustCards: TrustCard[] = [
 ];
 
 export default async function SignIn() {
+    await requireGuestAccess();
     const t = await getTranslations('signInPage');
 
     return (

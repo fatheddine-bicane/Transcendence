@@ -1,16 +1,22 @@
 import { CounselorDashboard } from '@/components/Dashboard/CounselorDashboard';
 import { PatientDashboard } from '@/components/Dashboard/PatientDashboard';
-import { getValidAccessToken, isPatientAccessToken } from '@/lib/api/auth';
+import { getValidAccessToken, isCounselorAccessToken, isPatientAccessToken } from '@/lib/api/auth';
 
 async function DashboardPage() {
     const accessToken = await getValidAccessToken();
-    const isPatient = accessToken != null && isPatientAccessToken(accessToken);
+    if (!accessToken) {
+        return null;
+    }
 
-    if (isPatient) {
+    if (isPatientAccessToken(accessToken)) {
         return <PatientDashboard />;
     }
 
-    return <CounselorDashboard />;
+    if (isCounselorAccessToken(accessToken)) {
+        return <CounselorDashboard />;
+    }
+
+    return null;
 }
 
 export default DashboardPage;
