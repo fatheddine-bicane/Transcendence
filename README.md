@@ -71,17 +71,17 @@ See [docs/devops/local-k8s.md](docs/devops/local-k8s.md) for `make apps-up`, the
 
 | Login      | Assigned Role(s)                                    | Responsibilities                                                                                                                                                                                                                                 |
 | ---------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ahamadi`  | **Product Owner (PO)** & Developer                  | Defines product vision, prioritizes the backlog, validates completed features, and contributes to Frameworks/ORM, Authentication/Profiles/RBAC, CRUD Notification System, and Cross-Browser Compatibility.                                         |
-| `fbicane`  | **Technical Lead / Architect** & Developer          | Defines system architecture, oversees code quality and reviews, and contributes to Frameworks/ORM, Authentication/RBAC, Counselor Onboarding & File Upload/Management, and Matching/Advanced Search/Booking.                                         |
-| `mlabrirh` | **Project Manager (PM) / Scrum Master** & Developer | Coordinates sprint planning, tracks progress and blockers, and contributes to Frameworks/ORM, Authentication/RBAC, Counselor Onboarding & File Upload/Management, and CRUD Notification System.                                                  |
+| `ahamadi`  | **Product Owner (PO)** & Developer                  | Defines product vision, prioritizes the backlog, validates completed features, and contributes to Frameworks/ORM, Profiles/RBAC, Profile CRUD.                                         |
+| `fbicane`  | **Technical Lead / Architect** & Developer          | Defines system architecture, oversees code quality and reviews, and contributes to Frameworks/ORM, Authentication/RBAC, Counselor Onboarding & File Upload/Management, and Booking.                                         |
+| `klaayoun` | **Project Manager (PM) / Scrum Master** & Developer | Coordinates sprint planning, tracks progress and blockers, and leads SSR, `@repo/ui` Design System, i18n (`en`/`fr`/`es`/`ar`) & RTL, Cross-Browser Compatibility, Legal Pages, and DevOps/Infra (Kubernetes, Terraform, Docker Compose HTTPS, `composer`, CI/CD); contributes to RBAC, Search, Files, and Toasts.                                                  |
 | `mgamraou` | **Developer**                                       | Implements Real-Time WebSocket Chat (Socket.IO), Redis-backed live presence, Google Meet & session cron, User Interactions, Matching/Advanced Search/Booking, and contributes to Frameworks/ORM & Authentication/RBAC.                             |
-| `klaayoun` | **Developer**                                       | Leads SSR, `@repo/ui` Design System, i18n (`en`/`fr`/`es`/`ar`) & RTL, Cross-Browser Compatibility, Legal Pages, and DevOps/Infra (Kubernetes, Terraform, Docker Compose HTTPS, `composer`, CI/CD); contributes to RBAC, Search, Files, and Toasts. |
+| `mlabrirh` | **Developer**                                       | contributed to Frameworks/ORM, Counselor Onboarding, review and CRUD Notification System. |
 
 ---
 
 ## Project Management
 
-- **Work Organization:** Features and modules were broken down into scoped issues and feature branches (`feat/*`, `fix/*`) targeting `develop`, with pull requests reviewed by at least one teammate before merging.
+- **Work Organization:** Features and modules were broken down into scoped issues and feature branches (`feat/*`, `fix/*`) targeting `develop`, with pull requests reviewed by at least two teammates before merging.
 - **Tools:** GitHub Issues and Pull Requests for task tracking, CI checks (`build-staging.yaml`), and automated staging deployments (`deploy-staging.yaml`).
 - **Communication:** Discord and regular sync meetings to align on API contracts, database schema changes, and sprint priorities.
 
@@ -146,7 +146,7 @@ erDiagram
 | -------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Authentication, Profiles & Staff RBAC              | `ahamadi`, `mlabrirh`, `mgamraou`, `fbicane`, `klaayoun` | Signup/signin, Argon2 hashing, JWT + rotating HttpOnly refresh cookies, single-flight silent refresh, profile management, and internal RBAC (users/roles/perms). |
 | Counselor Onboarding, Review & S3 Documents        | `mlabrirh`, `fbicane`, `klaayoun`                        | Multi-section counselor application, presigned S3 upload/download with progress bar & preview, and internal review workflow (`APPROVED`/`RESUBMIT`/`REJECTED`).  |
-| Matching, Search, Slots & Booking                  | `mgamraou`, `fbicane`, `klaayoun`                        | Patient preference matching, counselor search with filters/sorting/pagination, and atomic slot booking.                                                          |
+| Matching, Search, Slots & Booking                  | `mgamraou`, `fbicane`                        | Patient preference matching, counselor search with filters/sorting/pagination, and atomic slot booking.                                                          |
 | Real-Time Chat, Google Meet & Session Cron         | `mgamraou`                                               | Socket.IO `/chat` room messaging with history persistence, Redis-backed live participant online/offline presence, Google Meet link generation, and scheduled appointment lifecycle finalization. |
 | Frontend Architecture, Design System, i18n & Legal | `klaayoun`                                               | Next.js SSR + tRPC setup, `@repo/ui` design system, `en`/`fr`/`es`/`ar` translations, Arabic RTL layout mirroring, Privacy Policy, and Terms of Service.         |
 | DevOps, K8s, Terraform & CI/CD                     | `klaayoun`                                               | Docker Compose HTTPS stack (`make` + Caddy), `k3d` / DOKS Kustomize overlays, Go `composer` CLI, Terraform IaC, and GitHub Actions CI/CD.                        |
@@ -161,7 +161,7 @@ Point values follow the subject: **Major = 2 pts**, **Minor = 1 pt** (minimum 14
 | -------------------- | ---------------------------------------------- | ----- | --: | -------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | Web                  | Use a framework for both frontend and backend  | Major |   2 | `ahamadi`, `mlabrirh`, `mgamraou`, `fbicane`, `klaayoun` | Next.js 16 + React 19 (`web`, `internal`) & NestJS 12 (`backend`)                 |
 | Web                  | Real-time features using WebSockets            | Major |   2 | `mgamraou`                                               | Socket.IO `/chat` gateway (`chat.gateway.ts`) + Redis presence + `useAppointmentChatSocket` |
-| Web                  | Allow users to interact with other users       | Major |   2 | `mgamraou`, `klaayoun`                                   | Appointment chat system, user/counselor profiles, and live online/offline presence            |
+| Web                  | Allow users to interact with other users       | Major |   2 | `mgamraou`, `klaayoun`, `fbicane`                                   | Appointment chat system, user/counselor profiles, live online/offline presence, and booking system            |
 | User Management      | Advanced permissions system                    | Major |   2 | `ahamadi`, `mlabrirh`, `mgamraou`, `fbicane`, `klaayoun` | User CRUD, Roles & Permissions RBAC, role-gated `internal` portal                 |
 | Modules of choice    | Kubernetes orchestration                       | Major |   2 | `klaayoun`                                               | Custom module — justification below                                               |
 | Web                  | Use an ORM for the database                    | Minor |   1 | `ahamadi`, `mlabrirh`, `mgamraou`, `fbicane`, `klaayoun` | Prisma 7 (`@prisma/client` + `@prisma/adapter-pg`)                                |
@@ -169,10 +169,10 @@ Point values follow the subject: **Major = 2 pts**, **Minor = 1 pt** (minimum 14
 | Web                  | Custom-made design system                      | Minor |   1 | `klaayoun`                                               | `@repo/ui` (`theme.css`, `lucide-react`, 20+ reusable components)                 |
 | Web                  | Advanced search (filters, sorting, pagination) | Minor |   1 | `mgamraou`, `fbicane`, `klaayoun`                        | Counselor, user, and role filtering, sorting, and pagination                      |
 | Web                  | File upload and management system              | Minor |   1 | `mlabrirh`, `fbicane`, `klaayoun`                        | Presigned S3 upload/download, MIME/size validation, progress bar, preview, delete |
-| Web                  | Complete notification system (CRUD actions)    | Minor |   1 | `klaayoun`, `mlabrirh`, `ahamadi`                        | Toast notifications across all CRUD actions (`web`, `internal`) + email alerts    |
+| Web                  | Complete notification system (CRUD actions)    | Minor |   1 | `klaayoun`, `mlabrirh`, `mgamraou`                        | Toast notifications across all CRUD actions (`web`, `internal`) + email alerts    |
 | Accessibility & i18n | Support for multiple languages (≥ 3)           | Minor |   1 | `klaayoun`                                               | `next-intl` with `en`, `fr`, `es`, `ar` translations + `LocaleSwitcher`           |
 | Accessibility & i18n | Right-to-left (RTL) language support           | Minor |   1 | `klaayoun`                                               | Arabic (`ar`) RTL direction & layout/sidebar mirroring                            |
-| Accessibility & i18n | Support for additional browsers                | Minor |   1 | `klaayoun`, `ahamadi`                                    | Verified across Google Chrome, Mozilla Firefox, and Microsoft Edge; see below     |
+| Accessibility & i18n | Support for additional browsers                | Minor |   1 | `klaayoun`                                    | Verified across Google Chrome, Mozilla Firefox, and Microsoft Edge; see below     |
 | Modules of choice    | Terraform Infrastructure as Code               | Minor |   1 | `klaayoun`                                               | Custom module — justification below                                               |
 
 **Total: 20 points** (14 mandatory + 6 extra; subject caps bonus at 5 pts → **19 pts max**).
@@ -221,8 +221,8 @@ HCL modules under [`infra/terraform/`](infra/terraform/) (`providers.tf`, `vpc.t
 
 ## Individual Contributions
 
-- **`ahamadi`:** Contributed to authentication, session security, user profiles, and staff RBAC (users, roles, and permissions).
-- **`mlabrirh`:** Contributed to authentication/RBAC, counselor onboarding and internal review workflows, and S3 document management (upload/preview/validation).
+- **`ahamadi`:** Contributed to project conception, user profiles, UI/UX, and staff RBAC (users, roles, and permissions).
+- **`mlabrirh`:** Contributed to counselor onboarding and internal review workflows, and S3 document management (upload/preview/validation).
 - **`mgamraou`:** Built the Socket.IO real-time appointment chat, Redis-backed live participant online/offline presence, Google Meet integration, and scheduled appointment lifecycle cron; also contributed to authentication/RBAC, patient–counselor matching, slots, and booking.
 - **`fbicane`:** Contributed to authentication/RBAC, counselor onboarding/review and S3 document handling, and patient–counselor matching, search/filters, slots, and booking.
 - **`klaayoun`:** Built the frontend architecture (Next.js SSR, tRPC, `@repo/ui` design system), multilingual (`en`/`fr`/`es`/`ar`) + RTL support, Privacy Policy & Terms of Service pages, and DevOps/Infrastructure (Docker Compose HTTPS, Kubernetes Kustomize overlays, Go `composer` CLI, Terraform IaC, and GitHub Actions CI/CD), while also contributing to auth/RBAC, counselor onboarding/S3 documents, and matching/booking.
