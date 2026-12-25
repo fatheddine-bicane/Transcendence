@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useMutation } from '@tanstack/react-query';
 import { ArrowLeft, ExternalLink, Video } from 'lucide-react';
@@ -64,7 +64,19 @@ function AppointmentSessionView({
 
     const start = new Date(appointment.startTime);
     const end = new Date(appointment.endTime);
-    const canJoinSession = new Date() <= end;
+    const endMs = end.getTime();
+    const [sessionEnded, setSessionEnded] = useState(() => Date.now() > endMs);
+
+    useEffect(() => {
+        const remainingMs = endMs - Date.now();
+        if (remainingMs > 2_147_483_647) {
+            return;
+        }
+        const timer = setTimeout(() => setSessionEnded(true), Math.max(remainingMs, 0));
+        return () => clearTimeout(timer);
+    }, [endMs]);
+
+    const canJoinSession = !sessionEnded;
     const whenLabel = `${format.dateTime(start, {
         dateStyle: 'medium',
         timeStyle: 'short',

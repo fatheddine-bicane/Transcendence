@@ -87,7 +87,7 @@
             "footerExplore": "Explorer les conseillers recommandés"
         },
         "appointments": {
-            "title": "Rendez-vous à venir",
+            "title": "Mes rendez-vous",
             "descriptionPatient": "Vos séances réservées. Les horaires sont affichés dans votre fuseau local.",
             "descriptionCounselor": "Séances en attente réservées par des patients. Horaires affichés dans votre fuseau local.",
             "empty": "Aucun rendez-vous à venir pour le moment.",
@@ -103,6 +103,7 @@
             "cancelSuccess": "Rendez-vous annulé.",
             "cancelFailed": "Impossible d'annuler ce rendez-vous. Réessayez.",
             "joinCta": "Rejoindre",
+            "viewCta": "Voir",
             "joining": "Connexion…",
             "joinFailed": "Impossible de rejoindre ce rendez-vous pour le moment."
         },

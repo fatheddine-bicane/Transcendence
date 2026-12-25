@@ -421,17 +421,18 @@ export class AppointmentsService {
             appointment.state === appointment_state.LIVE ||
             appointment.state === appointment_state.PENDING;
         if (!isWithingWindow || !canJoin) {
-            if (now > appointment.slots.end_time && canJoin) {
-                await this.prisma.appointments.updateMany({
-                    where: { id: appointmentId, state: appointment.state },
-                    data: {
-                        state:
-                            appointment.state === appointment_state.LIVE
-                                ? appointment_state.COMPLETED
-                                : appointment_state.NO_SHOW,
-                    },
-                });
-            }
+            // Disabled while appointment finalization is paused so ended sessions remain viewable.
+            // if (now > appointment.slots.end_time && canJoin) {
+            //     await this.prisma.appointments.updateMany({
+            //         where: { id: appointmentId, state: appointment.state },
+            //         data: {
+            //             state:
+            //                 appointment.state === appointment_state.LIVE
+            //                     ? appointment_state.COMPLETED
+            //                     : appointment_state.NO_SHOW,
+            //         },
+            //     });
+            // }
             throw new ForbiddenException(ERROR_MESSAGES.CHAT.SESSION_NOT_LIVE);
         }
         if (appointment.meet_link) {
