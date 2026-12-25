@@ -2,8 +2,6 @@
 
 Bootstrap the local apps stack with the Go CLI (`tools/composer`) via the root `Makefile`. Default overlay is `local` (`*.localhost` on HTTPS port `8443`).
 
-Evaluation justification for this Major **Module of choice** (why / challenges / value / 2 pts): [docs/modules/kubernetes.md](../modules/kubernetes.md).
-
 ## Prerequisites
 
 - Docker
@@ -42,7 +40,7 @@ Local-only flow: **self-signed ClusterIssuer → Ingress Certificate → TLS Sec
 
 In-cluster **Postgres** is also local-only (`overlays/local/postgres.yaml`). Staging/prod use DigitalOcean Managed Postgres via Terraform (no StatefulSet in those overlays).
 
-Public/cloud TLS is planned via **Cloudflare** (proxied), not cert-manager on DOKS — see the Terraform deploy plan.
+Public/cloud TLS uses **Cloudflare Origin CA** + `ingress-nginx` provisioned by Terraform (`infra/terraform/`), not cert-manager on DOKS.
 
 ## Quick start
 
@@ -81,8 +79,9 @@ make apps-up
 | `make cluster-up` | `cluster-up` | Create k3d cluster `nafs` if missing, or start it if stopped |
 | `make tls-up` | `tls-up` | cert-manager + self-signed issuer + Ingress Certificate |
 | `make images` | `images` | Build `nafs-*:local` and `k3d image import` |
-| `make apps-up` / `make up` | `apps-up` | Full local bootstrap + apply overlay |
-| `make seed` | `seed` | Port-forward Postgres and run Prisma seed |
+| `make apps-up` | `apps-up` | Full local bootstrap + apply overlay |
+| `make seed` | `seed` | Port-forward Postgres and run Prisma seed (or in-cluster on `staging`) |
+| `make seed-admin` | `seed-admin` | Seed an admin user in-cluster via `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
 | `make status` | `status` | Pods/services/ingress + smoke curl hints |
 | `make down` | `down` | Delete overlay (+ local PVCs) |
 | `make down-wipe` | `down -wipe` | `down` + delete k3d cluster |

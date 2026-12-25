@@ -7,6 +7,9 @@ CI for pull requests targeting `develop`. Path filters run only the jobs that ma
 | Path | Role |
 | --- | --- |
 | `.github/workflows/build-staging.yaml` | PR workflow: detect changes → lint → build (and backend tests) |
+| `.github/workflows/publish-images-staging.yaml` | Push to `develop` (`backend/**`, `frontend/**`): build & push `:staging` + `:sha-<short>` images to GHCR |
+| `.github/workflows/deploy-staging.yaml` | Auto-deploys on `Publish images (staging)` success, `develop` pushes to `infra/k8s/apps/**`, or `workflow_dispatch` (optional `image_tag`) |
+| `.github/workflows/publish-images-prod.yaml` | Push to `main` (`backend/**`, `frontend/**`): build & push `:prod` + `:sha-<short>` images to GHCR |
 | `.github/actions/setup-backend` | Node + `npm ci` for `backend/` |
 | `.github/actions/setup-frontend` | Node + npm 11 + `npm ci` for `frontend/` |
 
@@ -96,6 +99,6 @@ This is **not** Turbopack’s filesystem cache (`.next/cache`). We do not persis
 
 ## What is not covered yet
 
-- Workflows for other branches / production deploy
+- Automated production deploy workflow (`deploy-prod`)
 - Backend Turborepo (backend is a single package; no turbo remote cache step)
 - Local developer use of the same remote cache (CI-only today)
