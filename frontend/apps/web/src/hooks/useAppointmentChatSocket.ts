@@ -6,10 +6,16 @@ import type { ChatMessageDto } from '@/lib/api/appointments/types';
 
 type Opts = {
     appointmentId: number;
+    currentUserId: number | null;
     socketUrl: string;
     socketToken: string | null;
     onNewMessage: (message: ChatMessageDto) => void;
     onError?: (message: string) => void;
+};
+
+type PresencePayload = {
+    userId: number;
+    online: boolean;
 };
 
 type SocketAckError = {
@@ -19,15 +25,22 @@ type SocketAckError = {
 
 function useAppointmentChatSocket({
     appointmentId,
+    currentUserId,
     socketUrl,
     socketToken,
     onNewMessage,
     onError,
 }: Opts) {
     const [isConnected, setIsConnected] = useState(false);
+    const [peerOnline, setPeerOnline] = useState(false);
     const socketRef = useRef<Socket | null>(null);
+    const currentUserIdRef = useRef(currentUserId);
     const onNewMessageRef = useRef(onNewMessage);
     const onErrorRef = useRef(onError);
+
+    useEffect(() => {
+        currentUserIdRef.current = currentUserId;
+    }, [currentUserId]);
 
     useEffect(() => {
         onNewMessageRef.current = onNewMessage;
@@ -47,13 +60,25 @@ function useAppointmentChatSocket({
         socketRef.current = socket;
 
         socket.on('connect', () => {
-            socket.emit('joinSession', { appointmentId }, (ack?: { joined?: boolean }) => {
-                setIsConnected(Boolean(ack?.joined));
-            });
+            socket.emit(
+                'joinSession',
+                { appointmentId },
+                (ack?: { joined?: boolean; peerOnline?: boolean }) => {
+                    setIsConnected(Boolean(ack?.joined));
+                    setPeerOnline(Boolean(ack?.peerOnline));
+                },
+            );
         });
 
         socket.on('disconnect', () => {
             setIsConnected(false);
+            setPeerOnline(false);
+        });
+
+        socket.on('presenceUpdate', (payload: PresencePayload) => {
+            if (payload.userId !== currentUserIdRef.current) {
+                setPeerOnline(Boolean(payload.online));
+            }
         });
 
         socket.on('newMessage', (message: ChatMessageDto) => {
@@ -73,6 +98,7 @@ function useAppointmentChatSocket({
             socket.disconnect();
             socketRef.current = null;
             setIsConnected(false);
+            setPeerOnline(false);
         };
     }, [appointmentId, socketToken, socketUrl]);
 
@@ -113,7 +139,7 @@ function useAppointmentChatSocket({
         [appointmentId],
     );
 
-    return { isConnected, sendSocketMessage };
+    return { isConnected, peerOnline, sendSocketMessage };
 }
 
 export { useAppointmentChatSocket };
