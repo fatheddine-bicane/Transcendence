@@ -25,7 +25,7 @@ export class AppointmentsService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly googleMeetService: GoogleMeetService,
-        private readonly appointmentsSchedule: AppointmentsSchedule,
+        // private readonly appointmentsSchedule: AppointmentsSchedule,
         private readonly mailService: MailService,
     ) {}
 
@@ -187,7 +187,7 @@ export class AppointmentsService {
         userType: AppointmentAccessUserType,
         userId: number,
     ): Promise<UserAppointment[]> {
-        await this.appointmentsSchedule.finalizeEndedAppointments();
+        // await this.appointmentsSchedule.finalizeEndedAppointments();
 
         const appointments = await this.prisma.appointments.findMany({
             where: {

@@ -9,7 +9,7 @@ export class AppointmentsSchedule {
 
     constructor(private readonly prisma: PrismaService) {}
 
-    @Cron(CronExpression.EVERY_MINUTE)
+    // @Cron(CronExpression.EVERY_MINUTE)
     async finalizeEndedAppointments(targetDate: Date = new Date()) {
         this.logger.log(
             {
