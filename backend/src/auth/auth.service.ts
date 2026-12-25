@@ -231,7 +231,15 @@ export class AuthService {
                         phone: data.phone,
                         city: data.city,
                         hashed_password: hashedPassword,
-                        profiles: { create: {} },
+                        profile: {
+                            create: {
+                                gender:
+                                    userType === UserType.COUNSELOR &&
+                                    'gender' in data
+                                        ? data.gender
+                                        : undefined,
+                            },
+                        },
                         ...this.createUserRelation(userType),
                     },
                     select: { id: true },

@@ -50,6 +50,7 @@ type SignUpFormProps = {
 
 function SignUpForm({ userType = 'patient' }: SignUpFormProps) {
     const t = useTranslations('signUpPage');
+    const profileLabels = useTranslations('profilePage.profile');
     const formSchema = useSignUpSchema();
     const router = useRouter();
     const trpc = useTRPC();
@@ -144,6 +145,30 @@ function SignUpForm({ userType = 'patient' }: SignUpFormProps) {
                             </form.AppField>
 
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                {userType === 'counselor' && (
+                                    <form.AppField name="gender">
+                                        {(field) => (
+                                            <Field>
+                                                <FieldLabel htmlFor="signup-gender">
+                                                    {profileLabels('genderLabel')}
+                                                </FieldLabel>
+                                                <select
+                                                    id="signup-gender"
+                                                    className="border-input rounded-md border px-3 py-2"
+                                                    value={field.state.value ?? ''}
+                                                    onChange={(event) =>
+                                                        field.handleChange(event.target.value as typeof field.state.value)
+                                                    }
+                                                >
+                                                    <option value="">{profileLabels('genderUnset')}</option>
+                                                    <option value="FEMALE">{profileLabels('genderFemale')}</option>
+                                                    <option value="MALE">{profileLabels('genderMale')}</option>
+                                                    <option value="OTHER">{profileLabels('genderOther')}</option>
+                                                </select>
+                                            </Field>
+                                        )}
+                                    </form.AppField>
+                                )}
                                 <form.AppField name="phone">
                                     {(field) => {
                                         const isInvalid =

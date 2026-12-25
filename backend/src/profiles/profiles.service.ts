@@ -112,6 +112,7 @@ export class ProfilesService {
             gender,
             bio,
             city,
+            phone,
             professionalTitle,
             price,
             languageIds,
@@ -120,8 +121,9 @@ export class ProfilesService {
             firstName !== undefined ||
             lastName !== undefined ||
             gender !== undefined;
+        const patient = user.userType === UserType.PATIENT;
         const professional =
-            city !== undefined ||
+            (!patient && city !== undefined) ||
             professionalTitle !== undefined ||
             price !== undefined ||
             languageIds !== undefined;
@@ -129,10 +131,13 @@ export class ProfilesService {
             mode === 'update' &&
             !identity &&
             !professional &&
+            city === undefined &&
+            phone === undefined &&
             bio === undefined
         ) {
             throw new BadRequestException(ERROR_MESSAGES.PROFILE.EMPTY_UPDATE);
         }
+        if (phone !== undefined && !patient) throw new ForbiddenException();
         try {
             const row = await this.prisma.$transaction(async (tx) => {
                 // Keep approval from changing between checking permissions and saving.
@@ -159,7 +164,8 @@ export class ProfilesService {
                 if (
                     firstName !== undefined ||
                     lastName !== undefined ||
-                    city !== undefined
+                    city !== undefined ||
+                    phone !== undefined
                 ) {
                     await tx.users.update({
                         where: { id: user.id },
@@ -167,6 +173,7 @@ export class ProfilesService {
                             first_name: firstName,
                             last_name: lastName,
                             city,
+                            phone,
                         },
                         select: { id: true },
                     });

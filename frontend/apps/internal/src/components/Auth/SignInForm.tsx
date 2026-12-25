@@ -41,7 +41,7 @@ function SignInForm() {
     });
 
     return (
-        <AppForm form={form}>
+        <AppForm form={form} method="post">
             <FieldGroup className="mt-5 gap-1.5">
                 <form.FormSubmitError className="mb-2" />
 

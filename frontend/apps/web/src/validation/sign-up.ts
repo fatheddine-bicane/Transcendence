@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { z } from 'zod';
+import { GENDER_VALUES } from './profile';
 import type { ValidationTranslator } from './messages';
 
 /** Keep in sync with backend `IsStrongPassword` / `PASSWORD_*` constants. */
@@ -34,6 +35,7 @@ const signUpInputSchema = z.object({
     email: z.email(),
     phone: z.string().min(1),
     city: z.enum(CITY_VALUES),
+    gender: z.enum(['', ...GENDER_VALUES]).optional(),
     password: z.string().min(8).max(128),
     confirmPassword: z.string().min(1),
     acceptTerms: z.boolean(),
@@ -52,6 +54,7 @@ function createSignUpSchema(v: ValidationTranslator) {
                 .pipe(z.email(v('email'))),
             phone: z.string().min(1, v('required')).regex(MOROCCO_PHONE_PATTERN, v('phone')),
             city: z.enum(CITY_VALUES, { error: v('required') }),
+            gender: z.enum(['', ...GENDER_VALUES]).optional(),
             password: z
                 .string()
                 .min(1, v('required'))
@@ -80,6 +83,7 @@ const signUpDefaultValues: SignUpPayload = {
     email: '',
     phone: '',
     city: 'casablanca',
+    gender: '',
     password: '',
     confirmPassword: '',
     acceptTerms: false,

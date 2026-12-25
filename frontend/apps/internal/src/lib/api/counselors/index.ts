@@ -57,6 +57,7 @@ export type CounselorReviewDetailsDto = PendingCounselorDto & {
     documents?: CounselorApprovalDocumentDto[];
     users: PendingCounselorDto['users'] & {
         profile?: {
+            gender: 'FEMALE' | 'MALE' | 'OTHER' | null;
             languages: Array<{
                 language_id: number;
                 language?: { name: string };

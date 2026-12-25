@@ -43,10 +43,12 @@ function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
     const update = useMutation(trpc.auth.updateProfile.mutationOptions());
     const counselor = profile.counselor;
     const approved = counselor?.reviewStatus === 'APPROVED';
+    const patient = profile.exists && counselor === null;
     const defaults = {
         firstName: profile.firstName,
         lastName: profile.lastName,
         city: profile.city ?? '',
+        phone: profile.phone ?? '',
         gender: (profile.gender ?? '') as '' | GenderValue,
         bio: profile.bio ?? '',
         professionalTitle: counselor?.professionalTitle ?? '',
@@ -59,8 +61,11 @@ function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
             onSubmitAsync: async ({ value }) => {
                 const changes: UpdateProfileInput = {};
                 if (value.bio !== defaults.bio) changes.bio = value.bio.trim() || null;
+                if ((approved || patient) && value.city !== defaults.city) {
+                    changes.city = value.city;
+                }
+                if (patient && value.phone !== defaults.phone) changes.phone = value.phone;
                 if (approved) {
-                    if (value.city !== defaults.city) changes.city = value.city;
                     if (value.professionalTitle !== defaults.professionalTitle)
                         changes.professionalTitle = value.professionalTitle;
                     if (value.price !== defaults.price) changes.price = Number(value.price);
@@ -132,10 +137,16 @@ function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
                                 <FieldLabel htmlFor="profile-email">{t('emailLabel')}</FieldLabel>
                                 <Input id="profile-email" value={profile.email} disabled />
                             </Field>
-                            <Field>
-                                <FieldLabel htmlFor="profile-phone">{t('phoneLabel')}</FieldLabel>
-                                <Input id="profile-phone" value={profile.phone ?? '—'} disabled />
-                            </Field>
+                            <form.AppField name="phone">
+                                {(field) => (
+                                    <field.TextField
+                                        label={t('phoneLabel')}
+                                        type="tel"
+                                        autoComplete="tel"
+                                        disabled={!patient}
+                                    />
+                                )}
+                            </form.AppField>
                             <form.AppField name="gender">
                                 {(field) => (
                                     <Field>
@@ -164,7 +175,7 @@ function ProfileDetailsForm({ profile, languages }: ProfileTabsProps) {
                                 {(field) => (
                                     <field.TextField
                                         label={t('cityLabel')}
-                                        disabled={!approved}
+                                        disabled={!approved && !patient}
                                         autoComplete="address-level2"
                                     />
                                 )}

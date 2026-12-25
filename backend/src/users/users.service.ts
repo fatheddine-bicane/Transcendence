@@ -278,7 +278,7 @@ export class UsersService {
                         email: dto.email,
                         hashed_password: hashedPassword,
                         must_change_password: true,
-                        profiles: { create: {} },
+                        profile: { create: {} },
                         internals: { create: {} },
                     },
                     select: { id: true },

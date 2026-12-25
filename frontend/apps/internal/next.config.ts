@@ -3,6 +3,7 @@ import { env } from '@/lib/env';
 
 const nextConfig: NextConfig = {
     output: 'standalone',
+    allowedDevOrigins: ['127.0.0.1'],
     serverExternalPackages: ['pino', 'pino-pretty'],
     reactCompiler: true,
     transpilePackages: ['@repo/api', '@repo/constants', '@repo/logger', '@repo/ui'],

@@ -199,6 +199,10 @@ function CounselorReviewDetails({ counselorId }: Props) {
                 <CardContent className="grid gap-4 pt-4 sm:grid-cols-2 lg:grid-cols-3">
                     <DetailItem label="Professional Title" value={counselor.professional_title} />
                     <DetailItem label="License Number" value={counselor.license_number} />
+                    <DetailItem
+                        label="Gender"
+                        value={counselor.users.profile?.gender?.toLowerCase()}
+                    />
                     <DetailItem label="City" value={counselor.users.city} />
                     <DetailItem
                         label="Experience"

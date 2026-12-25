@@ -82,6 +82,7 @@ type AuthSignUpInput = {
     lastName: string;
     email: string;
     phone: string;
+    gender?: GenderValue;
     city: string;
     password: string;
 };
@@ -100,6 +101,7 @@ async function authSignUp(input: AuthSignUpInput, lang?: string) {
                 lastName: input.lastName,
                 email: input.email,
                 phone: input.phone,
+                gender: input.gender,
                 city: input.city,
                 password: input.password,
             },
