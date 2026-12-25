@@ -673,6 +673,8 @@
             "sending": "Envoi…",
             "live": "En direct",
             "connecting": "Connexion…",
+            "peerOnline": "Participant en ligne",
+            "peerOffline": "Participant hors ligne",
             "sendFailed": "Impossible d'envoyer le message. Réessayez.",
             "loadFailed": "Impossible de charger les messages."
         },

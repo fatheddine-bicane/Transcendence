@@ -140,18 +140,19 @@ function AppointmentChatBox({
         );
     }, []);
 
-    const { isConnected, sendSocketMessage } = useAppointmentChatSocket({
+    const { data: me } = useQuery(
+        trpc.auth.me.queryOptions(undefined, { enabled: currentUserId == null }),
+    );
+    const resolvedUserId = currentUserId ?? me?.id ?? null;
+
+    const { isConnected, peerOnline, sendSocketMessage } = useAppointmentChatSocket({
         appointmentId,
+        currentUserId: resolvedUserId,
         socketUrl,
         socketToken,
         onNewMessage: appendLiveMessage,
         onError: (msg) => toast.error(msg),
     });
-
-    const { data: me } = useQuery(
-        trpc.auth.me.queryOptions(undefined, { enabled: currentUserId == null }),
-    );
-    const resolvedUserId = currentUserId ?? me?.id ?? null;
 
     const { data, isPending, isError, fetchNextPage, hasNextPage, isFetchingNextPage } =
         useInfiniteQuery(
@@ -203,22 +204,40 @@ function AppointmentChatBox({
                     <MessageSquare className="size-4" />
                     {t('chatTitle')}
                 </CardTitle>
-                <span
-                    className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
-                        isConnected
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-muted text-muted-foreground',
-                    )}
-                >
+                <div className="flex items-center gap-2">
                     <span
                         className={cn(
-                            'size-1.5 rounded-full',
-                            isConnected ? 'bg-emerald-500' : 'bg-muted-foreground',
+                            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
+                            peerOnline
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-muted text-muted-foreground',
                         )}
-                    />
-                    {isConnected ? tChat('live') : tChat('connecting')}
-                </span>
+                    >
+                        <span
+                            className={cn(
+                                'size-1.5 rounded-full',
+                                peerOnline ? 'bg-emerald-500' : 'bg-muted-foreground',
+                            )}
+                        />
+                        {peerOnline ? tChat('peerOnline') : tChat('peerOffline')}
+                    </span>
+                    <span
+                        className={cn(
+                            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
+                            isConnected
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-muted text-muted-foreground',
+                        )}
+                    >
+                        <span
+                            className={cn(
+                                'size-1.5 rounded-full',
+                                isConnected ? 'bg-emerald-500' : 'bg-muted-foreground',
+                            )}
+                        />
+                        {isConnected ? tChat('live') : tChat('connecting')}
+                    </span>
+                </div>
             </CardHeader>
 
             <CardContent className="flex flex-1 flex-col gap-4 pt-4">
