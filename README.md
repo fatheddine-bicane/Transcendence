@@ -69,13 +69,13 @@ See [docs/devops/local-k8s.md](docs/devops/local-k8s.md) for `make apps-up`, the
 
 ## Team Information
 
-| Login      | Assigned Role(s)                                    | Responsibilities                                                                                                                                                                                |
-| ---------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ahamadi`  | **Product Owner (PO)** & Developer                  | Defines product vision, prioritizes the backlog, validates completed features, and contributes to authentication, profiles, and RBAC.                                                           |
-| `fbicane`  | **Technical Lead / Architect** & Developer          | Defines system architecture, oversees code quality and reviews, and contributes to auth/RBAC, counselor onboarding, and matching/booking.                                                       |
-| `mlabrirh` | **Project Manager (PM) / Scrum Master** & Developer | Coordinates sprint planning, tracks progress and blockers, and contributes to auth/RBAC, counselor onboarding, and S3 document management.                                                      |
-| `mgamraou` | **Developer**                                       | Implements real-time chat (Socket.IO), Google Meet integration, appointment lifecycle cron, matching/slots/booking, and auth/RBAC.                                                              |
-| `klaayoun` | **Developer**                                       | Leads frontend architecture (`@repo/ui`, SSR, tRPC), i18n/RTL & legal pages, DevOps/Infra (Docker Compose HTTPS, Kubernetes, Terraform, `composer`, CI/CD), and core backend/frontend features. |
+| Login      | Assigned Role(s)                                    | Responsibilities                                                                                                                                                                                                                                 |
+| ---------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ahamadi`  | **Product Owner (PO)** & Developer                  | Defines product vision, prioritizes the backlog, validates completed features, and contributes to Frameworks/ORM, Authentication/Profiles/RBAC, CRUD Notification System, and Cross-Browser Compatibility.                                         |
+| `fbicane`  | **Technical Lead / Architect** & Developer          | Defines system architecture, oversees code quality and reviews, and contributes to Frameworks/ORM, Authentication/RBAC, Counselor Onboarding & File Upload/Management, and Matching/Advanced Search/Booking.                                         |
+| `mlabrirh` | **Project Manager (PM) / Scrum Master** & Developer | Coordinates sprint planning, tracks progress and blockers, and contributes to Frameworks/ORM, Authentication/RBAC, Counselor Onboarding & File Upload/Management, and CRUD Notification System.                                                  |
+| `mgamraou` | **Developer**                                       | Implements Real-Time WebSocket Chat (Socket.IO), Redis-backed live presence, Google Meet & session cron, User Interactions, Matching/Advanced Search/Booking, and contributes to Frameworks/ORM & Authentication/RBAC.                             |
+| `klaayoun` | **Developer**                                       | Leads SSR, `@repo/ui` Design System, i18n (`en`/`fr`/`es`/`ar`) & RTL, Cross-Browser Compatibility, Legal Pages, and DevOps/Infra (Kubernetes, Terraform, Docker Compose HTTPS, `composer`, CI/CD); contributes to RBAC, Search, Files, and Toasts. |
 
 ---
 
