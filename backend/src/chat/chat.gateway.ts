@@ -2,7 +2,6 @@ import {
     ConnectedSocket,
     MessageBody,
     OnGatewayConnection,
-    OnGatewayDisconnect,
     SubscribeMessage,
     WebSocketGateway,
     WebSocketServer,
@@ -31,9 +30,8 @@ const presenceKey = (userId: number) => `presence:user:${userId}`;
     cors: { origin: allowedOrigins, credentials: true },
 })
 @RequiredUserTypes(UserType.PATIENT, UserType.COUNSELOR)
-export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class ChatGateway implements OnGatewayConnection {
     private readonly logger = new Logger(ChatGateway.name);
-    private readonly socketRooms = new Map<string, Set<string>>();
 
     @WebSocketServer()
     server: Server;
@@ -67,6 +65,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
                         'Presence sadd failed',
                     );
                 }
+                client.once('disconnecting', () => {
+                    void this.handleDisconnecting(client, userId);
+                });
             }
         } catch (error) {
             if (error instanceof WsException) {
@@ -84,12 +85,11 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         }
     }
 
-    async handleDisconnect(client: Socket) {
-        const userId: number | undefined = client.data.user?.id;
-        const rooms = this.socketRooms.get(client.id);
-        this.socketRooms.delete(client.id);
-
-        if (!userId) return;
+    private async handleDisconnecting(client: Socket, userId: number) {
+        // Snapshot rooms synchronously before Socket.IO clears client.rooms.
+        const rooms = [...client.rooms].filter((room) =>
+            room.startsWith('appointment:'),
+        );
 
         try {
             await this.redis.srem(presenceKey(userId), client.id);
@@ -97,7 +97,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
             this.logger.warn({ err: error, userId }, 'Presence srem failed');
         }
 
-        if (!(await this.isUserOnline(userId)) && rooms) {
+        if (!(await this.isUserOnline(userId))) {
             for (const room of rooms) {
                 this.server
                     .to(room)
@@ -123,10 +123,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
             );
             const room = `appointment:${payload.appointmentId}`;
             await client.join(room);
-
-            const rooms = this.socketRooms.get(client.id) ?? new Set<string>();
-            rooms.add(room);
-            this.socketRooms.set(client.id, rooms);
 
             const peerUserId =
                 appointment.patients.user_id === userId
