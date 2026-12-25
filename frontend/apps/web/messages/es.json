@@ -87,7 +87,7 @@
             "footerExplore": "Explorar consejeros recomendados"
         },
         "appointments": {
-            "title": "Citas próximas",
+            "title": "Mis citas",
             "descriptionPatient": "Tus sesiones reservadas. Los horarios se muestran en tu zona horaria local.",
             "descriptionCounselor": "Sesiones pendientes reservadas por pacientes. Horarios en tu zona horaria local.",
             "empty": "Aún no hay citas próximas.",
@@ -103,6 +103,7 @@
             "cancelSuccess": "Cita cancelada.",
             "cancelFailed": "No se pudo cancelar esta cita. Inténtalo de nuevo.",
             "joinCta": "Unirse",
+            "viewCta": "Ver",
             "joining": "Uniéndose…",
             "joinFailed": "No se pudo unir a esta cita en este momento."
         },
