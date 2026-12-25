@@ -231,7 +231,7 @@ export class AuthService {
                         phone: data.phone,
                         city: data.city,
                         hashed_password: hashedPassword,
-                        profiles: { create: {} },
+                        profile: { create: {} },
                         ...this.createUserRelation(userType),
                     },
                     select: { id: true },
