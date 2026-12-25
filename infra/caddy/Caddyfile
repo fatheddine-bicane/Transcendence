@@ -1,0 +1,19 @@
+app.localhost {
+	tls internal
+	reverse_proxy web:3001
+}
+
+internal.localhost {
+	tls internal
+	reverse_proxy internal:3002
+}
+
+api.localhost {
+	tls internal
+	reverse_proxy backend:3000
+}
+
+s3.localhost {
+	tls internal
+	reverse_proxy s3:8333
+}
