@@ -3,7 +3,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Lock, Mail } from 'lucide-react';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { AppForm, useAppForm } from '@repo/ui/components/form';
 import { FieldGroup } from '@repo/ui/components/ui/field';
 import { routes } from '@/lib/routes';
@@ -63,14 +63,6 @@ function SignInForm() {
                             id="signin-password"
                             className="mt-2"
                             label={t('passwordLabel')}
-                            labelAction={
-                                <Link
-                                    href="/signin"
-                                    className="text-primary-light shrink-0 text-xs font-medium tracking-wide hover:underline"
-                                >
-                                    {t('forgotPassword')}
-                                </Link>
-                            }
                             autoComplete="current-password"
                             placeholder={t('passwordPlaceholder')}
                             showPasswordLabel={t('showPassword')}

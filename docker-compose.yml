@@ -1,0 +1,163 @@
+services:
+  db:
+    image: postgres:18.6
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nafs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nafs_local_password}
+      POSTGRES_DB: ${POSTGRES_DB:-nafs}
+    volumes:
+      - db_volume:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_volume:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  s3:
+    image: chrislusf/seaweedfs:4.57
+    restart: unless-stopped
+    command:
+      - mini
+      - -dir=/data
+      - -s3.allowedOrigins=https://app.localhost,https://internal.localhost
+    environment:
+      S3_BUCKET: ${AWS_BUCKET_NAME:-transcendence-documents}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-transcendence-local}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-transcendence-local-secret}
+    volumes:
+      - s3_volume:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8333/readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nafs}:${POSTGRES_PASSWORD:-nafs_local_password}@db:5432/${POSTGRES_DB:-nafs}
+    restart: "no"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      SERVICE_NAME: backend
+      LOG_LEVEL: info
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nafs}:${POSTGRES_PASSWORD:-nafs_local_password}@db:5432/${POSTGRES_DB:-nafs}
+      MAX_POOL_CONNECTIONS: ${MAX_POOL_CONNECTIONS:-10}
+      MIN_POOL_CONNECTIONS: ${MIN_POOL_CONNECTIONS:-2}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-replace-with-a-strong-random-secret}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      MAIL_FROM: noreply@nafscare.casa
+      INTERNAL_APP_URL: https://internal.localhost
+      CORS_ORIGINS: https://app.localhost,https://internal.localhost
+      AWS_BUCKET_NAME: ${AWS_BUCKET_NAME:-transcendence-documents}
+      AWS_S3_REGION: ${AWS_S3_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-transcendence-local}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-transcendence-local-secret}
+      AWS_S3_ENDPOINT: http://s3:8333
+      AWS_S3_PUBLIC_ENDPOINT: https://s3.localhost
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:-}
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: web
+        API_URL: http://backend:3000
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: "3001"
+      APP_NAME: web
+      SERVICE_NAME: web
+      LOG_LEVEL: info
+      API_URL: http://backend:3000
+      PUBLIC_API_URL: https://api.localhost
+
+  internal:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        APP_NAME: internal
+        API_URL: http://backend:3000
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: "3002"
+      APP_NAME: internal
+      SERVICE_NAME: internal
+      LOG_LEVEL: info
+      API_URL: http://backend:3000
+
+  proxy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+      - internal
+      - backend
+      - s3
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  db_volume:
+  redis_volume:
+  s3_volume:
+  caddy_data:
+  caddy_config:
